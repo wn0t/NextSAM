@@ -1,0 +1,9 @@
+D:\Coding\STEAM\SteamAchievementManager-master\NextSAM.API\bin\x86\Debug\net48\NextSAM.API.dll
+D:\Coding\STEAM\SteamAchievementManager-master\NextSAM.API\bin\x86\Debug\net48\NextSAM.API.pdb
+D:\Coding\STEAM\SteamAchievementManager-master\NextSAM.API\obj\x86\Debug\net48\NextSAM.API.csproj.AssemblyReference.cache
+D:\Coding\STEAM\SteamAchievementManager-master\NextSAM.API\obj\x86\Debug\net48\NextSAM.API.GeneratedMSBuildEditorConfig.editorconfig
+D:\Coding\STEAM\SteamAchievementManager-master\NextSAM.API\obj\x86\Debug\net48\NextSAM.API.AssemblyInfoInputs.cache
+D:\Coding\STEAM\SteamAchievementManager-master\NextSAM.API\obj\x86\Debug\net48\NextSAM.API.AssemblyInfo.cs
+D:\Coding\STEAM\SteamAchievementManager-master\NextSAM.API\obj\x86\Debug\net48\NextSAM.API.csproj.CoreCompileInputs.cache
+D:\Coding\STEAM\SteamAchievementManager-master\NextSAM.API\obj\x86\Debug\net48\NextSAM.API.dll
+D:\Coding\STEAM\SteamAchievementManager-master\NextSAM.API\obj\x86\Debug\net48\NextSAM.API.pdb
