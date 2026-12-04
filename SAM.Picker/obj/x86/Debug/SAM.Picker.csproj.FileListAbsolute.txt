@@ -1,0 +1,4 @@
+D:\Coding\STEAM\SteamAchievementManager-master\SAM.Picker\obj\x86\Debug\SAM.Picker.csproj.AssemblyReference.cache
+D:\Coding\STEAM\SteamAchievementManager-master\SAM.Picker\obj\x86\Debug\SAM.Picker.GamePicker.resources
+D:\Coding\STEAM\SteamAchievementManager-master\SAM.Picker\obj\x86\Debug\SAM.Picker.Resources.resources
+D:\Coding\STEAM\SteamAchievementManager-master\SAM.Picker\obj\x86\Debug\SAM.Picker.csproj.GenerateResource.cache
