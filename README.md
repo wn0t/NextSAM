@@ -1,6 +1,6 @@
 # NextSAM — Modern All-in-One Steam Utility Suite
 
-A next-generation fork and complete visual/functional evolution of the classic **Steam Achievement Manager (SAM)** by [gibbed](https://github.com/gibbed/SteamAchievementManager). Built in **C# (.NET)** on top of `SAM.API` / Steamworks, **NextSAM** combines achievement management with a **multi-game background hour booster (up to 32 titles)**, a **fast Steam Account Switcher with custom desktop shortcuts**, a **one-click Recent Activity Cleaner**, and an **Apple-inspired dual-theme UI (OLED Dark & Clean Light)**.
+A next-generation fork and complete visual/functional evolution of the classic **Steam Achievement Manager (SAM)** by [gibbed](https://github.com/gibbed/SteamAchievementManager). Built in **C# (.NET)** on top of `NextSAM.API` / Steamworks, **NextSAM** combines achievement management with a **multi-game background hour booster (up to 32 titles)**, a **fast Steam Account Switcher with custom desktop shortcuts**, a **one-click Recent Activity Cleaner**, and an **Apple-inspired dual-theme UI (OLED Dark & Clean Light)**.
 
 ![License](https://img.shields.io/badge/license-Zlib-0A84FF?style=flat-square)
 ![Platform](https://img.shields.io/badge/platform-Windows-18181B?style=flat-square)
@@ -10,7 +10,7 @@ A next-generation fork and complete visual/functional evolution of the classic *
 
 ## 🔥 NextSAM vs. Classic Steam Achievement Manager
 
-While the original *Steam Achievement Manager* focuses solely on unlocking/locking achievements and stats through a legacy WinForms interface, **NextSAM** expands the original codebase (`SAM.API`, `SAM.Game`, `SAM.Picker`) into a complete desktop utility suite:
+While the original *Steam Achievement Manager* focuses solely on unlocking/locking achievements and stats through a legacy WinForms interface, **NextSAM** expands the original codebase (`NextSAM.API`, `NextSAM.Game`, `NextSAM.Picker`) into a complete desktop utility suite:
 
 | Feature | Classic SAM | NextSAM |
 | :--- | :---: | :---: |
@@ -59,11 +59,12 @@ While the original *Steam Achievement Manager* focuses solely on unlocking/locki
 | Recent Activity Cleaner | OLED Dark / Clean Light Themes |
 | :---: | :---: |
 | ![Recent Activity Cleaner](./screenshots/clear-activity.png) | ![Themes and Preferences](./screenshots/preferences.png) |
+
 ---
 
 ## 🙏 Credits & Acknowledgments
 
-* **Original Project:** This repository is a fork of [**SteamAchievementManager**](https://github.com/gibbed/SteamAchievementManager) created by **Rick ([@gibbed](https://github.com/gibbed))**. All core Steamworks interop foundations (`SAM.API`) owe their existence to his pioneering reverse-engineering work.
+* **Original Project:** This repository is a fork of [**SteamAchievementManager**](https://github.com/gibbed/SteamAchievementManager) created by **Rick ([@gibbed](https://github.com/gibbed))**. All core Steamworks interop foundations (`NextSAM.API`, originally `SAM.API`) owe their existence to his pioneering reverse-engineering work.
 * **NextSAM:** UI/UX redesign, multi-game hour booster, recent activity cleaner, and account switcher developed by **[@wn0t](https://github.com/wn0t)**.
 
 ---
@@ -79,7 +80,7 @@ This software is an independent open-source utility provided for educational and
 ### Ready-to-Use Binary (Recommended)
 If you don't want to compile the project manually, pre-built `.zip` packages are available directly on the [**Releases**](../../releases) page:
 1. Go to [**Releases**](../../releases) and download the latest `NextSAM-vX.X.X.zip` archive.
-2. Extract all files into a dedicated folder (keep `SAM.API.dll` and all dependencies together).
+2. Extract all files into a dedicated folder (keep `NextSAM.API.dll` and all dependencies together).
 3. Make sure the **Steam Client** is running and logged in, then launch `NextSAM.exe`.
 
 ### Building from Source
@@ -94,5 +95,5 @@ To compile **NextSAM** yourself on Windows:
    ```bash
    git clone [https://github.com/wn0t/NextSAM.git](https://github.com/wn0t/NextSAM.git)
    cd NextSAM
-   dotnet restore SAM.sln
-   dotnet build SAM.sln -c Release
+   dotnet restore NextSAM.sln
+   dotnet build NextSAM.sln -c Release
