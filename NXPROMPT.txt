@@ -1,0 +1,37 @@
+Atue como um Engenheiro de Software Sênior especializado em C#, .NET, automação de sistema Windows (Registry/Processos/COM) e UI/UX desktop moderna.
+
+### Contexto e Objetivo
+Estamos evoluindo o projeto atual **NextSAM** (que possui interface dark mode com destaque verde-limão `#A3E635` / `#84CC16` e já detecta o diretório local da Steam) para adicionar um **Steam Account Switcher (Troca Rápida de Contas)** com suporte a **criação de atalhos personalizados na Área de Trabalho** e **troca via linha de comando (CLI)**.
+
+### Requisitos Técnicos e Arquitetura
+
+#### 1. Leitura e Parse das Contas Locais (`loginusers.vdf`)
+- Utilize o caminho da Steam já configurado/detectado nas Preferências do aplicativo (ex: `C:\Program Files (x86)\Steam`).
+- Crie um serviço `SteamAccountService` que leia e faça o parse do arquivo `<SteamPath>\config\loginusers.vdf` (formato Valve KeyValues / VDF, sem depender de bibliotecas pesadas se possível ou usando parser limpo em C#).
+- Para cada conta encontrada no `loginusers.vdf`, extraia:
+  - `SteamID64` (chave principal do bloco)
+  - `AccountName` (nome de login)
+  - `PersonaName` (apelido atual exibido na Steam)
+  - `MostRecent` (`1` se for a conta ativa no momento)
+  - `Timestamp` (último acesso, para ordenar da mais recente para a mais antiga)
+- **Avatares Locais:** Busque o avatar em cache da conta na pasta `<SteamPath>\config\avatarcache\<SteamID64>.png` (caso não exista, exiba um avatar padrão estilizado com as iniciais do `PersonaName`).
+
+#### 2. Mecânica de Troca Rápida de Conta (`SwitchAccount`)
+Implemente o fluxo de troca sem exigir senha ou Steam Guard novamente (para contas com sessão salva):
+1. **Encerramento Limpo:** Verifique se existem processos `steam.exe` (e `steamwebhelper.exe`, se necessário) em execução e encerre-os de forma limpa (`Process.CloseMainWindow()` com fallback para `Kill()`), aguardando o fechamento total.
+2. **Registro do Windows:** Acesse `HKEY_CURRENT_USER\Software\Valve\Steam` e defina:
+   - `AutoLoginUser` (REG_SZ) = `<AccountName>` da conta selecionada.
+   - `RememberPassword` (REG_DWORD) = `1`.
+3. *(Opcional)* Atualize a flag `"MostRecent"` no `loginusers.vdf` (`"1"` para a conta escolhida e `"0"` para as demais).
+4. **Reinicialização:** Inicie novamente `<SteamPath>\steam.exe` (permitindo argumentos opcionais configuráveis, como `-silent` ou `-applaunch <AppID>`).
+
+#### 3. Suporte a Argumentos CLI (`--switch`)
+- No ponto de entrada da aplicação (`Program.cs` / `App.xaml.cs`), intercepte o argumento `--switch <AccountName>` (e opcionalmente `--launch <AppID>`).
+- Quando iniciado com `--switch <AccountName>`, o aplicativo **não deve abrir a janela principal**: deve executar a troca de conta em segundo plano silenciosamente (ou com uma pequena notificação/toast discreto) e encerrar o processo logo após iniciar a Steam.
+
+#### 4. Criação de Atalho na Área de Trabalho (`.lnk` com Ícone Customizado)
+- Adicione a funcionalidade **"Criar atalho na Área de Trabalho"** para cada conta listada:
+  - Converta a imagem do avatar da conta (`<SteamID64>.png`) para um arquivo `.ico` válido (redimensionado para `256x256` / `64x64`, salvo em `%LocalAppData%\SAMManager\icons\<SteamID64>.ico`).
+  - Crie um atalho `.lnk` na Área de Trabalho do usuário (`Environment.SpecialFolder.DesktopDirectory`) com o nome da conta (ex: `Steam - n0t.lnk`).
+  - Configure o atalho para apontar para o executável atual (`Environment.ProcessPath`) com os argumentos `--switch "<AccountName>"` e o ícone `.ico` gerado daquela conta.
+  - Implemente a criação do `.lnk` via
