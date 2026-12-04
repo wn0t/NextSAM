@@ -1,3 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://wn0t.github.io/NextSAM/sitemap.xml
