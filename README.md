@@ -15,7 +15,7 @@ While the original *Steam Achievement Manager* focuses solely on unlocking/locki
 | Feature | Classic SAM | NextSAM |
 | :--- | :---: | :---: |
 | **Achievement Unlock / Lock & Bulk Actions** | ✅ | ✅ |
-| **Modern Apple-Inspired UI (OLED Dark & Clean Light Themes)** | ❌ | ✅ |
+| **Modern UI (OLED Dark & Clean Light Themes)** | ❌ | ✅ |
 | **Multi-Game Hour Booster (Up to 32 Simultaneous Games)** | ❌ | ✅ |
 | **Session Targets, Daily Caps & Safe Mode Auto-Pause** | ❌ | ✅ |
 | **Fast Steam Account Switcher (Passwordless Local Switching)** | ❌ | ✅ |
