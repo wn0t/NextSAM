@@ -1,6 +1,6 @@
-# SAM Manager — Modern Steam Utility Suite
+# SAM Manager — Next-Gen Steam Utility Suite
 
-Uma reimaginação moderna, minimalista e completa do clássico *Steam Achievement Manager*, construída com **C# (.NET)** e **Steamworks.NET**. O projeto reúne gerenciamento de conquistas, farm automatizado de horas em segundo plano e limpeza instantânea de atividade recente em uma única interface desktop.
+A modern, full-featured evolution of the classic **Steam Achievement Manager**, built in **C# (.NET)** on top of **Steamworks.NET**. While preserving reliable achievement management, **SAM Manager** goes far beyond the original tool by introducing **automated background hour farming with safety guardrails**, a **one-click Recent Activity Cleaner**, and a **redesigned dark-mode desktop UI**.
 
 ![License](https://img.shields.io/badge/license-MIT-84cc16?style=flat-square)
 ![Platform](https://img.shields.io/badge/platform-Windows-18181b?style=flat-square)
@@ -8,49 +8,25 @@ Uma reimaginação moderna, minimalista e completa do clássico *Steam Achieveme
 
 ---
 
-## ✨ Funcionalidades
+## 🔥 What Makes It Different from Classic SAM?
 
-### 📚 Biblioteca & Sincronização
-* **Detecção Automática:** Identifica automaticamente a conta Steam ativa e o diretório de instalação (`C:\Program Files (x86)\Steam`).
-* **Busca e Ordenação:** Filtre rapidamente sua biblioteca por nome ou ordene por jogos recentes, exibindo tempo total de jogo e progresso de conquistas.
+Standard *Steam Achievement Manager* only handles unlocking/locking achievements and stats through an outdated WinForms interface. **SAM Manager** turns that foundation into an all-in-one profile & library utility:
 
-### 🏆 Gerenciador de Conquistas
-* **Controle Granular:** Visualize todas as conquistas de um título com descrição e porcentagem global de raridade.
-* **Ações em Lote ou Individuais:** Alterne conquistas individualmente por meio de chaves rápidas ou utilize a opção **Desbloquear todas** e confirme com **Aplicar alterações**.
-
-### ⏱️ Farm de Horas (Idler)
-* **Execução em Segundo Plano:** Acumule tempo de jogo sem precisar manter o jogo pesado aberto ou instalado.
-* **Controle de Sessão e Limites:** Defina metas personalizadas por sessão (ex.: `2 horas`) e um teto máximo diário (ex.: `8 horas`) com cronômetro em tempo real.
-* **Modo Seguro:** Pausa automaticamente o farm caso você inicie o jogo real na Steam, evitando conflitos de sessão.
-
-### 🧹 Limpar Atividade Recente
-* **Remoção sem Rastros:** Limpa os 3 jogos exibidos na aba *"Atividade Recente"* do seu perfil público da Steam sem afetar suas horas jogadas, conquistas ou dados da conta.
-* **Orquestração Multi-Processo:** Inicia simultaneamente três sessões ocultas (`AppIDs 635240, 635241, 635242`) que sobrescrevem o histórico recente e encerram de forma limpa logo em seguida.
+| Feature | Classic SAM | SAM Manager |
+| :--- | :---: | :---: |
+| **Achievement Unlock / Lock & Bulk Actions** | ✅ | ✅ |
+| **Modern Dark UI with Library Search & Sorting** | ❌ | ✅ |
+| **Background Hour Booster (Idler) with Session & Daily Caps** | ❌ | ✅ |
+| **Safe Mode (Auto-Pause When Real Game Launches)** | ❌ | ✅ |
+| **One-Click Recent Activity Cleaner (Multi-Process Orchestrator)** | ❌ | ✅ |
+| **Automatic Steam Account & Install Path Detection** | ❌ | ✅ |
 
 ---
 
-## 📸 Screenshots
+## ✨ Key Features
 
-| Biblioteca & Conquistas | Farm de Horas |
-| :---: | :---: |
-| ![Biblioteca e Conquistas](./docs/screenshots/biblioteca.png) | ![Farm de Horas](./docs/screenshots/farm.png) |
+### 🧹 Recent Activity Cleaner *(Exclusive)*
+* **Wipe Profile Showcase Traces:** Clears the 3 games displayed under the *"Recent Activity"* section on your public Steam profile without affecting your total playtime, unlocked achievements, or account standing.
+* **Multi-Process Orchestration:** Simultaneously spawns three isolated hidden sessions (`AppIDs 635240, 635241, 635242`) via `Steamworks.NET` to overwrite your recent session history and cleanly shuts them down seconds later.
 
-| Limpar Atividade | Preferências |
-| :---: | :---: |
-| ![Limpar Atividade](./docs/screenshots/limpar-atividade.png) | ![Preferências](./docs/screenshots/preferencias.png) |
-
-*(Nota: crie uma pasta `docs/screenshots/` no repositório e salve as capturas de tela com esses nomes para exibi-las automaticamente).*
-
----
-
-## 🚀 Como Usar
-
-### Pré-requisitos
-* **Windows 10 / 11**
-* Cliente da **Steam** aberto e conectado à sua conta
-* **.NET Runtime** (conforme versão configurada no projeto)
-
-### Instalação e Execução
-1. Baixe a última versão compilada na aba [**Releases**](../../releases) ou clone o repositório:
-   ```bash
-   git clone [https://github.com/wn0t/SAM-Manager.git](https://github.com/wn0t/SAM-Manager.git)
+### ⏱️ Smart
