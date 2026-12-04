@@ -8,7 +8,7 @@ A next-generation fork and complete visual/functional evolution of the classic *
 
 ---
 
-## 🔥 NextSAM vs. Classic SAM
+## 🔥 NextSAM vs. Classic Steam Achievement Manager
 
 While the original *Steam Achievement Manager* focuses solely on unlocking/locking achievements and stats through a legacy WinForms interface, **NextSAM** expands the original codebase (`SAM.API`, `SAM.Game`, `SAM.Picker`) into a complete desktop utility suite:
 
