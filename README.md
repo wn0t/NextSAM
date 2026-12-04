@@ -54,12 +54,11 @@ While the original *Steam Achievement Manager* focuses solely on unlocking/locki
 
 | Library & Multi-Game Idler | Account Switcher & Shortcuts |
 | :---: | :---: |
-| ![Library and Idler](./docs/screenshots/library.png) | ![Account Switcher](./docs/screenshots/accounts.png) |
+| ![Library and Idler](./screenshots/library.png) | ![Account Switcher](./screenshots/accounts.png) |
 
 | Recent Activity Cleaner | OLED Dark / Clean Light Themes |
 | :---: | :---: |
-| ![Recent Activity Cleaner](./docs/screenshots/clear-activity.png) | ![Themes and Preferences](./docs/screenshots/preferences.png) |
-
+| ![Recent Activity Cleaner](./screenshots/clear-activity.png) | ![Themes and Preferences](./screenshots/preferences.png) |
 ---
 
 ## 🙏 Credits & Acknowledgments
