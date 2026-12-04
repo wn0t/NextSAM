@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "dgSpecHash": "GgA2Eijmd1U=",
+  "success": true,
+  "projectFilePath": "D:\\Coding\\STEAM\\SteamAchievementManager-master\\NextSAM.Game\\NextSAM.Game.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\wnothing\\.nuget\\packages\\microsoft.netframework.referenceassemblies\\1.0.3\\microsoft.netframework.referenceassemblies.1.0.3.nupkg.sha512",
+    "C:\\Users\\wnothing\\.nuget\\packages\\microsoft.netframework.referenceassemblies.net48\\1.0.3\\microsoft.netframework.referenceassemblies.net48.1.0.3.nupkg.sha512"
+  ],
+  "logs": []
+}

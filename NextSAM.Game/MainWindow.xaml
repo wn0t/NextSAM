@@ -1,0 +1,1140 @@
+<Window x:Class="SAM.Game.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="NextSAM"
+        Icon="Assets/NextSAM.ico"
+        Width="1548" Height="880" MinWidth="1180" MinHeight="720"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None" ResizeMode="CanResize"
+        Background="{DynamicResource WindowBg}"
+        Foreground="{DynamicResource TextBrush}"
+        FontFamily="{StaticResource AppFont}"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display">
+
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" CornerRadius="0"
+                            GlassFrameThickness="0" UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <Geometry x:Key="ChevronDown">M2,4 L6,8 L10,4</Geometry>
+        <Geometry x:Key="ChevronRight">M4,2 L8,6 L4,10</Geometry>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="244" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ===================== SIDEBAR ===================== -->
+        <Border Grid.Column="0" Background="{DynamicResource SidebarBg}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Orientation="Horizontal" Margin="20,24,16,24" Background="Transparent"
+                            MouseLeftButtonDown="OnHeaderDrag">
+                    <Image Width="34" Height="34" Source="Assets/NextSAM-mark.png"
+                           Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <TextBlock Text="NextSAM" Margin="11,0,0,0" VerticalAlignment="Center"
+                               FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Margin="12,0">
+                    <RadioButton x:Name="LibraryNav" Style="{StaticResource NavItem}" GroupName="MainNav"
+                                 IsChecked="True" Checked="OnNavChecked" Tag="library">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8F1;" FontFamily="Segoe MDL2 Assets" FontSize="15"
+                                       Width="22" VerticalAlignment="Center" />
+                            <TextBlock Text="Biblioteca" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="AccountsNav" Style="{StaticResource NavItem}" GroupName="MainNav"
+                                 Checked="OnNavChecked" Tag="accounts">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="15"
+                                       Width="22" VerticalAlignment="Center" />
+                            <TextBlock Text="Contas" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="AchievementsNav" Style="{StaticResource NavItem}" GroupName="MainNav"
+                                 Checked="OnNavChecked" Tag="achievements">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE7C1;" FontFamily="Segoe MDL2 Assets" FontSize="15"
+                                       Width="22" VerticalAlignment="Center" />
+                            <TextBlock Text="Conquistas" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="FarmNav" Style="{StaticResource NavItem}" GroupName="MainNav"
+                                 Checked="OnNavChecked" Tag="farm">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE823;" FontFamily="Segoe MDL2 Assets" FontSize="15"
+                                       Width="22" VerticalAlignment="Center" />
+                            <TextBlock Text="Farm de horas" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="ClearNav" Style="{StaticResource NavItem}" GroupName="MainNav"
+                                 Checked="OnNavChecked" Tag="clear">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="15"
+                                       Width="22" VerticalAlignment="Center" />
+                            <TextBlock Text="Limpar atividade" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+
+                <!-- Theme selector: iOS pill segmented control above Preferences -->
+                <StackPanel Grid.Row="3" Margin="12,0,12,10">
+                    <TextBlock Text="APARÊNCIA" Style="{StaticResource CapsLabel}" Margin="4,0,0,7" />
+                    <Border Background="{DynamicResource SegmentedBg}" CornerRadius="9" Padding="2">
+                        <UniformGrid Columns="2">
+                            <RadioButton x:Name="LightThemeSegment" Style="{StaticResource SegmentItem}"
+                                         GroupName="ThemeSelector" Checked="OnLightThemeChecked"
+                                         ToolTip="Tema claro (Branco Apple)">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE706;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Text="Claro" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="DarkThemeSegment" Style="{StaticResource SegmentItem}"
+                                         GroupName="ThemeSelector" Checked="OnDarkThemeChecked"
+                                         ToolTip="Tema escuro OLED (Preto puro)">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE708;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Text="OLED" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                        </UniformGrid>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Row="4" Margin="12,0,12,10">
+                    <RadioButton x:Name="PreferencesNav" Style="{StaticResource NavItem}" GroupName="MainNav"
+                                 Checked="OnNavChecked" Tag="preferences">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="15"
+                                       Width="22" VerticalAlignment="Center" />
+                            <TextBlock Text="Preferências" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+
+                <Border Grid.Row="5" Margin="12,0,12,16" Padding="10" Cursor="Hand"
+                        Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1" CornerRadius="12" MouseLeftButtonDown="OnUserCardClick"
+                        ToolTip="Ver contas Steam">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="34" Height="34" CornerRadius="17">
+                            <Grid>
+                                <Border CornerRadius="17" Background="{DynamicResource AccentSoft}" />
+                                <Ellipse x:Name="UserAvatarEllipse" Visibility="Collapsed">
+                                    <Ellipse.Fill>
+                                        <ImageBrush x:Name="UserAvatarBrush" Stretch="UniformToFill" />
+                                    </Ellipse.Fill>
+                                </Ellipse>
+                                <TextBlock x:Name="UserInitial" Text="V" FontSize="14" FontWeight="Bold"
+                                           Foreground="{DynamicResource TextBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="UserName" Text="Jogador" FontSize="12.5" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis" />
+                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                <Ellipse x:Name="UserStatusDot" Width="5" Height="5" Fill="{DynamicResource GreenBrush}"
+                                         VerticalAlignment="Center" />
+                                <TextBlock x:Name="UserStatus" Text="Online" Margin="5,0,0,0"
+                                           FontSize="10" Foreground="{DynamicResource MutedBrush}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="10"
+                                   Foreground="{DynamicResource DimBrush}" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- ===================== MAIN ===================== -->
+        <Grid Grid.Column="1" Margin="28,0,28,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="96" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid Background="Transparent">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel VerticalAlignment="Center" Background="Transparent"
+                            MouseLeftButtonDown="OnHeaderDrag">
+                    <TextBlock Text="STEAM ACHIEVEMENT MANAGER" Style="{StaticResource Eyebrow}" />
+                    <TextBlock x:Name="PageTitle" Text="Minha biblioteca" Margin="0,3,0,0"
+                               FontFamily="{StaticResource DisplayFont}" FontSize="27" FontWeight="Bold" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,26,0,0">
+                    <Ellipse x:Name="SteamStatusDot" Width="6" Height="6" Fill="{DynamicResource DimBrush}"
+                             VerticalAlignment="Center" />
+                    <TextBlock x:Name="SteamStatusText" Text="Conectando à Steam..." Margin="7,0,0,0"
+                               FontSize="11.5" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                    <Button x:Name="SyncButton" Style="{StaticResource GhostButton}" Margin="16,0,0,0"
+                            Padding="12,7" Click="OnSyncClick" ToolTip="Recarregar biblioteca e conquistas">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE895;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                       VerticalAlignment="Center" />
+                            <TextBlock x:Name="SyncButtonText" Text="Sincronizar" Margin="7,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Border Width="1" Height="18" Background="{DynamicResource BorderBrush}" Margin="12,0,2,0"
+                            VerticalAlignment="Center" />
+                    <Button Style="{StaticResource WindowButton}" Content="&#x2013;" Click="OnMinimizeClick"
+                            ToolTip="Minimizar" />
+                    <Button Style="{StaticResource WindowButton}" Content="&#x25A1;" Click="OnMaximizeClick"
+                            ToolTip="Maximizar" />
+                    <Button Style="{StaticResource WindowButton}" Content="&#x2715;" Click="OnCloseClick"
+                            ToolTip="Fechar" />
+                </StackPanel>
+            </Grid>
+
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="LibraryColumn" Width="300" />
+                    <ColumnDefinition x:Name="GapColumn" Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- ============ LIBRARY ============ -->
+                <Border x:Name="LibraryPanel" Background="{DynamicResource PanelBg}"
+                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12">
+                    <Grid Margin="14,14,10,12">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Border Height="38" Background="{DynamicResource FieldBg}"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="9">
+                            <Grid Margin="12,0">
+                                <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="12.5"
+                                           Foreground="{DynamicResource DimBrush}" HorizontalAlignment="Left"
+                                           VerticalAlignment="Center" />
+                                <TextBox x:Name="SearchBox" Style="{StaticResource SearchBox}" Margin="24,0,0,0"
+                                         TextChanged="OnSearchChanged" />
+                                <TextBlock x:Name="SearchPlaceholder" Text="Buscar na biblioteca..."
+                                           FontSize="12.5" Foreground="{DynamicResource DimBrush}" Margin="24,0,0,0"
+                                           VerticalAlignment="Center" IsHitTestVisible="False" />
+                            </Grid>
+                        </Border>
+
+                        <Grid Grid.Row="1" Margin="2,14,4,10">
+                            <TextBlock x:Name="GamesCountLabel" Text="0 jogos" FontSize="11"
+                                       Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                            <Button x:Name="SortButton" HorizontalAlignment="Right" Style="{StaticResource SubtleButton}"
+                                    Click="OnSortClick" ToolTip="Alternar ordenação">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="SortLabel" Text="Ordenar: recentes" FontSize="11"
+                                               VerticalAlignment="Center" />
+                                    <Path Data="{StaticResource ChevronDown}" Stroke="{DynamicResource DimBrush}"
+                                          StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Margin="5,2,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <Grid Grid.Row="2">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <ItemsControl x:Name="GamesList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Style="{StaticResource GameRowButton}" Click="OnGameClick">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="4" />
+                                                        <ColumnDefinition Width="56" />
+                                                        <ColumnDefinition Width="10" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Width="3" Height="34" CornerRadius="2"
+                                                            Background="{DynamicResource AccentBrush}"
+                                                            HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                    </Border>
+                                                    <Grid Grid.Column="1" Width="56" Height="74">
+                                                        <Rectangle RadiusX="7" RadiusY="7" Fill="{DynamicResource SegmentedBg}" />
+                                                        <Rectangle RadiusX="7" RadiusY="7">
+                                                            <Rectangle.Fill>
+                                                                <ImageBrush ImageSource="{Binding CoverImage}" Stretch="UniformToFill" />
+                                                            </Rectangle.Fill>
+                                                        </Rectangle>
+                                                    </Grid>
+                                                    <Grid Grid.Column="3" VerticalAlignment="Center">
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="Auto" />
+                                                            <RowDefinition Height="Auto" />
+                                                            <RowDefinition Height="Auto" />
+                                                        </Grid.RowDefinitions>
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                                                                                            <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource TextBrush}"
+                                                                       TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                                                            <TextBlock Grid.Column="1" Text="{Binding AchievedLabel}"
+                                                                       FontSize="10" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                                                        </Grid>
+                                                        <TextBlock Grid.Row="1" Text="{Binding PlaytimeLabel}" Margin="0,3,0,0"
+                                                                   FontSize="10" Foreground="{DynamicResource DimBrush}" />
+                                                        <ProgressBar Grid.Row="2" Style="{StaticResource SlimProgress}"
+                                                                     Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}" Margin="0,7,0,0" />
+                                                    </Grid>
+                                                </Grid>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <TextBlock x:Name="EmptyLibraryText" Text="Nenhum jogo encontrado."
+                                       Foreground="{DynamicResource DimBrush}" FontSize="11.5"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Visibility="Collapsed" />
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- ============ DETAIL / PAGES ============ -->
+                <Grid Grid.Column="2">
+                    <!-- GAME DETAIL -->
+                    <Border x:Name="GameDetail" Background="{DynamicResource PanelBg}"
+                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="205" />
+                                <RowDefinition Height="52" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <!-- HERO -->
+                            <Grid>
+                                <Border CornerRadius="12,12,0,0">
+                                    <Border.Background>
+                                        <ImageBrush x:Name="HeroBrush" Stretch="UniformToFill" />
+                                    </Border.Background>
+                                </Border>
+                                <!-- Soft vertical mask: artwork melts into the card surface. -->
+                                <Border CornerRadius="12,12,0,0" Background="{DynamicResource HeroFadeColor}">
+                                    <Border.OpacityMask>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#00000000" Offset="0.18" />
+                                            <GradientStop Color="#FFFFFFFF" Offset="0.68" />
+                                        </LinearGradientBrush>
+                                    </Border.OpacityMask>
+                                </Border>
+
+                                <StackPanel VerticalAlignment="Bottom" Margin="28,0,28,22">
+                                    <TextBlock x:Name="HeroAppId" Text="APP ID 0" FontSize="10" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource AccentBrush}" />
+                                    <TextBlock x:Name="HeroTitle" Text="Selecione um jogo" Margin="0,3,0,13"
+                                               FontFamily="{StaticResource DisplayFont}" FontSize="33" FontWeight="Bold"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <StackPanel Margin="0,0,26,0">
+                                            <TextBlock x:Name="HeroPlaytime" Text="0h" FontSize="14.5" FontWeight="SemiBold" />
+                                            <TextBlock Text="TEMPO DE JOGO" Style="{StaticResource CapsLabel}" Margin="0,3,0,0" />
+                                        </StackPanel>
+                                        <Border Width="1" Background="{DynamicResource SeparatorBrush}" Margin="0,2,24,2" />
+                                        <StackPanel Margin="0,0,26,0">
+                                            <TextBlock x:Name="HeroAchievements" Text="—" FontSize="14.5" FontWeight="SemiBold" />
+                                            <TextBlock Text="CONQUISTAS" Style="{StaticResource CapsLabel}" Margin="0,3,0,0" />
+                                        </StackPanel>
+                                        <Border Width="1" Background="{DynamicResource SeparatorBrush}" Margin="0,2,24,2" />
+                                        <StackPanel>
+                                            <TextBlock x:Name="HeroProgress" Text="—" FontSize="14.5" FontWeight="SemiBold" />
+                                            <TextBlock Text="PROGRESSO" Style="{StaticResource CapsLabel}" Margin="0,3,0,0" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- TABS -->
+                            <Border Grid.Row="1" Background="Transparent"
+                                    BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,1,0,1">
+                                <Grid Margin="26,0,22,0">
+                                    <Border HorizontalAlignment="Left" VerticalAlignment="Center"
+                                            Background="{DynamicResource SegmentedBg}" CornerRadius="9" Padding="2">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="AchievementsTab" Style="{StaticResource TabItem}"
+                                                         GroupName="DetailTabs" IsChecked="True" Checked="OnAchievementsTabChecked">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="&#xE7C1;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                                               VerticalAlignment="Center" />
+                                                    <TextBlock Text="Conquistas" Margin="7,0,0,0" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </RadioButton>
+                                            <RadioButton x:Name="FarmTab" Style="{StaticResource TabItem}"
+                                                         GroupName="DetailTabs" Checked="OnFarmTabChecked">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="&#xE823;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                                               VerticalAlignment="Center" />
+                                                    <TextBlock Text="Farm de horas" Margin="7,0,0,0" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </RadioButton>
+                                        </StackPanel>
+                                    </Border>
+                                    <Button HorizontalAlignment="Right" Style="{StaticResource SubtleButton}"
+                                            Click="OnOpenClearClick" Foreground="{DynamicResource MutedBrush}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="11.5"
+                                                       VerticalAlignment="Center" />
+                                            <TextBlock Text="Limpar atividade recente" Margin="7,0,0,0"
+                                                       VerticalAlignment="Center" FontSize="11" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </Border>
+
+                            <!-- ACHIEVEMENTS -->
+                            <Grid x:Name="AchievementsPanel" Grid.Row="2" Margin="28,20,28,0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <Grid>
+                                    <StackPanel>
+                                        <TextBlock Text="Conquistas" Style="{StaticResource SectionTitle}" />
+                                        <TextBlock Text="Gerencie o progresso exibido na sua conta."
+                                                   Style="{StaticResource MutedText}" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                    <Button x:Name="UnlockAllButton" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                            Style="{StaticResource GhostButton}" Padding="14,8" Click="OnUnlockAllClick"
+                                            Foreground="{DynamicResource AccentBrush}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="✦" FontSize="12" Foreground="{DynamicResource AccentBrush}"
+                                                       VerticalAlignment="Center" />
+                                            <TextBlock Text="Desbloquear todas" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+
+                                <Grid Grid.Row="1" Margin="0,15,0,0">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <ItemsControl x:Name="AchievementsList">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Style="{StaticResource AchievementCard}">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+
+                                                            <Border Width="42" Height="42" CornerRadius="9"
+                                                                    VerticalAlignment="Center">
+                                                                <Border.Style>
+                                                                    <Style TargetType="Border">
+                                                                        <Setter Property="Background" Value="{DynamicResource FieldBg}" />
+                                                                        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+                                                                        <Setter Property="BorderThickness" Value="1" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsAchieved}" Value="True">
+                                                                                <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+                                                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Border.Style>
+                                                                <Grid>
+                                                                    <Rectangle Width="40" Height="40" RadiusX="8" RadiusY="8">
+                                                                        <Rectangle.Fill>
+                                                                            <ImageBrush ImageSource="{Binding IconImage}" Stretch="UniformToFill" />
+                                                                        </Rectangle.Fill>
+                                                                        <Rectangle.Style>
+                                                                            <Style TargetType="Rectangle">
+                                                                                <Setter Property="Opacity" Value="0.25" />
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding IsAchieved}" Value="True">
+                                                                                        <Setter Property="Opacity" Value="1" />
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </Rectangle.Style>
+                                                                    </Rectangle>
+                                                                    <TextBlock Text="&#xE72E;" FontFamily="Segoe MDL2 Assets"
+                                                                               FontSize="14" Foreground="{DynamicResource DimBrush}"
+                                                                               HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                        <TextBlock.Style>
+                                                                            <Style TargetType="TextBlock">
+                                                                                <Setter Property="Visibility" Value="Visible" />
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding IsAchieved}" Value="True">
+                                                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </TextBlock.Style>
+                                                                    </TextBlock>
+                                                                </Grid>
+                                                            </Border>
+
+                                                            <StackPanel Grid.Column="1" Margin="13,0,18,0" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
+                                                                           TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Text="{Binding Description}" FontSize="11"
+                                                                           Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"
+                                                                           TextTrimming="CharacterEllipsis" />
+                                                            </StackPanel>
+
+                                                            <StackPanel Grid.Column="2" Width="62" VerticalAlignment="Center"
+                                                                        HorizontalAlignment="Right">
+                                                                <TextBlock Text="RARIDADE" Style="{StaticResource CapsLabel}"
+                                                                           HorizontalAlignment="Right" />
+                                                                <TextBlock Text="{Binding RarityLabel}" FontSize="11.5"
+                                                                           Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"
+                                                                           HorizontalAlignment="Right" />
+                                                            </StackPanel>
+
+                                                            <ToggleButton Grid.Column="3" Style="{StaticResource ToggleSwitch}"
+                                                                          Margin="24,0,2,0" VerticalAlignment="Center"
+                                                                          IsChecked="{Binding IsAchieved, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                          Checked="OnAchievementToggled" Unchecked="OnAchievementToggled" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+
+                                    <TextBlock x:Name="AchievementsLoadingText" Text="Carregando conquistas..."
+                                               Foreground="{DynamicResource DimBrush}" FontSize="11.5"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Visibility="Collapsed" />
+                                    <TextBlock x:Name="AchievementsEmptyText" Text="Este jogo não possui conquistas."
+                                               Foreground="{DynamicResource DimBrush}" FontSize="11.5"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Visibility="Collapsed" />
+                                </Grid>
+
+                                <Grid Grid.Row="2" Margin="0,10,0,16">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Ellipse x:Name="SelectionDot" Width="5" Height="5"
+                                                 Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="SelectionSummary" Text="0 de 0 selecionadas nesta visualização"
+                                                   FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="7,0,0,0" />
+                                    </StackPanel>
+                                    <Button x:Name="ApplyButton" HorizontalAlignment="Right" Style="{StaticResource PrimaryButton}"
+                                            Padding="18,9" Click="OnApplyClick">
+                                        <TextBlock x:Name="ApplyButtonText" Text="Aplicar alterações" />
+                                    </Button>
+                                </Grid>
+                            </Grid>
+
+                            <!-- FARM -->
+                            <ScrollViewer x:Name="FarmPanel" Grid.Row="2" Visibility="Collapsed"
+                                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Margin="28,22,28,24">
+                                    <Border CornerRadius="14" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="24">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                <GradientStop Color="{DynamicResource FarmGradientStartColor}" Offset="0" />
+                                                <GradientStop Color="{DynamicResource FarmGradientEndColor}" Offset="1" />
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="20" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <Grid Width="62" Height="62" VerticalAlignment="Center">
+                                                <Ellipse Fill="{DynamicResource AccentSoft}" Stroke="{DynamicResource BorderStrong}" StrokeThickness="1" />
+                                                <Ellipse x:Name="FarmPlayCircle" Fill="{DynamicResource AccentBrush}" Margin="7" />
+                                                <TextBlock x:Name="FarmPlayIcon" Text="&#xE768;" FontFamily="Segoe MDL2 Assets"
+                                                           FontSize="18" Foreground="{DynamicResource WindowBg}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                           Margin="3,0,0,0" />
+                                            </Grid>
+
+                                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                <TextBlock x:Name="FarmEyebrow" Text="PRONTO PARA INICIAR"
+                                                           FontSize="9.5" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AccentBrush}" />
+                                                <TextBlock x:Name="FarmTitle" Text="Aumente seu tempo de jogo"
+                                                           FontFamily="{StaticResource DisplayFont}" FontSize="23"
+                                                           FontWeight="SemiBold" Margin="0,4,0,5" />
+                                                <TextBlock x:Name="FarmDescription"
+                                                           Text="Selecione até 32 jogos e mantenha todos ativos em segundo plano no Steam."
+                                                           FontSize="11.5" Foreground="{DynamicResource MutedBrush}" />
+                                            </StackPanel>
+
+                                            <Button x:Name="FarmButton" Grid.Column="3" Style="{StaticResource PrimaryButton}"
+                                                    Padding="18,10" VerticalAlignment="Center" Margin="20,0,0,0"
+                                                    Click="OnToggleFarmClick">
+                                                <TextBlock x:Name="FarmButtonText" Text="Iniciar farm" />
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+
+                                    <Grid Margin="0,16,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrush}"
+                                                BorderThickness="1" CornerRadius="12" Padding="18,15">
+                                            <StackPanel>
+                                                <TextBlock Text="Sessão atual" FontSize="10.5"
+                                                           Foreground="{DynamicResource MutedBrush}" />
+                                                <TextBlock x:Name="FarmTimerText" Text="00:00:00" FontSize="21"
+                                                           FontWeight="SemiBold" Margin="0,7,0,0"
+                                                           FontFamily="{StaticResource MonoFont}"
+                                                           Typography.NumeralAlignment="Tabular" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="2" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrush}"
+                                                BorderThickness="1" CornerRadius="12" Padding="18,15">
+                                            <StackPanel>
+                                                <TextBlock Text="Meta da sessão" FontSize="10.5"
+                                                           Foreground="{DynamicResource MutedBrush}" />
+                                                <TextBlock x:Name="FarmGoalText" Text="2 horas" FontSize="21"
+                                                           FontWeight="SemiBold" Margin="0,7,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="4" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrush}"
+                                                BorderThickness="1" CornerRadius="12" Padding="18,15">
+                                            <StackPanel>
+                                                <TextBlock Text="Limite diário" FontSize="10.5"
+                                                           Foreground="{DynamicResource MutedBrush}" />
+                                                <TextBlock x:Name="FarmLimitText" Text="8 horas" FontSize="21"
+                                                           FontWeight="SemiBold" Margin="0,7,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="6" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrush}"
+                                                BorderThickness="1" CornerRadius="12" Padding="18,15">
+                                            <StackPanel>
+                                                <TextBlock Text="Jogos no farm" FontSize="10.5"
+                                                           Foreground="{DynamicResource MutedBrush}" />
+                                                <TextBlock x:Name="FarmGamesCountText" Text="0 / 32" FontSize="21"
+                                                           FontWeight="SemiBold" Margin="0,7,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+
+                                    <Border Margin="0,16,0,0" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrush}"
+                                            BorderThickness="1" CornerRadius="12" Padding="16,14">
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="✦" FontSize="11" Foreground="{DynamicResource AccentBrush}"
+                                                           VerticalAlignment="Center" />
+                                                <TextBlock x:Name="FarmSafeTitle" Text="Modo seguro ativado"
+                                                           FontSize="12" FontWeight="SemiBold" Margin="8,0,0,0" />
+                                            </StackPanel>
+                                            <TextBlock x:Name="FarmSafeDescription"
+                                                       Text="O farm será pausado automaticamente caso um dos jogos seja aberto."
+                                                       FontSize="11" Foreground="{DynamicResource MutedBrush}"
+                                                       Margin="19,5,0,0" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border x:Name="FarmSelectionPanel" Margin="0,16,0,0"
+                                            Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrush}"
+                                            BorderThickness="1" CornerRadius="12" Padding="18,16">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+
+                                            <Grid>
+                                                <StackPanel>
+                                                    <TextBlock Text="Jogos para farmar" FontSize="14.5" FontWeight="SemiBold" />
+                                                    <TextBlock Text="Escolha até 32 jogos da sua biblioteca para farmar todos juntos."
+                                                               FontSize="10.5" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" />
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                                                            VerticalAlignment="Center">
+                                                    <Button Style="{StaticResource SubtleButton}" Click="OnSelect32FarmGamesClick"
+                                                            FontSize="10.5" ToolTip="Selecionar até 32 jogos">
+                                                        <TextBlock Text="Escolher 32" />
+                                                    </Button>
+                                                    <Button Style="{StaticResource SubtleButton}" Click="OnClearFarmSelectionClick"
+                                                            FontSize="10.5" Margin="10,0,0,0">
+                                                        <TextBlock Text="Limpar" />
+                                                    </Button>
+                                                    <Border Margin="14,0,0,0" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource BorderStrong}"
+                                                            BorderThickness="1" CornerRadius="6" Padding="8,4">
+                                                        <TextBlock x:Name="FarmSelectionCountText" Text="0 / 32"
+                                                                   FontSize="10.5" Foreground="{DynamicResource AccentBrush}"
+                                                                   FontWeight="SemiBold" />
+                                                    </Border>
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <Border Grid.Row="1" Height="34" Margin="0,14,0,0"
+                                                    Background="{DynamicResource FieldBg}" BorderBrush="{DynamicResource BorderBrush}"
+                                                    BorderThickness="1" CornerRadius="8">
+                                                <Grid Margin="10,0">
+                                                    <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="11.5"
+                                                               Foreground="{DynamicResource DimBrush}"
+                                                               HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                                    <TextBox x:Name="FarmSearchBox" Style="{StaticResource SearchBox}"
+                                                             Margin="22,0,0,0" FontSize="11.5"
+                                                             TextChanged="OnFarmSearchChanged" />
+                                                    <TextBlock x:Name="FarmSearchPlaceholder" Text="Buscar jogo..."
+                                                               FontSize="11.5" Foreground="{DynamicResource DimBrush}"
+                                                               Margin="22,0,0,0" VerticalAlignment="Center"
+                                                               IsHitTestVisible="False" />
+                                                </Grid>
+                                            </Border>
+
+                                            <Grid Grid.Row="2" Margin="0,7,0,0">
+                                                <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto"
+                                                              HorizontalScrollBarVisibility="Disabled">
+                                                    <ItemsControl x:Name="FarmGamesList">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                                                                        Padding="4,8">
+                                                                    <Grid>
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="*" />
+                                                                            <ColumnDefinition Width="Auto" />
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <StackPanel VerticalAlignment="Center">
+                                                                            <TextBlock Text="{Binding Name}" FontSize="12"
+                                                                                       Foreground="{DynamicResource TextBrush}"
+                                                                                       TextTrimming="CharacterEllipsis" />
+                                                                            <TextBlock Text="{Binding PlaytimeLabel}" FontSize="10"
+                                                                                       Foreground="{DynamicResource DimBrush}"
+                                                                                       Margin="0,2,0,0" />
+                                                                        </StackPanel>
+                                                                        <ToggleButton Grid.Column="1"
+                                                                                      Style="{StaticResource ToggleSwitch}"
+                                                                                      IsChecked="{Binding IsFarmSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                                      Checked="OnFarmSelectionToggled"
+                                                                                      Unchecked="OnFarmSelectionToggled" />
+                                                                    </Grid>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </ScrollViewer>
+                                                <TextBlock x:Name="FarmGamesEmptyText" Text="Nenhum jogo encontrado."
+                                                           Foreground="{DynamicResource DimBrush}" FontSize="11"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                           Margin="0,16" Visibility="Collapsed" />
+                                            </Grid>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+
+                    <!-- CLEAR ACTIVITY -->
+                    <Grid x:Name="ClearPage" Visibility="Collapsed">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="42,32,42,32" MaxWidth="900" HorizontalAlignment="Center">
+                                <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="1" CornerRadius="16" Padding="34,30">
+                                    <StackPanel>
+                                        <Border Width="56" Height="56" CornerRadius="28" Background="{DynamicResource AccentSoft}"
+                                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" HorizontalAlignment="Left">
+                                            <TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="22"
+                                                       Foreground="{DynamicResource AccentBrush}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+
+                                        <TextBlock Text="Limpe sua atividade recente" Margin="0,20,0,0"
+                                                   FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="Bold" />
+                                        <TextBlock Text="Remove os jogos exibidos na aba &quot;Atividade Recente&quot; do seu perfil Steam, sem alterar conquistas, horas jogadas ou qualquer outro dado da conta."
+                                                   FontSize="12" Foreground="{DynamicResource MutedBrush}"
+                                                   TextWrapping="Wrap" Margin="0,8,0,0" MaxWidth="720" HorizontalAlignment="Left" />
+
+                                        <StackPanel Margin="0,22,0,0">
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                                <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource AccentSoft}">
+                                                    <TextBlock Text="1" FontSize="10" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource AccentBrush}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                                <TextBlock Text="Abre três sessões ocultas simultâneas na Steam." FontSize="11.5"
+                                                           Foreground="{DynamicResource MutedBrush}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                                <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource AccentSoft}">
+                                                    <TextBlock Text="2" FontSize="10" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource AccentBrush}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                                <TextBlock Text="As sessões sobrescrevem os três jogos mais recentes do perfil." FontSize="11.5"
+                                                           Foreground="{DynamicResource MutedBrush}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource AccentSoft}">
+                                                    <TextBlock Text="3" FontSize="10" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource AccentBrush}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                                <TextBlock Text="O perfil pode levar alguns instantes para atualizar." FontSize="11.5"
+                                                           Foreground="{DynamicResource MutedBrush}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </StackPanel>
+
+                                        <StackPanel Orientation="Horizontal" Margin="0,26,0,0" VerticalAlignment="Center">
+                                            <Button x:Name="ClearButton" Style="{StaticResource PrimaryButton}"
+                                                    Padding="20,10" Click="OnClearActivityClick">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                                               VerticalAlignment="Center" />
+                                                    <TextBlock Text="Limpar atividade recente" Margin="8,0,0,0"
+                                                               VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+                                            <TextBlock x:Name="ClearStatusText" Margin="16,0,0,0"
+                                                       FontSize="11" Foreground="{DynamicResource MutedBrush}"
+                                                       VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Margin="0,14,0,0" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="1" CornerRadius="12" Padding="18,15">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="✦" FontSize="11" Foreground="{DynamicResource AccentBrush}"
+                                                   VerticalAlignment="Top" Margin="0,1,0,0" />
+                                        <StackPanel Margin="9,0,0,0">
+                                            <TextBlock Text="Recomendado" FontSize="11.5" FontWeight="SemiBold" />
+                                            <TextBlock Text="Feche o jogo que estiver em execução antes de limpar a atividade. A Steam precisa estar aberta e conectada."
+                                                       FontSize="10.5" Foreground="{DynamicResource MutedBrush}"
+                                                       TextWrapping="Wrap" Margin="0,3,0,0" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <!-- PREFERENCES -->
+                    <Grid x:Name="PreferencesPage" Visibility="Collapsed">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="42,32,42,32" MaxWidth="820" HorizontalAlignment="Left">
+                                <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="1" CornerRadius="16" Padding="30,26">
+                                    <StackPanel>
+                                        <TextBlock Text="Farm de horas" Style="{StaticResource SectionTitle}" />
+                                        <TextBlock Text="Defina os limites usados pelo farm automático."
+                                                   Style="{StaticResource MutedText}" Margin="0,4,0,0" />
+
+                                        <Grid Margin="0,24,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="Meta da sessão (horas)" FontSize="12.5" FontWeight="SemiBold" />
+                                                <TextBlock Text="O farm para automaticamente ao atingir a meta."
+                                                           FontSize="10.5" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" />
+                                            </StackPanel>
+                                            <TextBox x:Name="PrefTargetBox" Grid.Column="1" Style="{StaticResource SettingInput}" />
+                                        </Grid>
+
+                                        <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,18" />
+
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="Limite diário (horas)" FontSize="12.5" FontWeight="SemiBold" />
+                                                <TextBlock Text="Tempo total de farm permitido por dia."
+                                                           FontSize="10.5" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" />
+                                            </StackPanel>
+                                            <TextBox x:Name="PrefLimitBox" Grid.Column="1" Style="{StaticResource SettingInput}" />
+                                        </Grid>
+
+                                        <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,18" />
+
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="Modo seguro" FontSize="12.5" FontWeight="SemiBold" />
+                                                <TextBlock Text="Pausa o farm automaticamente se o jogo for aberto."
+                                                           FontSize="10.5" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" />
+                                            </StackPanel>
+                                            <ToggleButton x:Name="PrefSafeModeToggle" Grid.Column="1"
+                                                          Style="{StaticResource ToggleSwitch}" VerticalAlignment="Center" />
+                                        </Grid>
+
+                                        <StackPanel Orientation="Horizontal" Margin="0,26,0,0">
+                                            <Button Style="{StaticResource PrimaryButton}" Padding="18,9"
+                                                    Click="OnSavePreferencesClick">
+                                                <TextBlock Text="Salvar preferências" />
+                                            </Button>
+                                            <TextBlock x:Name="PreferencesStatusText" Margin="14,0,0,0" FontSize="11"
+                                                       Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Margin="0,14,0,0" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="1" CornerRadius="16" Padding="30,24">
+                                    <Grid>
+                                        <StackPanel>
+                                            <TextBlock Text="Conta Steam" Style="{StaticResource SectionTitle}" FontSize="16" />
+                                            <TextBlock x:Name="PreferencesAccountText" Style="{StaticResource MutedText}"
+                                                       Margin="0,6,0,0" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <!-- ACCOUNTS -->
+                    <Grid x:Name="AccountsPage" Visibility="Collapsed">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="42,28,42,32" MaxWidth="920" HorizontalAlignment="Left">
+                                <Grid>
+                                    <StackPanel>
+                                        <TextBlock Text="Contas Steam"
+                                                   FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="Bold" />
+                                        <TextBlock x:Name="AccountsSubtitle"
+                                                   Text="Alterne entre contas com sessão salva, sem digitar senha novamente."
+                                                   Style="{StaticResource MutedText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button x:Name="RefreshAccountsButton" HorizontalAlignment="Right"
+                                            VerticalAlignment="Center" Style="{StaticResource GhostButton}"
+                                            Padding="14,8" Click="OnRefreshAccountsClick">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE895;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                                       VerticalAlignment="Center" />
+                                            <TextBlock Text="Atualizar" Margin="7,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+
+                                <ItemsControl x:Name="AccountsList" Margin="0,22,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Margin="0,0,0,10" Padding="18"
+                                                    Background="{DynamicResource CardBg}"
+                                                    BorderThickness="1" CornerRadius="16">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <Border Width="56" Height="56" CornerRadius="28"
+                                                            Background="{DynamicResource AccentSoft}"
+                                                            BorderBrush="{DynamicResource BorderBrush}"
+                                                            BorderThickness="1">
+                                                        <Grid>
+                                                            <TextBlock Text="{Binding Initials}" FontSize="18"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource TextBrush}"
+                                                                       HorizontalAlignment="Center"
+                                                                       VerticalAlignment="Center" />
+                                                            <Ellipse>
+                                                                <Ellipse.Fill>
+                                                                    <ImageBrush ImageSource="{Binding AvatarImage}"
+                                                                                Stretch="UniformToFill" />
+                                                                </Ellipse.Fill>
+                                                            </Ellipse>
+                                                        </Grid>
+                                                    </Border>
+
+                                                    <StackPanel Grid.Column="1" Margin="14,0,18,0"
+                                                                VerticalAlignment="Center">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{Binding DisplayName}" FontSize="14.5"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource TextBrush}"
+                                                                       TextTrimming="CharacterEllipsis" />
+                                                            <Border Margin="9,0,0,0" Padding="8,2"
+                                                                    Background="{DynamicResource AccentSoft}"
+                                                                    CornerRadius="999"
+                                                                    Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}}">
+                                                                <TextBlock Text="Ativa" FontSize="9.5" FontWeight="SemiBold"
+                                                                           Foreground="{DynamicResource AccentBrush}" />
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding AccountName}" FontSize="11"
+                                                                   Foreground="{DynamicResource MutedBrush}"
+                                                                   Margin="0,3,0,0" />
+                                                        <TextBlock Text="{Binding LastLoginLabel}" FontSize="10.5"
+                                                                   Foreground="{DynamicResource DimBrush}"
+                                                                   Margin="0,3,0,0" />
+                                                    </StackPanel>
+
+                                                    <StackPanel Grid.Column="2" Orientation="Horizontal"
+                                                                VerticalAlignment="Center">
+                                                        <Button Style="{StaticResource GhostButton}" Padding="14,8"
+                                                                Click="OnCreateShortcutClick"
+                                                                AutomationProperties.AutomationId="CreateShortcutButton"
+                                                                AutomationProperties.Name="Criar atalho"
+                                                                ToolTip="Criar atalho na Área de Trabalho">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="&#xE71B;" FontFamily="Segoe MDL2 Assets"
+                                                                           FontSize="11.5" VerticalAlignment="Center" />
+                                                                <TextBlock Text="Criar atalho" Margin="6,0,0,0"
+                                                                           VerticalAlignment="Center" FontSize="11.5" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                        <Button Style="{StaticResource PrimaryButton}" Padding="14,8"
+                                                                Margin="8,0,0,0" Click="OnSwitchAccountClick"
+                                                                AutomationProperties.Name="Trocar conta">
+                                                            <TextBlock Text="Trocar conta" />
+                                                        </Button>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock x:Name="AccountsEmptyText"
+                                           Text="Nenhuma conta encontrada no loginusers.vdf. Abra a Steam e entre em uma conta primeiro."
+                                           Style="{StaticResource MutedText}" TextWrapping="Wrap"
+                                           Visibility="Collapsed" Margin="2,6,0,0" />
+
+                                <Border Margin="0,10,0,0" Padding="18,15"
+                                        Background="{DynamicResource CardBg}"
+                                        BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="1" CornerRadius="12">
+                                    <StackPanel>
+                                        <TextBlock Text="Como funciona" FontSize="12" FontWeight="SemiBold" />
+                                        <TextBlock Text="A troca encerra a Steam com segurança, define a conta no registro do Windows e inicia o cliente novamente. Funciona para contas que já salvaram a sessão neste computador."
+                                                   FontSize="10.5" Foreground="{DynamicResource MutedBrush}"
+                                                   TextWrapping="Wrap" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <!-- GAME SESSION CONFIRMATION -->
+                    <Grid x:Name="GamePromptOverlay" Visibility="Collapsed" Panel.ZIndex="30">
+                        <Border Background="{DynamicResource OverlayBrush}" />
+                        <Border Width="440" Padding="28"
+                                Background="{DynamicResource CardBg}"
+                                BorderBrush="{DynamicResource BorderBrush}"
+                                BorderThickness="1" CornerRadius="16"
+                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <StackPanel>
+                                <TextBlock Text="SESSÃO DA STEAM" Style="{StaticResource CapsLabel}" />
+                                <TextBlock x:Name="GamePromptTitle" Text="Abrir este jogo?"
+                                           FontFamily="{StaticResource DisplayFont}" FontSize="22"
+                                           FontWeight="Bold" Foreground="{DynamicResource TextBrush}"
+                                           Margin="0,5,0,0" TextWrapping="Wrap" />
+                                <TextBlock x:Name="GamePromptSubtitle"
+                                           Text="Escolha como deseja usar este jogo. Nenhuma sessão da Steam será aberta sem a sua confirmação."
+                                           FontSize="11.5" Foreground="{DynamicResource MutedBrush}"
+                                           TextWrapping="Wrap" Margin="0,8,0,0" />
+
+                                <Button Style="{StaticResource PrimaryButton}" Margin="0,22,0,0"
+                                        Padding="16,11" Click="OnPromptAchievementsClick">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE7C1;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Text="Gerenciar conquistas" Margin="8,0,0,0"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource GhostButton}" Margin="0,8,0,0"
+                                        Padding="16,10" Click="OnPromptFarmClick">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE823;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Text="Farmar horas" Margin="8,0,0,0"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource SubtleButton}" Margin="0,10,0,0"
+                                        HorizontalAlignment="Center" Click="OnCancelGamePromptClick">
+                                    <TextBlock Text="Cancelar" />
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <!-- TOAST -->
+        <Border x:Name="ToastBorder" Grid.ColumnSpan="2" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Margin="0,0,28,24" MinWidth="300" MaxWidth="520" Visibility="Collapsed"
+                Background="{DynamicResource ToastBg}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" CornerRadius="10"
+                Padding="14,11" Panel.ZIndex="10">
+            <StackPanel Orientation="Horizontal">
+                <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource AccentSoft}">
+                    <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="10"
+                               Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center"
+                               VerticalAlignment="Center" />
+                </Border>
+                <TextBlock x:Name="ToastText" Margin="10,0,0,0" FontSize="11.5" VerticalAlignment="Center"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
