@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="NextSAM is a new, updated Steam Achievement Manager (SAM) for Windows with major upgrades: fast local account switcher, 32-game hour booster, recent activity cleaner, and modern OLED/Light UI."
+      content="NextSAM is a new, updated Steam Achievement Manager (SAM) for Windows with major upgrades: fast local account switcher, 32-game hour booster, trading card farmer with real drop counts, recent activity cleaner, and modern OLED/Light UI."
     />
     <meta
       name="keywords"
-      content="NextSAM, new Steam Achievement Manager, updated SAM, Steam Achievement Manager 2026, Steam Hour Booster, Steam Account Switcher, Clear Steam Recent Activity"
+      content="NextSAM, new Steam Achievement Manager, updated SAM, Steam Achievement Manager 2026, Steam Hour Booster, Steam Account Switcher, Steam Trading Card Farmer, Steam Card Drops, Clear Steam Recent Activity"
     />
     <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#000000" />
@@ -22,7 +22,7 @@
     />
     <meta
       property="og:description"
-      content="A next-generation Steam Achievement Manager packed with new updates: instant account switching, 32-game hour booster, one-click activity cleaner, and modern UI."
+      content="A next-generation Steam Achievement Manager packed with new updates: instant account switching, 32-game hour booster, card farmer with real Steam drop counts, one-click activity cleaner, and modern UI."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://wn0t.github.io/NextSAM/" />
@@ -45,11 +45,12 @@
         "url": "https://wn0t.github.io/NextSAM/",
         "downloadUrl": "https://github.com/wn0t/NextSAM/releases/latest",
         "screenshot": "https://wn0t.github.io/NextSAM/screenshots/library.png",
-        "description": "NextSAM is a modern, updated Steam Achievement Manager (SAM) for Windows featuring a fast local account switcher, 32-game background hour booster, one-click recent activity cleaner, and OLED/Light UI.",
+        "description": "NextSAM is a modern, updated Steam Achievement Manager (SAM) for Windows featuring a fast local account switcher, 32-game background hour booster, a trading card farmer with real Steam drop counts, one-click recent activity cleaner, and OLED/Light UI.",
         "featureList": [
           "Steam Achievement Manager with bulk unlock and rarity stats",
           "Fast passwordless Steam Account Switcher with custom desktop shortcuts",
           "Multi-game background Hour Booster for up to 32 simultaneous games with Safe Mode",
+          "Steam Trading Card Farmer that queues only the games with remaining drops",
           "One-click Steam Recent Activity Cleaner"
         ],
         "offers": {
@@ -112,6 +113,7 @@
       <symbol id="i-x" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
       <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
       <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 4h5v5m0-5-9 9M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></symbol>
+      <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="16" rx="2"/><path d="M8 2.5h10.5A2.5 2.5 0 0 1 21 5v13"/></symbol>
     </svg>
 
     <header class="site-header">
@@ -161,7 +163,8 @@
         <h1 data-i18n="hero.title">The new Steam Achievement Manager<br />packed with more updates.</h1>
         <p class="hero-copy" data-i18n="hero.subtitle">
           Everything you loved about classic SAM—upgraded for today. Switch accounts instantly,
-          boost up to 32 games, manage achievements, and clean recent activity from one polished app.
+          boost up to 32 games, manage achievements, farm trading cards, and clean recent activity
+          from one polished app.
         </p>
         <div class="hero-actions" id="download">
           <a
@@ -185,65 +188,39 @@
         </div>
         <p class="requirements"><svg><use href="#i-shield"/></svg><span data-i18n="hero.requirements">Open source · .NET 8 · No installation required</span></p>
 
-        <div class="app-showcase" aria-label="NextSAM application preview">
+        <div class="app-showcase" aria-label="NextSAM application screenshots">
           <div class="window-chrome">
             <div class="traffic-lights" aria-hidden="true"><span></span><span></span><span></span></div>
             <div class="window-title"><span class="mini-logo">N</span> NextSAM</div>
             <div class="window-actions"><span></span><span></span></div>
           </div>
-          <div class="app-window">
-            <aside class="app-sidebar">
-              <div class="app-profile">
-                <span class="avatar">W</span>
-                <span><strong>wn0t</strong><small data-i18n="mock.online">Online</small></span>
-              </div>
-              <div class="app-nav">
-                <span class="active"><svg><use href="#i-library"/></svg><span data-i18n="mock.library">Library</span></span>
-                <span><svg><use href="#i-users"/></svg><span data-i18n="mock.accounts">Accounts</span></span>
-                <span><svg><use href="#i-award"/></svg><span data-i18n="mock.achievements">Achievements</span></span>
-                <span><svg><use href="#i-clock"/></svg><span data-i18n="mock.booster">Hour Booster</span></span>
-                <span><svg><use href="#i-eraser"/></svg><span data-i18n="mock.cleaner">Clear Activity</span></span>
-              </div>
-              <div class="app-sidebar-footer">
-                <span class="mini-status"></span><span data-i18n="mock.connected">Steam connected</span>
-              </div>
-            </aside>
-            <div class="app-main">
-              <div class="app-heading">
-                <div><small data-i18n="mock.welcome">Welcome back</small><h2 data-i18n="mock.yourLibrary">Your library</h2></div>
-                <div class="app-search" data-i18n="mock.search">Search games…</div>
-              </div>
-              <div class="stats-row">
-                <div><small data-i18n="mock.games">Games</small><strong>186</strong><span class="trend">+4</span></div>
-                <div><small data-i18n="mock.unlocked">Unlocked</small><strong>2,847</strong><span>68%</span></div>
-                <div><small data-i18n="mock.boosting">Boosting</small><strong>03</strong><span class="live" data-i18n="mock.active">Active</span></div>
-              </div>
-              <div class="library-head"><strong data-i18n="mock.recent">Recently played</strong><span data-i18n="mock.viewAll">View all</span></div>
-              <div class="game-list">
-                <div class="game-row">
-                  <span class="game-art art-one">A</span>
-                  <span><strong>APERTURE DESK JOB</strong><small>4.8 hrs</small></span>
-                  <div class="progress"><span style="width: 80%"></span></div>
-                  <span class="achievement-count">10 / 12</span>
-                  <button type="button" aria-label="More options">•••</button>
-                </div>
-                <div class="game-row">
-                  <span class="game-art art-two">H</span>
-                  <span><strong>HALF-LIFE 2</strong><small>28.6 hrs</small></span>
-                  <div class="progress"><span style="width: 55%"></span></div>
-                  <span class="achievement-count">18 / 33</span>
-                  <button type="button" aria-label="More options">•••</button>
-                </div>
-                <div class="game-row">
-                  <span class="game-art art-three">P</span>
-                  <span><strong>PORTAL 2</strong><small>16.2 hrs</small></span>
-                  <div class="progress"><span style="width: 92%"></span></div>
-                  <span class="achievement-count">47 / 51</span>
-                  <button type="button" aria-label="More options">•••</button>
-                </div>
-              </div>
-            </div>
+          <div class="showcase-stage">
+            <img class="screenshot" data-shot-image src="./screenshots/library.png"
+                 alt="NextSAM library page" loading="eager" />
           </div>
+          <div class="showcase-tabs" role="tablist" aria-label="NextSAM screenshots">
+            <button type="button" class="shot-tab" role="tab" aria-selected="true"
+                    data-shot data-shot-src="./screenshots/library.png">
+              <img src="./screenshots/library.png" alt="" loading="lazy" />
+              <span data-i18n="shots.library">Library</span>
+            </button>
+            <button type="button" class="shot-tab" role="tab" aria-selected="false"
+                    data-shot data-shot-src="./screenshots/accounts.png">
+              <img src="./screenshots/accounts.png" alt="" loading="lazy" />
+              <span data-i18n="shots.accounts">Accounts</span>
+            </button>
+            <button type="button" class="shot-tab" role="tab" aria-selected="false"
+                    data-shot data-shot-src="./screenshots/preferences.png">
+              <img src="./screenshots/preferences.png" alt="" loading="lazy" />
+              <span data-i18n="shots.preferences">Preferences</span>
+            </button>
+            <button type="button" class="shot-tab" role="tab" aria-selected="false"
+                    data-shot data-shot-src="./screenshots/clear-activity.png">
+              <img src="./screenshots/clear-activity.png" alt="" loading="lazy" />
+              <span data-i18n="shots.clearActivity">Clear activity</span>
+            </button>
+          </div>
+          <p class="showcase-caption" data-i18n="shots.caption">Real screenshots of the app — pick a page to preview it.</p>
         </div>
       </section>
 
@@ -303,6 +280,38 @@
               <div class="rarity-bar"><span style="width: 68%"></span></div>
             </div>
           </article>
+
+          <article class="feature-card feature-wide">
+            <div class="feature-copy">
+              <div class="feature-icon mint"><svg><use href="#i-cards"/></svg></div>
+              <span class="feature-number">05</span>
+              <h3 data-i18n="features.cards.title">Trading card farmer with real drop counts</h3>
+              <p data-i18n="features.cards.copy">Reads the exact remaining drops from your Steam badges with a free Web API key — no password — then idles only the games that can still drop cards, ASF-style: multi-game warm-up under 2 hours and solo drops after that.</p>
+              <div class="feature-tags"><span data-i18n="features.cards.tag1">Real drops only</span><span data-i18n="features.cards.tag2">No password</span><span data-i18n="features.cards.tag3">ASF-inspired</span></div>
+            </div>
+            <div class="cards-visual" aria-hidden="true">
+              <div class="cards-head"><span data-i18n="cards.remaining">Remaining drops</span><strong>07</strong></div>
+              <div class="card-drop-row">
+                <span class="drop-art">N</span>
+                <span><strong>New World</strong><small data-i18n="cards.threeLeft">3 cards left</small></span>
+                <span class="drop-pill">3</span>
+              </div>
+              <div class="card-drop-row">
+                <span class="drop-art warm">S</span>
+                <span><strong>Stardew Valley</strong><small data-i18n="cards.twoLeft">2 cards left</small></span>
+                <span class="drop-pill">2</span>
+              </div>
+              <div class="card-drop-row">
+                <span class="drop-art cool">H</span>
+                <span><strong>Hades</strong><small data-i18n="cards.twoLeft">2 cards left</small></span>
+                <span class="drop-pill">2</span>
+              </div>
+              <div class="cards-foot">
+                <span class="mini-status"></span>
+                <span data-i18n="cards.active">3 games queued · solo drop mode</span>
+              </div>
+            </div>
+          </article>
         </div>
       </section>
 
@@ -322,6 +331,8 @@
           <div class="comparison-row"><span data-i18n="comparison.rows.accounts">Local account switching</span><span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.notAvailable">Not available</i></span><span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.instant">Instant + shortcuts</i></span></div>
           <div class="comparison-row"><span data-i18n="comparison.rows.booster">Multi-game hour booster</span><span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.notAvailable">Not available</i></span><span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.upTo">Up to 32 games</i></span></div>
           <div class="comparison-row"><span data-i18n="comparison.rows.activity">Recent activity cleaner</span><span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.notAvailable">Not available</i></span><span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.oneClick">One click</i></span></div>
+          <div class="comparison-row"><span data-i18n="comparison.rows.cards">Trading card farmer</span><span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.notAvailable">Not available</i></span><span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.realDrops">Real drops only</i></span></div>
+          <div class="comparison-row"><span data-i18n="comparison.rows.cardDetection">Card drop detection</span><span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.notAvailable">Not available</i></span><span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.badgeData">Straight from Steam badges</i></span></div>
           <div class="comparison-row"><span data-i18n="comparison.rows.library">Automatic library detection</span><span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.manual">Manual</i></span><span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.automatic">Automatic</i></span></div>
           <div class="comparison-row"><span data-i18n="comparison.rows.ui">Modern themed interface</span><span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.classicUi">Classic UI</i></span><span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.themes">OLED + Light</i></span></div>
         </div>

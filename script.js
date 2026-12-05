@@ -6,15 +6,12 @@ const translations = {
     "hero.latest": "Latest release",
     "hero.platform": "Windows 10/11",
     "hero.title": "The modern all-in-one<br />utility suite for Steam.",
-    "hero.subtitle": "Everything you loved about classic SAM—rebuilt for today. Switch accounts, boost hours, manage achievements, and take control of your Steam library from one polished app.",
+    "hero.subtitle": "Everything you loved about classic SAM—rebuilt for today. Switch accounts, boost hours, manage achievements, farm trading cards, and take control of your Steam library from one polished app.",
     "hero.cta": "Download latest release",
     "hero.github": "View on GitHub",
     "hero.requirements": "Open source · .NET 8 · No installation required",
-    "mock.online": "Online", "mock.library": "Library", "mock.accounts": "Accounts",
-    "mock.achievements": "Achievements", "mock.booster": "Hour Booster", "mock.cleaner": "Clear Activity",
-    "mock.connected": "Steam connected", "mock.welcome": "Welcome back", "mock.yourLibrary": "Your library",
-    "mock.search": "Search games…", "mock.games": "Games", "mock.unlocked": "Unlocked",
-    "mock.boosting": "Boosting", "mock.active": "Active", "mock.recent": "Recently played", "mock.viewAll": "View all",
+    "shots.library": "Library", "shots.accounts": "Accounts", "shots.preferences": "Preferences",
+    "shots.clearActivity": "Clear activity", "shots.caption": "Real screenshots of the app — pick a page to preview it.",
     "features.eyebrow": "Built for power users",
     "features.title": "One app. Every essential tool.",
     "features.subtitle": "A focused toolkit that feels at home on a modern Windows desktop.",
@@ -27,12 +24,19 @@ const translations = {
     "features.achievements.title": "Modern achievements & auto-sync",
     "features.achievements.copy": "Toggle achievements individually or in bulk, explore global rarity data, and let NextSAM automatically detect every game in your Steam library.",
     "features.achievements.tag1": "Bulk actions", "features.achievements.tag2": "Rarity stats", "features.achievements.tag3": "Auto-detect",
+    "features.cards.title": "Trading card farmer with real drop counts",
+    "features.cards.copy": "Reads the exact remaining drops from your Steam badges with a free Web API key — no password — then idles only the games that can still drop cards, ASF-style: multi-game warm-up under 2 hours and solo drops after that.",
+    "features.cards.tag1": "Real drops only", "features.cards.tag2": "No password", "features.cards.tag3": "ASF-inspired",
+    "cards.remaining": "Remaining drops", "cards.threeLeft": "3 cards left", "cards.twoLeft": "2 cards left",
+    "cards.active": "3 games queued · solo drop mode",
     "comparison.eyebrow": "A generational leap",
     "comparison.title": "Classic roots. Modern experience.",
     "comparison.subtitle": "NextSAM keeps the essential achievement tools and expands them into a complete utility suite.",
     "comparison.capability": "Capability", "comparison.legacy": "Legacy utility", "comparison.nextgen": "Next generation",
     "comparison.rows.achievement": "Achievement management", "comparison.rows.accounts": "Local account switching",
     "comparison.rows.booster": "Multi-game hour booster", "comparison.rows.activity": "Recent activity cleaner",
+    "comparison.rows.cards": "Trading card farmer", "comparison.rows.cardDetection": "Card drop detection",
+    "comparison.realDrops": "Real drops only", "comparison.badgeData": "Straight from Steam badges",
     "comparison.rows.library": "Automatic library detection", "comparison.rows.ui": "Modern themed interface",
     "comparison.basic": "Basic", "comparison.advanced": "Advanced + bulk", "comparison.notAvailable": "Not available",
     "comparison.instant": "Instant + shortcuts", "comparison.upTo": "Up to 32 games", "comparison.oneClick": "One click",
@@ -48,14 +52,11 @@ const translations = {
     "nav.features": "Recursos", "nav.comparison": "Comparação", "nav.download": "Download",
     "hero.latest": "Última versão", "hero.platform": "Windows 10/11",
     "hero.title": "A suíte moderna e completa<br />de utilitários para Steam.",
-    "hero.subtitle": "Tudo o que você gostava no SAM clássico, reconstruído para hoje. Troque contas, acumule horas, gerencie conquistas e controle sua biblioteca Steam em um único app.",
+    "hero.subtitle": "Tudo o que você gostava no SAM clássico, reconstruído para hoje. Troque contas, acumule horas, gerencie conquistas, farme cartas colecionáveis e controle sua biblioteca Steam em um único app.",
     "hero.cta": "Baixar última versão", "hero.github": "Ver no GitHub",
     "hero.requirements": "Código aberto · .NET 8 · Sem instalação",
-    "mock.online": "Online", "mock.library": "Biblioteca", "mock.accounts": "Contas",
-    "mock.achievements": "Conquistas", "mock.booster": "Acumular Horas", "mock.cleaner": "Limpar Atividade",
-    "mock.connected": "Steam conectado", "mock.welcome": "Bem-vindo de volta", "mock.yourLibrary": "Sua biblioteca",
-    "mock.search": "Buscar jogos…", "mock.games": "Jogos", "mock.unlocked": "Desbloqueadas",
-    "mock.boosting": "Acumulando", "mock.active": "Ativo", "mock.recent": "Jogados recentemente", "mock.viewAll": "Ver todos",
+    "shots.library": "Biblioteca", "shots.accounts": "Contas", "shots.preferences": "Preferências",
+    "shots.clearActivity": "Limpar atividade", "shots.caption": "Prints reais do app — escolha uma página para visualizar.",
     "features.eyebrow": "Feito para usuários avançados", "features.title": "Um app. Todas as ferramentas essenciais.",
     "features.subtitle": "Um kit de ferramentas focado que combina com um desktop Windows moderno.",
     "features.switcher.title": "Troca rápida de contas",
@@ -67,11 +68,18 @@ const translations = {
     "features.achievements.title": "Conquistas modernas e sincronização",
     "features.achievements.copy": "Alterne conquistas individualmente ou em massa, veja dados globais de raridade e detecte automaticamente todos os jogos da sua biblioteca.",
     "features.achievements.tag1": "Ações em massa", "features.achievements.tag2": "Dados de raridade", "features.achievements.tag3": "Detecção automática",
+    "features.cards.title": "Farmador de cartas com drops reais",
+    "features.cards.copy": "Lê os drops restantes exatos das suas badges da Steam com uma chave gratuita da Web API — sem senha — e mantém em idling apenas os jogos que ainda podem dar cartas, no estilo ASF: aquecimento multi-jogos abaixo de 2 horas e drops solo depois.",
+    "features.cards.tag1": "Só drops reais", "features.cards.tag2": "Sem senha", "features.cards.tag3": "Inspirado no ASF",
+    "cards.remaining": "Drops restantes", "cards.threeLeft": "3 cartas restantes", "cards.twoLeft": "2 cartas restantes",
+    "cards.active": "3 jogos na fila · modo solo",
     "comparison.eyebrow": "Um salto de geração", "comparison.title": "Raízes clássicas. Experiência moderna.",
     "comparison.subtitle": "O NextSAM mantém as ferramentas essenciais de conquistas e as expande para uma suíte completa.",
     "comparison.capability": "Recurso", "comparison.legacy": "Utilitário legado", "comparison.nextgen": "Nova geração",
     "comparison.rows.achievement": "Gerenciamento de conquistas", "comparison.rows.accounts": "Troca de contas locais",
     "comparison.rows.booster": "Acumulador para vários jogos", "comparison.rows.activity": "Limpeza de atividade recente",
+    "comparison.rows.cards": "Farmador de cartas", "comparison.rows.cardDetection": "Detecção de drops de cartas",
+    "comparison.realDrops": "Só drops reais", "comparison.badgeData": "Direto das badges da Steam",
     "comparison.rows.library": "Detecção automática da biblioteca", "comparison.rows.ui": "Interface moderna com temas",
     "comparison.basic": "Básico", "comparison.advanced": "Avançado + em massa", "comparison.notAvailable": "Indisponível",
     "comparison.instant": "Instantâneo + atalhos", "comparison.upTo": "Até 32 jogos", "comparison.oneClick": "Um clique",
@@ -112,6 +120,10 @@ function setLanguage(language, persist = true) {
   document.querySelectorAll("[data-lang]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.lang === selected));
   });
+  const activeShot = document.querySelector("[data-shot][aria-selected='true']");
+  const shotLabel = activeShot?.querySelector("span")?.textContent?.trim();
+  const shotImage = document.querySelector("[data-shot-image]");
+  if (shotImage && shotLabel) shotImage.alt = `NextSAM — ${shotLabel}`;
   root.lang = selected;
   document.title = selected === "pt-BR"
     ? "NextSAM — Suíte moderna de utilitários para Steam"
@@ -170,6 +182,20 @@ document.querySelectorAll("[data-lang]").forEach((button) => {
 
 document.querySelector(".theme-toggle")?.addEventListener("click", () => {
   setTheme(root.dataset.theme === "dark" ? "light" : "dark");
+});
+
+document.querySelectorAll("[data-shot]").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    const image = document.querySelector("[data-shot-image]");
+    if (image && tab.dataset.shotSrc) {
+      image.src = tab.dataset.shotSrc;
+      const label = tab.querySelector("span")?.textContent?.trim();
+      if (label) image.alt = `NextSAM — ${label}`;
+    }
+    document.querySelectorAll("[data-shot]").forEach((other) => {
+      other.setAttribute("aria-selected", String(other === tab));
+    });
+  });
 });
 
 const menuButton = document.querySelector(".menu-toggle");
