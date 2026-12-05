@@ -1,5 +1,7 @@
 # NextSAM — Modern All-in-One Steam Utility Suite
 
+🌐 **Language:** **English** | [Português (Brasil)](./README.pt-BR.md)
+
 A next-generation fork and complete visual/functional evolution of the classic **Steam Achievement Manager (SAM)** by [gibbed](https://github.com/gibbed/SteamAchievementManager). Built in **C# (.NET)** on top of `NextSAM.API` / Steamworks, **NextSAM** combines achievement management with a **multi-game background hour booster (up to 32 titles)**, a **fast Steam Account Switcher with custom desktop shortcuts**, a **one-click Recent Activity Cleaner**, and an **Apple-inspired dual-theme UI (OLED Dark & Clean Light)**.
 
 ![License](https://img.shields.io/badge/license-Zlib-0A84FF?style=flat-square)
