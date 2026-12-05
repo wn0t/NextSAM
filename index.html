@@ -13,6 +13,8 @@
     />
     <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#000000" />
+    <link rel="icon" type="image/png" href="./NextSAM-logo-1080.png" />
+    <link rel="apple-touch-icon" href="./NextSAM-logo-1080.png" />
     <link rel="canonical" href="https://wn0t.github.io/NextSAM/" />
 
     <!-- Open Graph / Social & Search Preview -->
@@ -114,12 +116,13 @@
       <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
       <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 4h5v5m0-5-9 9M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></symbol>
       <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="16" rx="2"/><path d="M8 2.5h10.5A2.5 2.5 0 0 1 21 5v13"/></symbol>
+      <symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
     </svg>
 
     <header class="site-header">
       <nav class="nav shell" aria-label="Main navigation">
         <a class="brand" href="#top" aria-label="NextSAM home">
-          <span class="brand-mark" aria-hidden="true"><span>N</span></span>
+          <img class="brand-logo" src="./NextSAM-logo-1080.png" alt="" />
           <span>NextSAM</span>
         </a>
         <button class="menu-toggle icon-button" type="button" aria-expanded="false" aria-controls="nav-content" aria-label="Open menu">
@@ -128,6 +131,7 @@
         <div class="nav-content" id="nav-content">
           <div class="nav-links">
             <a href="#features" data-i18n="nav.features">Features</a>
+            <a href="#views" data-i18n="nav.views">Interface</a>
             <a href="#comparison" data-i18n="nav.comparison">Comparison</a>
             <a href="#download" data-i18n="nav.download">Download</a>
           </div>
@@ -188,39 +192,15 @@
         </div>
         <p class="requirements"><svg><use href="#i-shield"/></svg><span data-i18n="hero.requirements">Open source · .NET 8 · No installation required</span></p>
 
-        <div class="app-showcase" aria-label="NextSAM application screenshots">
+        <div class="app-showcase" aria-label="NextSAM library screenshot">
           <div class="window-chrome">
             <div class="traffic-lights" aria-hidden="true"><span></span><span></span><span></span></div>
-            <div class="window-title"><span class="mini-logo">N</span> NextSAM</div>
+            <div class="window-title"><img class="mini-logo-img" src="./NextSAM-logo-1080.png" alt="" /> NextSAM</div>
             <div class="window-actions"><span></span><span></span></div>
           </div>
           <div class="showcase-stage">
-            <img class="screenshot" data-shot-image src="./screenshots/library.png"
-                 alt="NextSAM library page" loading="eager" />
+            <img class="screenshot" src="./screenshots/library.png" alt="NextSAM library interface" loading="eager" />
           </div>
-          <div class="showcase-tabs" role="tablist" aria-label="NextSAM screenshots">
-            <button type="button" class="shot-tab" role="tab" aria-selected="true"
-                    data-shot data-shot-src="./screenshots/library.png">
-              <img src="./screenshots/library.png" alt="" loading="lazy" />
-              <span data-i18n="shots.library">Library</span>
-            </button>
-            <button type="button" class="shot-tab" role="tab" aria-selected="false"
-                    data-shot data-shot-src="./screenshots/accounts.png">
-              <img src="./screenshots/accounts.png" alt="" loading="lazy" />
-              <span data-i18n="shots.accounts">Accounts</span>
-            </button>
-            <button type="button" class="shot-tab" role="tab" aria-selected="false"
-                    data-shot data-shot-src="./screenshots/preferences.png">
-              <img src="./screenshots/preferences.png" alt="" loading="lazy" />
-              <span data-i18n="shots.preferences">Preferences</span>
-            </button>
-            <button type="button" class="shot-tab" role="tab" aria-selected="false"
-                    data-shot data-shot-src="./screenshots/clear-activity.png">
-              <img src="./screenshots/clear-activity.png" alt="" loading="lazy" />
-              <span data-i18n="shots.clearActivity">Clear activity</span>
-            </button>
-          </div>
-          <p class="showcase-caption" data-i18n="shots.caption">Real screenshots of the app — pick a page to preview it.</p>
         </div>
       </section>
 
@@ -315,6 +295,57 @@
         </div>
       </section>
 
+      <section class="section shell" id="views">
+        <div class="section-heading">
+          <span class="eyebrow" data-i18n="views.eyebrow">Inside the app</span>
+          <h2 data-i18n="views.title">Every view, cleanly organized.</h2>
+          <p data-i18n="views.subtitle">Explore the other modules of NextSAM. Click any screen to inspect it in full size.</p>
+        </div>
+        <div class="views-grid">
+          <article class="view-card">
+            <button type="button" class="view-frame" data-lightbox="./screenshots/accounts.png" data-lightbox-key="views.accounts.title" aria-label="Expand Accounts screenshot">
+              <div class="view-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+              <div class="view-media">
+                <img src="./screenshots/accounts.png" alt="NextSAM Accounts page" loading="lazy" />
+                <span class="zoom-badge"><svg><use href="#i-expand"/></svg></span>
+              </div>
+            </button>
+            <div class="view-meta">
+              <h3 data-i18n="views.accounts.title">Accounts</h3>
+              <p data-i18n="views.accounts.copy">One-click local profile switching and desktop shortcut creation.</p>
+            </div>
+          </article>
+
+          <article class="view-card">
+            <button type="button" class="view-frame" data-lightbox="./screenshots/clear-activity.png" data-lightbox-key="views.cleaner.title" aria-label="Expand Clear Activity screenshot">
+              <div class="view-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+              <div class="view-media">
+                <img src="./screenshots/clear-activity.png" alt="NextSAM Clear Activity page" loading="lazy" />
+                <span class="zoom-badge"><svg><use href="#i-expand"/></svg></span>
+              </div>
+            </button>
+            <div class="view-meta">
+              <h3 data-i18n="views.cleaner.title">Clear activity</h3>
+              <p data-i18n="views.cleaner.copy">Wipe recent profile games in seconds while keeping stats intact.</p>
+            </div>
+          </article>
+
+          <article class="view-card">
+            <button type="button" class="view-frame" data-lightbox="./screenshots/preferences.png" data-lightbox-key="views.preferences.title" aria-label="Expand Preferences screenshot">
+              <div class="view-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+              <div class="view-media">
+                <img src="./screenshots/preferences.png" alt="NextSAM Preferences page" loading="lazy" />
+                <span class="zoom-badge"><svg><use href="#i-expand"/></svg></span>
+              </div>
+            </button>
+            <div class="view-meta">
+              <h3 data-i18n="views.preferences.title">Preferences</h3>
+              <p data-i18n="views.preferences.copy">OLED Dark or Clean Light themes, Safe Mode limits, and Web API key.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
       <section class="section shell" id="comparison">
         <div class="section-heading">
           <span class="eyebrow" data-i18n="comparison.eyebrow">A generational leap</span>
@@ -325,7 +356,7 @@
           <div class="comparison-header">
             <div><span data-i18n="comparison.capability">Capability</span></div>
             <div><strong>Classic SAM</strong><small data-i18n="comparison.legacy">Legacy utility</small></div>
-            <div class="nextsam-column"><span class="mini-logo">N</span><strong>NextSAM</strong><small data-i18n="comparison.nextgen">Next generation</small></div>
+            <div class="nextsam-column"><img class="mini-logo-img" src="./NextSAM-logo-1080.png" alt="" /><strong>NextSAM</strong><small data-i18n="comparison.nextgen">Next generation</small></div>
           </div>
           <div class="comparison-row"><span data-i18n="comparison.rows.achievement">Achievement management</span><span class="yes"><svg><use href="#i-check"/></svg><i data-i18n="comparison.basic">Basic</i></span><span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.advanced">Advanced + bulk</i></span></div>
           <div class="comparison-row"><span data-i18n="comparison.rows.accounts">Local account switching</span><span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.notAvailable">Not available</i></span><span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.instant">Instant + shortcuts</i></span></div>
@@ -340,7 +371,7 @@
 
       <section class="final-cta shell">
         <div class="cta-glow" aria-hidden="true"></div>
-        <span class="mini-logo large">N</span>
+        <img class="cta-logo" src="./NextSAM-logo-1080.png" alt="" />
         <h2 data-i18n="cta.title">Your Steam toolkit, reimagined.</h2>
         <p data-i18n="cta.copy">Free, open source, and built for Windows 10 and 11.</p>
         <a class="button button-primary download-button compact" data-download-link href="https://github.com/wn0t/NextSAM/releases/latest" target="_blank" rel="noreferrer">
@@ -355,7 +386,7 @@
     <footer class="site-footer">
       <div class="shell footer-main">
         <div class="footer-brand">
-          <a class="brand" href="#top"><span class="brand-mark"><span>N</span></span><span>NextSAM</span></a>
+          <a class="brand" href="#top"><img class="brand-logo" src="./NextSAM-logo-1080.png" alt="" /><span>NextSAM</span></a>
           <p data-i18n="footer.description">A next-generation desktop utility suite for Steam, built with C# and .NET.</p>
         </div>
         <div class="footer-links">
@@ -368,5 +399,17 @@
         <p data-i18n="footer.disclaimer">NextSAM is not affiliated with Valve Corporation or Steam.</p>
       </div>
     </footer>
+
+    <dialog class="lightbox" id="lightbox" aria-label="Screenshot preview">
+      <div class="lightbox-surface">
+        <div class="lightbox-head">
+          <strong id="lightbox-title"></strong>
+          <button type="button" class="icon-button" id="lightbox-close" aria-label="Close preview">
+            <svg><use href="#i-x"/></svg>
+          </button>
+        </div>
+        <img id="lightbox-image" src="" alt="" />
+      </div>
+    </dialog>
   </body>
 </html>

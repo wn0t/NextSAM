@@ -1,6 +1,7 @@
 const translations = {
   en: {
     "nav.features": "Features",
+    "nav.views": "Interface",
     "nav.comparison": "Comparison",
     "nav.download": "Download",
     "hero.latest": "Latest release",
@@ -10,8 +11,6 @@ const translations = {
     "hero.cta": "Download latest release",
     "hero.github": "View on GitHub",
     "hero.requirements": "Open source · .NET 8 · No installation required",
-    "shots.library": "Library", "shots.accounts": "Accounts", "shots.preferences": "Preferences",
-    "shots.clearActivity": "Clear activity", "shots.caption": "Real screenshots of the app — pick a page to preview it.",
     "features.eyebrow": "Built for power users",
     "features.title": "One app. Every essential tool.",
     "features.subtitle": "A focused toolkit that feels at home on a modern Windows desktop.",
@@ -29,6 +28,15 @@ const translations = {
     "features.cards.tag1": "Real drops only", "features.cards.tag2": "No password", "features.cards.tag3": "ASF-inspired",
     "cards.remaining": "Remaining drops", "cards.threeLeft": "3 cards left", "cards.twoLeft": "2 cards left",
     "cards.active": "3 games queued · solo drop mode",
+    "views.eyebrow": "Inside the app",
+    "views.title": "Every view, cleanly organized.",
+    "views.subtitle": "Explore the other modules of NextSAM. Click any screen to inspect it in full size.",
+    "views.accounts.title": "Accounts",
+    "views.accounts.copy": "One-click local profile switching and desktop shortcut creation.",
+    "views.cleaner.title": "Clear activity",
+    "views.cleaner.copy": "Wipe recent profile games in seconds while keeping stats intact.",
+    "views.preferences.title": "Preferences",
+    "views.preferences.copy": "OLED Dark or Clean Light themes, Safe Mode limits, and Web API key.",
     "comparison.eyebrow": "A generational leap",
     "comparison.title": "Classic roots. Modern experience.",
     "comparison.subtitle": "NextSAM keeps the essential achievement tools and expands them into a complete utility suite.",
@@ -49,14 +57,15 @@ const translations = {
     "footer.disclaimer": "NextSAM is not affiliated with Valve Corporation or Steam."
   },
   "pt-BR": {
-    "nav.features": "Recursos", "nav.comparison": "Comparação", "nav.download": "Download",
+    "nav.features": "Recursos",
+    "nav.views": "Interface",
+    "nav.comparison": "Comparação",
+    "nav.download": "Download",
     "hero.latest": "Última versão", "hero.platform": "Windows 10/11",
     "hero.title": "A suíte moderna e completa<br />de utilitários para Steam.",
     "hero.subtitle": "Tudo o que você gostava no SAM clássico, reconstruído para hoje. Troque contas, acumule horas, gerencie conquistas, farme cartas colecionáveis e controle sua biblioteca Steam em um único app.",
     "hero.cta": "Baixar última versão", "hero.github": "Ver no GitHub",
     "hero.requirements": "Código aberto · .NET 8 · Sem instalação",
-    "shots.library": "Biblioteca", "shots.accounts": "Contas", "shots.preferences": "Preferências",
-    "shots.clearActivity": "Limpar atividade", "shots.caption": "Prints reais do app — escolha uma página para visualizar.",
     "features.eyebrow": "Feito para usuários avançados", "features.title": "Um app. Todas as ferramentas essenciais.",
     "features.subtitle": "Um kit de ferramentas focado que combina com um desktop Windows moderno.",
     "features.switcher.title": "Troca rápida de contas",
@@ -73,6 +82,15 @@ const translations = {
     "features.cards.tag1": "Só drops reais", "features.cards.tag2": "Sem senha", "features.cards.tag3": "Inspirado no ASF",
     "cards.remaining": "Drops restantes", "cards.threeLeft": "3 cartas restantes", "cards.twoLeft": "2 cartas restantes",
     "cards.active": "3 jogos na fila · modo solo",
+    "views.eyebrow": "Por dentro do app",
+    "views.title": "Cada tela, organizada com clareza.",
+    "views.subtitle": "Veja os outros módulos do NextSAM. Clique em qualquer captura para ampliar.",
+    "views.accounts.title": "Contas",
+    "views.accounts.copy": "Troca de perfis locais em um clique e criação de atalhos na área de trabalho.",
+    "views.cleaner.title": "Limpar atividade",
+    "views.cleaner.copy": "Limpa os jogos recentes do perfil em segundos sem alterar suas estatísticas.",
+    "views.preferences.title": "Preferências",
+    "views.preferences.copy": "Temas OLED Escuro ou Claro, limites do Modo Seguro e chave da Web API.",
     "comparison.eyebrow": "Um salto de geração", "comparison.title": "Raízes clássicas. Experiência moderna.",
     "comparison.subtitle": "O NextSAM mantém as ferramentas essenciais de conquistas e as expande para uma suíte completa.",
     "comparison.capability": "Recurso", "comparison.legacy": "Utilitário legado", "comparison.nextgen": "Nova geração",
@@ -120,10 +138,6 @@ function setLanguage(language, persist = true) {
   document.querySelectorAll("[data-lang]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.lang === selected));
   });
-  const activeShot = document.querySelector("[data-shot][aria-selected='true']");
-  const shotLabel = activeShot?.querySelector("span")?.textContent?.trim();
-  const shotImage = document.querySelector("[data-shot-image]");
-  if (shotImage && shotLabel) shotImage.alt = `NextSAM — ${shotLabel}`;
   root.lang = selected;
   document.title = selected === "pt-BR"
     ? "NextSAM — Suíte moderna de utilitários para Steam"
@@ -184,18 +198,28 @@ document.querySelector(".theme-toggle")?.addEventListener("click", () => {
   setTheme(root.dataset.theme === "dark" ? "light" : "dark");
 });
 
-document.querySelectorAll("[data-shot]").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    const image = document.querySelector("[data-shot-image]");
-    if (image && tab.dataset.shotSrc) {
-      image.src = tab.dataset.shotSrc;
-      const label = tab.querySelector("span")?.textContent?.trim();
-      if (label) image.alt = `NextSAM — ${label}`;
+const lightbox = document.getElementById("lightbox");
+const lightboxImg = document.getElementById("lightbox-image");
+const lightboxTitle = document.getElementById("lightbox-title");
+
+document.querySelectorAll("[data-lightbox]").forEach((trigger) => {
+  trigger.addEventListener("click", () => {
+    const src = trigger.dataset.lightbox;
+    const key = trigger.dataset.lightboxKey;
+    const lang = root.lang || "en";
+    const title = (translations[lang] && translations[lang][key]) || "";
+    if (lightboxImg && src) {
+      lightboxImg.src = src;
+      lightboxImg.alt = title ? `NextSAM — ${title}` : "NextSAM screenshot";
     }
-    document.querySelectorAll("[data-shot]").forEach((other) => {
-      other.setAttribute("aria-selected", String(other === tab));
-    });
+    if (lightboxTitle) lightboxTitle.textContent = title;
+    lightbox?.showModal();
   });
+});
+
+document.getElementById("lightbox-close")?.addEventListener("click", () => lightbox?.close());
+lightbox?.addEventListener("click", (event) => {
+  if (event.target === lightbox) lightbox.close();
 });
 
 const menuButton = document.querySelector(".menu-toggle");
