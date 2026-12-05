@@ -19,3 +19,7 @@ D:\Coding\STEAM\SteamAchievementManager-master\NextSAM.Game\obj\x86\Release\Next
 D:\Coding\STEAM\SteamAchievementManager-master\NextSAM.Game\obj\x86\Release\NextSAM..8E7DA3C4.Up2Date
 D:\Coding\STEAM\SteamAchievementManager-master\NextSAM.Game\obj\x86\Release\NextSAM.exe
 D:\Coding\STEAM\SteamAchievementManager-master\NextSAM.Game\obj\x86\Release\NextSAM.pdb
+D:\Coding\STEAM\SteamAchievementManager-master\NextSAM.Game\obj\x86\Release\LanguageWindow.baml
+D:\Coding\STEAM\SteamAchievementManager-master\NextSAM.Game\obj\x86\Release\Localization\Strings.en-US.baml
+D:\Coding\STEAM\SteamAchievementManager-master\NextSAM.Game\obj\x86\Release\Localization\Strings.pt-BR.baml
+D:\Coding\STEAM\SteamAchievementManager-master\NextSAM.Game\obj\x86\Release\LanguageWindow.g.cs

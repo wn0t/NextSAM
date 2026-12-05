@@ -52,7 +52,7 @@ namespace SAM.Game
             {
                 if (this.Timestamp <= 0)
                 {
-                    return "Nunca acessada";
+                    return L.T("Account.Never");
                 }
 
                 try
@@ -62,29 +62,29 @@ namespace SAM.Game
 
                     if (delta.TotalMinutes < 1)
                     {
-                        return "Agora mesmo";
+                        return L.T("Account.Now");
                     }
 
                     if (delta.TotalHours < 1)
                     {
-                        return "Há " + Math.Max(1, (int)delta.TotalMinutes) + " min";
+                        return L.F("Account.MinutesAgo", Math.Max(1, (int)delta.TotalMinutes));
                     }
 
                     if (delta.TotalDays < 1)
                     {
-                        return "Hoje, " + date.ToString("HH:mm", CultureInfo.InvariantCulture);
+                        return L.F("Account.Today", date.ToString("HH:mm", CultureInfo.InvariantCulture));
                     }
 
                     if (delta.TotalDays < 7)
                     {
-                        return "Há " + Math.Max(1, (int)delta.TotalDays) + " dia(s)";
+                        return L.F("Account.DaysAgo", Math.Max(1, (int)delta.TotalDays));
                     }
 
-                    return date.ToString("dd/MM/yyyy", CultureInfo.GetCultureInfo("pt-BR"));
+                    return date.ToString("dd/MM/yyyy", LanguageManager.Culture);
                 }
                 catch
                 {
-                    return "Data indisponível";
+                    return L.T("Account.DateUnavailable");
                 }
             }
         }
@@ -216,12 +216,12 @@ namespace SAM.Game
         {
             if (string.IsNullOrWhiteSpace(accountName) == true)
             {
-                return SteamSwitchResult.Fail("Informe o nome da conta.");
+                return SteamSwitchResult.Fail(L.T("Svc.EnterAccount"));
             }
 
             if (string.IsNullOrEmpty(this._SteamPath) == true || Directory.Exists(this._SteamPath) == false)
             {
-                return SteamSwitchResult.Fail("Não foi possível localizar a instalação da Steam.");
+                return SteamSwitchResult.Fail(L.T("Svc.SteamNotFound"));
             }
 
             var account = this.ReadAccounts()
@@ -229,7 +229,7 @@ namespace SAM.Game
 
             if (account == null)
             {
-                return SteamSwitchResult.Fail("Conta \"" + accountName + "\" não encontrada no loginusers.vdf.");
+                return SteamSwitchResult.Fail(L.F("Svc.AccountNotFound", accountName));
             }
 
             try
@@ -288,7 +288,7 @@ namespace SAM.Game
             {
                 if (key == null)
                 {
-                    throw new InvalidOperationException("Não foi possível abrir a chave de registro da Steam.");
+                    throw new InvalidOperationException(L.T("Svc.RegistryFail"));
                 }
 
                 key.SetValue("AutoLoginUser", accountName, RegistryValueKind.String);
@@ -331,7 +331,7 @@ namespace SAM.Game
             string exe = this.SteamExePath;
             if (string.IsNullOrEmpty(exe) == true || File.Exists(exe) == false)
             {
-                throw new FileNotFoundException("steam.exe não encontrado.", exe);
+                throw new FileNotFoundException(L.T("Svc.SteamExeMissing"), exe);
             }
 
             var startInfo = new ProcessStartInfo(exe)

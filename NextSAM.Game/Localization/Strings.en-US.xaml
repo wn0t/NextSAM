@@ -1,0 +1,240 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Navigation / common -->
+    <sys:String x:Key="Nav.Library">Library</sys:String>
+    <sys:String x:Key="Nav.Accounts">Accounts</sys:String>
+    <sys:String x:Key="Nav.Achievements">Achievements</sys:String>
+    <sys:String x:Key="Nav.Farm">Hour farming</sys:String>
+    <sys:String x:Key="Nav.Clear">Clear activity</sys:String>
+    <sys:String x:Key="Nav.Preferences">Preferences</sys:String>
+    <sys:String x:Key="Nav.Appearance">APPEARANCE</sys:String>
+    <sys:String x:Key="Theme.Light">Light</sys:String>
+    <sys:String x:Key="Theme.Dark">OLED</sys:String>
+    <sys:String x:Key="Common.Online">Online</sys:String>
+    <sys:String x:Key="Common.Offline">Offline</sys:String>
+    <sys:String x:Key="Common.Sync">Sync</sys:String>
+    <sys:String x:Key="Common.Syncing">Syncing...</sys:String>
+    <sys:String x:Key="Common.Refresh">Refresh</sys:String>
+    <sys:String x:Key="Common.Cancel">Cancel</sys:String>
+    <sys:String x:Key="Common.Apply">Apply changes</sys:String>
+    <sys:String x:Key="Common.Applying">Applying...</sys:String>
+    <sys:String x:Key="Common.None">—</sys:String>
+    <sys:String x:Key="Common.Player">Player</sys:String>
+
+    <!-- Header -->
+    <sys:String x:Key="Header.Eyebrow">STEAM ACHIEVEMENT MANAGER</sys:String>
+    <sys:String x:Key="Header.Library">My library</sys:String>
+    <sys:String x:Key="Header.Accounts">Accounts</sys:String>
+    <sys:String x:Key="Header.Achievements">Achievements</sys:String>
+    <sys:String x:Key="Header.Farm">Hour farming</sys:String>
+    <sys:String x:Key="Header.Clear">Clear activity</sys:String>
+    <sys:String x:Key="Header.Preferences">Preferences</sys:String>
+
+    <!-- Steam status -->
+    <sys:String x:Key="Steam.Connecting">Connecting to Steam...</sys:String>
+    <sys:String x:Key="Steam.Connected">Steam connected</sys:String>
+    <sys:String x:Key="Steam.Disconnected">Steam disconnected</sys:String>
+    <sys:String x:Key="Steam.NotOpen">Steam isn't running. Open Steam and click Sync.</sys:String>
+    <sys:String x:Key="Steam.SyncDone">Library synced with Steam.</sys:String>
+    <sys:String x:Key="Steam.Loading">Loading library...</sys:String>
+    <sys:String x:Key="Steam.AccountDetected">Detected account: {0}</sys:String>
+    <sys:String x:Key="Steam.Folder">Steam folder: {0}</sys:String>
+    <sys:String x:Key="Steam.FolderMissing">Could not locate the Steam installation.</sys:String>
+    <sys:String x:Key="Steam.DisconnectedDetail">Steam: disconnected ({0})</sys:String>
+
+    <!-- Library -->
+    <sys:String x:Key="Library.Search">Search your library...</sys:String>
+    <sys:String x:Key="Library.CountOne">{0} game</sys:String>
+    <sys:String x:Key="Library.CountMany">{0} games</sys:String>
+    <sys:String x:Key="Library.CountZero">0 games</sys:String>
+    <sys:String x:Key="Library.SortRecent">Sort: recent</sys:String>
+    <sys:String x:Key="Library.SortPlaytime">Sort: most played</sys:String>
+    <sys:String x:Key="Library.SortName">Sort: name</sys:String>
+    <sys:String x:Key="Library.Empty">No games found.</sys:String>
+    <sys:String x:Key="Library.EmptySearch">No games match your search.</sys:String>
+    <sys:String x:Key="Library.DisconnectedTitle">Steam disconnected</sys:String>
+    <sys:String x:Key="Library.NoLocal">No games with local activity were found.</sys:String>
+    <sys:String x:Key="Library.OpenToSync">Open Steam and sync to load your library.</sys:String>
+
+    <!-- Game detail -->
+    <sys:String x:Key="Hero.AppId">APP ID {0}</sys:String>
+    <sys:String x:Key="Hero.SelectedGame">Select a game</sys:String>
+    <sys:String x:Key="Hero.Playtime">PLAYTIME</sys:String>
+    <sys:String x:Key="Hero.Achievements">ACHIEVEMENTS</sys:String>
+    <sys:String x:Key="Hero.Progress">PROGRESS</sys:String>
+    <sys:String x:Key="Tabs.Achievements">Achievements</sys:String>
+    <sys:String x:Key="Tabs.Farm">Hour farming</sys:String>
+    <sys:String x:Key="Detail.ClearRecent">Clear recent activity</sys:String>
+
+    <!-- Achievements -->
+    <sys:String x:Key="Ach.Title">Achievements</sys:String>
+    <sys:String x:Key="Ach.Subtitle">Manage the progress shown on your account.</sys:String>
+    <sys:String x:Key="Ach.UnlockAll">Unlock all</sys:String>
+    <sys:String x:Key="Ach.Rarity">RARITY</sys:String>
+    <sys:String x:Key="Ach.Selection">{0} of {1} selected in this view</sys:String>
+    <sys:String x:Key="Ach.SelectionInitial">0 of 0 selected in this view</sys:String>
+    <sys:String x:Key="Ach.Loading">Loading achievements...</sys:String>
+    <sys:String x:Key="Ach.None">This game has no achievements.</sys:String>
+    <sys:String x:Key="Ach.ClickGame">Click a game and choose whether to manage achievements or farm hours.</sys:String>
+    <sys:String x:Key="Ach.LoadFailed">Could not load achievements.</sys:String>
+    <sys:String x:Key="Ach.NoChanges">No pending changes to apply.</sys:String>
+    <sys:String x:Key="Ach.AllSelected">All achievements in this view were selected.</sys:String>
+    <sys:String x:Key="Ach.Applied">{0} achievement(s) updated on Steam.</sys:String>
+    <sys:String x:Key="Ach.ApplyFailed">Could not apply the changes.</sys:String>
+
+    <!-- Farm -->
+    <sys:String x:Key="Farm.Ready">READY TO START</sys:String>
+    <sys:String x:Key="Farm.Running">FARM IN PROGRESS</sys:String>
+    <sys:String x:Key="Farm.TitleIdle">Increase your playtime</sys:String>
+    <sys:String x:Key="Farm.TitleActive">Your playtime is growing</sys:String>
+    <sys:String x:Key="Farm.DescIdle">Select up to 32 games and keep them all active in the background on Steam.</sys:String>
+    <sys:String x:Key="Farm.DescActive">The selected games are active in the background on Steam.</sys:String>
+    <sys:String x:Key="Farm.Start">Start farming</sys:String>
+    <sys:String x:Key="Farm.Stop">Stop farming</sys:String>
+    <sys:String x:Key="Farm.Starting">Starting {0}...</sys:String>
+    <sys:String x:Key="Farm.Session">Current session</sys:String>
+    <sys:String x:Key="Farm.Goal">Session goal</sys:String>
+    <sys:String x:Key="Farm.DailyLimit">Daily limit</sys:String>
+    <sys:String x:Key="Farm.GamesCount">Games farming</sys:String>
+    <sys:String x:Key="Farm.SafeOn">Safe mode on</sys:String>
+    <sys:String x:Key="Farm.SafeOff">Safe mode off</sys:String>
+    <sys:String x:Key="Farm.SafeDescOn">Farming will pause automatically if one of the games is opened.</sys:String>
+    <sys:String x:Key="Farm.SafeDescOff">Farming will continue even if the games are open.</sys:String>
+    <sys:String x:Key="Farm.PickTitle">Games to farm</sys:String>
+    <sys:String x:Key="Farm.PickDesc">Choose up to 32 games from your library to farm together.</sys:String>
+    <sys:String x:Key="Farm.Pick32">Pick 32</sys:String>
+    <sys:String x:Key="Farm.Clear">Clear</sys:String>
+    <sys:String x:Key="Farm.Search">Search game...</sys:String>
+    <sys:String x:Key="Farm.NoGames">No games found.</sys:String>
+    <sys:String x:Key="Farm.HourOne">{0} hour</sys:String>
+    <sys:String x:Key="Farm.HourMany">{0} hours</sys:String>
+    <sys:String x:Key="Farm.MaxReached">The Steam limit of 32 simultaneous games has been reached.</sys:String>
+    <sys:String x:Key="Farm.Already32">You already selected 32 games, Steam's limit.</sys:String>
+    <sys:String x:Key="Farm.Picked">Games selected for farming ({0}/32).</sys:String>
+    <sys:String x:Key="Farm.PickOne">Select at least one game to start farming.</sys:String>
+    <sys:String x:Key="Farm.DailyReached">Daily farming limit reached. It resets tomorrow.</sys:String>
+    <sys:String x:Key="Farm.CloseGames">Close the selected games before starting farming (safe mode).</sys:String>
+    <sys:String x:Key="Farm.StartFail">Could not start farming. Check that Steam is running.</sys:String>
+    <sys:String x:Key="Farm.StartedPartial">Farming started on {0} of {1} games.</sys:String>
+    <sys:String x:Key="Farm.Started">Farming started for {0} game(s).</sys:String>
+    <sys:String x:Key="Farm.Stopped">Farming has stopped.</sys:String>
+    <sys:String x:Key="Farm.GoalReached">Session goal reached. Farming stopped.</sys:String>
+    <sys:String x:Key="Farm.DailyStopped">Daily farming limit reached. Farming stopped.</sys:String>
+    <sys:String x:Key="Farm.SafeStopped">Safe mode: farming paused because one of the games was opened.</sys:String>
+    <sys:String x:Key="Farm.StoppedForGame">Farming stopped to switch games.</sys:String>
+    <sys:String x:Key="Farm.StoppedForApply">Farming stopped to apply achievements.</sys:String>
+    <sys:String x:Key="Farm.StoppedForManage">Farming stopped to manage achievements.</sys:String>
+    <sys:String x:Key="Farm.StoppedForClear">Farming stopped to clear activity.</sys:String>
+    <sys:String x:Key="Farm.StoppedForSync">Farming stopped to sync.</sys:String>
+    <sys:String x:Key="Farm.Interrupted">Farming interrupted.</sys:String>
+    <sys:String x:Key="Farm.Marked">{0} marked for farming. Click Start farming to open the session.</sys:String>
+
+    <!-- Clear activity -->
+    <sys:String x:Key="Clear.Title">Clear your recent activity</sys:String>
+    <sys:String x:Key="Clear.Desc">Removes the games shown in the "Recent Activity" tab of your Steam profile, without changing achievements, playtime or any other account data.</sys:String>
+    <sys:String x:Key="Clear.Step1">Opens three hidden simultaneous Steam sessions.</sys:String>
+    <sys:String x:Key="Clear.Step2">The sessions overwrite the three most recent games on the profile.</sys:String>
+    <sys:String x:Key="Clear.Step3">The profile may take a moment to update.</sys:String>
+    <sys:String x:Key="Clear.Button">Clear recent activity</sys:String>
+    <sys:String x:Key="Clear.Preparing">Preparing to clear...</sys:String>
+    <sys:String x:Key="Clear.StartingSessions">Starting clearing sessions...</sys:String>
+    <sys:String x:Key="Clear.Registering">Registering sessions with Steam...</sys:String>
+    <sys:String x:Key="Clear.Done">Activity cleared. The profile may take a moment to update.</sys:String>
+    <sys:String x:Key="Clear.DoneToast">Recent activity removed from the profile.</sys:String>
+    <sys:String x:Key="Clear.Partial">{0} of 3 sessions completed. Check that Steam is running and try again.</sys:String>
+    <sys:String x:Key="Clear.FailToast">Could not clear all recent activity.</sys:String>
+    <sys:String x:Key="Clear.Recommended">Recommended</sys:String>
+    <sys:String x:Key="Clear.RecommendedDesc">Close any running game before clearing activity. Steam must be open and connected.</sys:String>
+
+    <!-- Preferences -->
+    <sys:String x:Key="Pref.Title">Hour farming</sys:String>
+    <sys:String x:Key="Pref.Subtitle">Set the limits used by automatic farming.</sys:String>
+    <sys:String x:Key="Pref.Goal">Session goal (hours)</sys:String>
+    <sys:String x:Key="Pref.GoalDesc">Farming stops automatically when the goal is reached.</sys:String>
+    <sys:String x:Key="Pref.Daily">Daily limit (hours)</sys:String>
+    <sys:String x:Key="Pref.DailyDesc">Total farming time allowed per day.</sys:String>
+    <sys:String x:Key="Pref.Safe">Safe mode</sys:String>
+    <sys:String x:Key="Pref.SafeDesc">Pauses farming automatically if the game is opened.</sys:String>
+    <sys:String x:Key="Pref.Save">Save preferences</sys:String>
+    <sys:String x:Key="Pref.Saved">Preferences saved.</sys:String>
+    <sys:String x:Key="Pref.FarmSaved">Farming preferences updated.</sys:String>
+    <sys:String x:Key="Pref.InvalidGoal">Enter a goal between 0.1 and 24 hours.</sys:String>
+    <sys:String x:Key="Pref.InvalidLimit">Enter a limit between 0.5 and 24 hours.</sys:String>
+    <sys:String x:Key="Pref.Account">Steam account</sys:String>
+    <sys:String x:Key="Pref.Language">Language</sys:String>
+    <sys:String x:Key="Pref.LanguageDesc">Choose the interface language.</sys:String>
+
+    <!-- Accounts -->
+    <sys:String x:Key="Acc.Title">Steam accounts</sys:String>
+    <sys:String x:Key="Acc.Subtitle">Switch between accounts with saved sessions, without typing your password again.</sys:String>
+    <sys:String x:Key="Acc.CountOne">{0} account found on this computer.</sys:String>
+    <sys:String x:Key="Acc.CountMany">{0} accounts found on this computer.</sys:String>
+    <sys:String x:Key="Acc.Active">Active</sys:String>
+    <sys:String x:Key="Acc.CreateShortcut">Create shortcut</sys:String>
+    <sys:String x:Key="Acc.Switch">Switch account</sys:String>
+    <sys:String x:Key="Acc.Empty">No accounts found in loginusers.vdf. Open Steam and sign in to an account first.</sys:String>
+    <sys:String x:Key="Acc.How">How it works</sys:String>
+    <sys:String x:Key="Acc.HowDesc">Switching closes Steam safely, sets the account in the Windows registry and starts the client again. Works for accounts that have already saved their session on this computer.</sys:String>
+    <sys:String x:Key="Acc.Refreshed">Account list refreshed.</sys:String>
+    <sys:String x:Key="Acc.AlreadyActive">This is already the active Steam account.</sys:String>
+    <sys:String x:Key="Acc.ConfirmTitle">Switch account</sys:String>
+    <sys:String x:Key="Acc.Confirm">Sign in to Steam as "{0}"?&#x0A;&#x0A;Steam will be closed and started again.</sys:String>
+    <sys:String x:Key="Acc.Switching">Switching to {0}...</sys:String>
+    <sys:String x:Key="Acc.Switched">Steam started with account {0}.</sys:String>
+    <sys:String x:Key="Acc.SwitchFail">Could not switch accounts.</sys:String>
+    <sys:String x:Key="Acc.ShortcutCreated">Shortcut created: {0}</sys:String>
+    <sys:String x:Key="Acc.ShortcutFailed">Could not create the shortcut: {0}</sys:String>
+
+    <!-- Game session prompt -->
+    <sys:String x:Key="Prompt.Eyebrow">STEAM SESSION</sys:String>
+    <sys:String x:Key="Prompt.Title">Open this game?</sys:String>
+    <sys:String x:Key="Prompt.OpenTitle">Open {0}?</sys:String>
+    <sys:String x:Key="Prompt.Desc">Choose how you want to use this game. No Steam session will be opened without your confirmation.</sys:String>
+    <sys:String x:Key="Prompt.DescShort">Choose how you want to use this game. Steam will only open a session after you confirm.</sys:String>
+    <sys:String x:Key="Prompt.Manage">Manage achievements</sys:String>
+    <sys:String x:Key="Prompt.Farm">Farm hours</sys:String>
+
+    <!-- Extras -->
+    <sys:String x:Key="Theme.ApplyFailed">Could not apply the theme: {0}</sys:String>
+    <sys:String x:Key="Game.NeverPlayed">Never played</sys:String>
+    <sys:String x:Key="Game.Minutes">{0}min played</sys:String>
+    <sys:String x:Key="Game.Hours">{0}h played</sys:String>
+    <sys:String x:Key="Account.Never">Never accessed</sys:String>
+    <sys:String x:Key="Account.Now">Just now</sys:String>
+    <sys:String x:Key="Account.MinutesAgo">{0} min ago</sys:String>
+    <sys:String x:Key="Account.Today">Today, {0}</sys:String>
+    <sys:String x:Key="Account.DaysAgo">{0} day(s) ago</sys:String>
+    <sys:String x:Key="Account.DateUnavailable">Date unavailable</sys:String>
+
+    <!-- Worker / services -->
+    <sys:String x:Key="Worker.StatsRefused">Steam refused this game's stats (code {0}).</sys:String>
+    <sys:String x:Key="Worker.SaveFailed">Steam could not save the achievements.</sys:String>
+    <sys:String x:Key="Worker.SomeProtected">Some protected achievements could not be changed.</sys:String>
+    <sys:String x:Key="Worker.InitRefused">Steam refused to initialize the session.</sys:String>
+    <sys:String x:Key="Worker.NoSession">Could not open the Steam session.</sys:String>
+    <sys:String x:Key="Worker.Timeout">Steam did not respond in time. Open Steam and try again.</sys:String>
+    <sys:String x:Key="Worker.TimeoutShort">Steam did not respond in time.</sys:String>
+    <sys:String x:Key="Worker.InvalidResponse">Invalid response from Steam.</sys:String>
+    <sys:String x:Key="Worker.HiddenAchievement">Hidden achievement.</sys:String>
+    <sys:String x:Key="Svc.EnterAccount">Enter the account name.</sys:String>
+    <sys:String x:Key="Svc.SteamNotFound">Could not locate the Steam installation.</sys:String>
+    <sys:String x:Key="Svc.AccountNotFound">Account "{0}" was not found in loginusers.vdf.</sys:String>
+    <sys:String x:Key="Svc.RegistryFail">Could not open the Steam registry key.</sys:String>
+    <sys:String x:Key="Svc.SteamExeMissing">steam.exe not found.</sys:String>
+    <sys:String x:Key="Shortcut.InvalidAccount">Invalid account for the shortcut.</sys:String>
+    <sys:String x:Key="Shortcut.ExeNotFound">Could not locate the current executable.</sys:String>
+    <sys:String x:Key="Shortcut.ShellMissing">The Windows Shell is not available.</sys:String>
+    <sys:String x:Key="Shortcut.Description">Sign in to Steam as {0}</sys:String>
+    <sys:String x:Key="App.OpenFailed">Could not open NextSAM.</sys:String>
+    <sys:String x:Key="App.UnexpectedError">An unexpected error occurred.</sys:String>
+
+    <!-- First-run language picker -->
+    <sys:String x:Key="Lang.Title">Choose your language</sys:String>
+    <sys:String x:Key="Lang.Subtitle">You can change it later in Preferences.</sys:String>
+    <sys:String x:Key="Lang.Portuguese">Português (Brasil)</sys:String>
+    <sys:String x:Key="Lang.English">English</sys:String>
+    <sys:String x:Key="Lang.Tagline">Steam achievements, playtime and activity manager.</sys:String>
+
+</ResourceDictionary>

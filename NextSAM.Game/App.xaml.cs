@@ -26,6 +26,7 @@ namespace SAM.Game
             }
 
             ThemeManager.Apply(ThemeManager.Parse(settings.Theme));
+            LanguageManager.Apply(LanguageManager.Parse(settings.Language));
 
             if (TryRunAccountSwitch(e.Args) == true)
             {
@@ -39,17 +40,33 @@ namespace SAM.Game
                 return;
             }
 
+            // First interactive launch: let the user pick the interface language.
+            if (string.IsNullOrEmpty(settings.Language) == true)
+            {
+                // The picker is the only window open at this point; without this,
+                // closing it would shut the application down before the main window.
+                this.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+                var picker = new LanguageWindow();
+                picker.ShowDialog();
+
+                settings.Language = LanguageManager.Serialize(picker.SelectedLanguage);
+                SettingsStore.Save(settings);
+                LanguageManager.Apply(picker.SelectedLanguage);
+            }
+
             try
             {
                 var window = new MainWindow();
                 this.MainWindow = window;
                 window.Show();
+                this.ShutdownMode = ShutdownMode.OnMainWindowClose;
             }
             catch (Exception ex)
             {
                 WriteCrashLog(ex);
                 MessageBox.Show(
-                    "Não foi possível abrir o NextSAM.\n\n" + ex.Message,
+                    L.T("App.OpenFailed") + "\n\n" + ex.Message,
                     "NextSAM",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
@@ -99,7 +116,7 @@ namespace SAM.Game
         {
             WriteCrashLog(e.Exception);
             MessageBox.Show(
-                "Ocorreu um erro inesperado.\n\n" + e.Exception.Message,
+                L.T("App.UnexpectedError") + "\n\n" + e.Exception.Message,
                 "NextSAM",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);

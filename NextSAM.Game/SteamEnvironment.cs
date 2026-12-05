@@ -204,7 +204,7 @@ namespace SAM.Game
         public string InstallPath { get; private set; }
         public string UserDataPath { get; private set; }
         public uint UserId { get; private set; }
-        public string PersonaName { get; private set; } = "Jogador";
+        public string PersonaName { get; private set; } = L.T("Common.Player");
         public Dictionary<uint, InstalledApp> InstalledApps { get; } = new Dictionary<uint, InstalledApp>();
 
         public bool IsValid => string.IsNullOrEmpty(this.InstallPath) == false;
@@ -289,7 +289,7 @@ namespace SAM.Game
                 var users = loginUsers?["users"];
                 if (users == null || users.Children == null)
                 {
-                    return "Jogador";
+                    return L.T("Common.Player");
                 }
 
                 // loginusers.vdf is keyed by SteamID64, while userdata folders and
@@ -302,11 +302,11 @@ namespace SAM.Game
                 }
 
                 string name = selected["PersonaName"].AsString(null);
-                return string.IsNullOrEmpty(name) ? "Jogador" : name;
+                return string.IsNullOrEmpty(name) ? L.T("Common.Player") : name;
             }
             catch
             {
-                return "Jogador";
+                return L.T("Common.Player");
             }
         }
 

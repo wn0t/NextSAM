@@ -50,17 +50,17 @@ namespace SAM.Game
                 {
                     if (process == null)
                     {
-                        return FailedStats("Não foi possível abrir a sessão da Steam.");
+                        return FailedStats(L.T("Worker.NoSession"));
                     }
 
                     await Task.Run(() => process.WaitForExit(20000));
                     if (File.Exists(output) == false)
                     {
-                        return FailedStats("A Steam não respondeu a tempo. Abra a Steam e tente novamente.");
+                        return FailedStats(L.T("Worker.Timeout"));
                     }
 
                     return Deserialize<StatsPayload>(output) ??
-                           FailedStats("Resposta inválida da Steam.");
+                           FailedStats(L.T("Worker.InvalidResponse"));
                 }
             }
             catch (Exception ex)
@@ -98,17 +98,17 @@ namespace SAM.Game
                 {
                     if (process == null)
                     {
-                        return new ApplyPayload { Ok = false, Error = "Não foi possível abrir a sessão da Steam." };
+                        return new ApplyPayload { Ok = false, Error = L.T("Worker.NoSession") };
                     }
 
                     await Task.Run(() => process.WaitForExit(25000));
                     if (File.Exists(output) == false)
                     {
-                        return new ApplyPayload { Ok = false, Error = "A Steam não respondeu a tempo." };
+                        return new ApplyPayload { Ok = false, Error = L.T("Worker.TimeoutShort") };
                     }
 
                     return Deserialize<ApplyPayload>(output) ??
-                           new ApplyPayload { Ok = false, Error = "Resposta inválida da Steam." };
+                           new ApplyPayload { Ok = false, Error = L.T("Worker.InvalidResponse") };
                 }
             }
             catch (Exception ex)
@@ -129,7 +129,7 @@ namespace SAM.Game
 
             try
             {
-                progress?.Report("Iniciando sessões de limpeza...");
+                progress?.Report(L.T("Clear.StartingSessions"));
 
                 foreach (uint appId in ActivityClearApps)
                 {
@@ -148,7 +148,7 @@ namespace SAM.Game
                     return 0;
                 }
 
-                progress?.Report("Registrando sessões na Steam...");
+                progress?.Report(L.T("Clear.Registering"));
                 bool[] results = await Task.WhenAll(tasks);
                 return results.Count(r => r);
             }

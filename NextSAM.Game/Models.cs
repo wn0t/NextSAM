@@ -89,15 +89,15 @@ namespace SAM.Game
             {
                 if (this.PlaytimeMinutes <= 0)
                 {
-                    return "Nunca jogado";
+                    return L.T("Game.NeverPlayed");
                 }
 
                 if (this.PlaytimeMinutes < 60)
                 {
-                    return this.PlaytimeMinutes.ToString(CultureInfo.InvariantCulture) + "min jogados";
+                    return L.F("Game.Minutes", this.PlaytimeMinutes);
                 }
 
-                return (this.PlaytimeMinutes / 60.0).ToString("0.0", CultureInfo.InvariantCulture) + "h jogadas";
+                return L.F("Game.Hours", (this.PlaytimeMinutes / 60.0).ToString("0.0", CultureInfo.InvariantCulture));
             }
         }
 
@@ -172,7 +172,7 @@ namespace SAM.Game
         }
 
         public string RarityLabel => this.Rarity.HasValue
-            ? this.Rarity.Value.ToString("0.0", CultureInfo.GetCultureInfo("pt-BR")) + "%"
+            ? this.Rarity.Value.ToString("0.0", LanguageManager.Culture) + "%"
             : "—";
 
         public event PropertyChangedEventHandler PropertyChanged;
@@ -202,6 +202,7 @@ namespace SAM.Game
         [DataMember] public double FarmDailyLimitHours { get; set; } = 8;
         [DataMember] public bool SafeMode { get; set; } = true;
         [DataMember] public string Theme { get; set; } = "OledDark";
+        [DataMember] public string Language { get; set; } = string.Empty;
         [DataMember] public string FarmUsageDate { get; set; }
         [DataMember] public double FarmUsageSeconds { get; set; }
     }

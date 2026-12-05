@@ -58,7 +58,7 @@
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE8F1;" FontFamily="Segoe MDL2 Assets" FontSize="15"
                                        Width="22" VerticalAlignment="Center" />
-                            <TextBlock Text="Biblioteca" Margin="8,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource Nav.Library}" Margin="8,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
                     <RadioButton x:Name="AccountsNav" Style="{StaticResource NavItem}" GroupName="MainNav"
@@ -66,7 +66,7 @@
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="15"
                                        Width="22" VerticalAlignment="Center" />
-                            <TextBlock Text="Contas" Margin="8,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource Nav.Accounts}" Margin="8,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
                     <RadioButton x:Name="AchievementsNav" Style="{StaticResource NavItem}" GroupName="MainNav"
@@ -74,7 +74,7 @@
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE7C1;" FontFamily="Segoe MDL2 Assets" FontSize="15"
                                        Width="22" VerticalAlignment="Center" />
-                            <TextBlock Text="Conquistas" Margin="8,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource Nav.Achievements}" Margin="8,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
                     <RadioButton x:Name="FarmNav" Style="{StaticResource NavItem}" GroupName="MainNav"
@@ -82,7 +82,7 @@
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE823;" FontFamily="Segoe MDL2 Assets" FontSize="15"
                                        Width="22" VerticalAlignment="Center" />
-                            <TextBlock Text="Farm de horas" Margin="8,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource Nav.Farm}" Margin="8,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
                     <RadioButton x:Name="ClearNav" Style="{StaticResource NavItem}" GroupName="MainNav"
@@ -90,14 +90,14 @@
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="15"
                                        Width="22" VerticalAlignment="Center" />
-                            <TextBlock Text="Limpar atividade" Margin="8,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource Nav.Clear}" Margin="8,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
                 </StackPanel>
 
                 <!-- Theme selector: iOS pill segmented control above Preferences -->
                 <StackPanel Grid.Row="3" Margin="12,0,12,10">
-                    <TextBlock Text="APARÊNCIA" Style="{StaticResource CapsLabel}" Margin="4,0,0,7" />
+                    <TextBlock Text="{DynamicResource Nav.Appearance}" Style="{StaticResource CapsLabel}" Margin="4,0,0,7" />
                     <Border Background="{DynamicResource SegmentedBg}" CornerRadius="9" Padding="2">
                         <UniformGrid Columns="2">
                             <RadioButton x:Name="LightThemeSegment" Style="{StaticResource SegmentItem}"
@@ -106,7 +106,7 @@
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE706;" FontFamily="Segoe MDL2 Assets" FontSize="12"
                                                VerticalAlignment="Center" />
-                                    <TextBlock Text="Claro" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{DynamicResource Theme.Light}" Margin="6,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton x:Name="DarkThemeSegment" Style="{StaticResource SegmentItem}"
@@ -128,7 +128,7 @@
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="15"
                                        Width="22" VerticalAlignment="Center" />
-                            <TextBlock Text="Preferências" Margin="8,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource Nav.Preferences}" Margin="8,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
                 </StackPanel>
@@ -157,12 +157,12 @@
                             </Grid>
                         </Border>
                         <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
-                            <TextBlock x:Name="UserName" Text="Jogador" FontSize="12.5" FontWeight="SemiBold"
+                            <TextBlock x:Name="UserName" Text="{DynamicResource Common.Player}" FontSize="12.5" FontWeight="SemiBold"
                                        TextTrimming="CharacterEllipsis" />
                             <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                                 <Ellipse x:Name="UserStatusDot" Width="5" Height="5" Fill="{DynamicResource GreenBrush}"
                                          VerticalAlignment="Center" />
-                                <TextBlock x:Name="UserStatus" Text="Online" Margin="5,0,0,0"
+                                <TextBlock x:Name="UserStatus" Text="{DynamicResource Common.Online}" Margin="5,0,0,0"
                                            FontSize="10" Foreground="{DynamicResource MutedBrush}" />
                             </StackPanel>
                         </StackPanel>
@@ -188,22 +188,22 @@
 
                 <StackPanel VerticalAlignment="Center" Background="Transparent"
                             MouseLeftButtonDown="OnHeaderDrag">
-                    <TextBlock Text="STEAM ACHIEVEMENT MANAGER" Style="{StaticResource Eyebrow}" />
-                    <TextBlock x:Name="PageTitle" Text="Minha biblioteca" Margin="0,3,0,0"
+                    <TextBlock Text="{DynamicResource Header.Eyebrow}" Style="{StaticResource Eyebrow}" />
+                    <TextBlock x:Name="PageTitle" Text="{DynamicResource Header.Library}" Margin="0,3,0,0"
                                FontFamily="{StaticResource DisplayFont}" FontSize="27" FontWeight="Bold" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,26,0,0">
                     <Ellipse x:Name="SteamStatusDot" Width="6" Height="6" Fill="{DynamicResource DimBrush}"
                              VerticalAlignment="Center" />
-                    <TextBlock x:Name="SteamStatusText" Text="Conectando à Steam..." Margin="7,0,0,0"
+                    <TextBlock x:Name="SteamStatusText" Text="{DynamicResource Steam.Connecting}" Margin="7,0,0,0"
                                FontSize="11.5" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
                     <Button x:Name="SyncButton" Style="{StaticResource GhostButton}" Margin="16,0,0,0"
                             Padding="12,7" Click="OnSyncClick" ToolTip="Recarregar biblioteca e conquistas">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE895;" FontFamily="Segoe MDL2 Assets" FontSize="12"
                                        VerticalAlignment="Center" />
-                            <TextBlock x:Name="SyncButtonText" Text="Sincronizar" Margin="7,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="SyncButtonText" Text="{DynamicResource Common.Sync}" Margin="7,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                     <Border Width="1" Height="18" Background="{DynamicResource BorderBrush}" Margin="12,0,2,0"
@@ -242,19 +242,19 @@
                                            VerticalAlignment="Center" />
                                 <TextBox x:Name="SearchBox" Style="{StaticResource SearchBox}" Margin="24,0,0,0"
                                          TextChanged="OnSearchChanged" />
-                                <TextBlock x:Name="SearchPlaceholder" Text="Buscar na biblioteca..."
+                                <TextBlock x:Name="SearchPlaceholder" Text="{DynamicResource Library.Search}"
                                            FontSize="12.5" Foreground="{DynamicResource DimBrush}" Margin="24,0,0,0"
                                            VerticalAlignment="Center" IsHitTestVisible="False" />
                             </Grid>
                         </Border>
 
                         <Grid Grid.Row="1" Margin="2,14,4,10">
-                            <TextBlock x:Name="GamesCountLabel" Text="0 jogos" FontSize="11"
+                            <TextBlock x:Name="GamesCountLabel" Text="{DynamicResource Library.CountZero}" FontSize="11"
                                        Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
                             <Button x:Name="SortButton" HorizontalAlignment="Right" Style="{StaticResource SubtleButton}"
                                     Click="OnSortClick" ToolTip="Alternar ordenação">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock x:Name="SortLabel" Text="Ordenar: recentes" FontSize="11"
+                                    <TextBlock x:Name="SortLabel" Text="{DynamicResource Library.SortRecent}" FontSize="11"
                                                VerticalAlignment="Center" />
                                     <Path Data="{StaticResource ChevronDown}" Stroke="{DynamicResource DimBrush}"
                                           StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
@@ -326,7 +326,7 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </ScrollViewer>
-                            <TextBlock x:Name="EmptyLibraryText" Text="Nenhum jogo encontrado."
+                            <TextBlock x:Name="EmptyLibraryText" Text="{DynamicResource Library.Empty}"
                                        Foreground="{DynamicResource DimBrush}" FontSize="11.5"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"
                                        Visibility="Collapsed" />
@@ -366,23 +366,23 @@
                                 <StackPanel VerticalAlignment="Bottom" Margin="28,0,28,22">
                                     <TextBlock x:Name="HeroAppId" Text="APP ID 0" FontSize="10" FontWeight="SemiBold"
                                                Foreground="{DynamicResource AccentBrush}" />
-                                    <TextBlock x:Name="HeroTitle" Text="Selecione um jogo" Margin="0,3,0,13"
+                                    <TextBlock x:Name="HeroTitle" Text="{DynamicResource Hero.SelectedGame}" Margin="0,3,0,13"
                                                FontFamily="{StaticResource DisplayFont}" FontSize="33" FontWeight="Bold"
                                                TextTrimming="CharacterEllipsis" />
                                     <StackPanel Orientation="Horizontal">
                                         <StackPanel Margin="0,0,26,0">
                                             <TextBlock x:Name="HeroPlaytime" Text="0h" FontSize="14.5" FontWeight="SemiBold" />
-                                            <TextBlock Text="TEMPO DE JOGO" Style="{StaticResource CapsLabel}" Margin="0,3,0,0" />
+                                            <TextBlock Text="{DynamicResource Hero.Playtime}" Style="{StaticResource CapsLabel}" Margin="0,3,0,0" />
                                         </StackPanel>
                                         <Border Width="1" Background="{DynamicResource SeparatorBrush}" Margin="0,2,24,2" />
                                         <StackPanel Margin="0,0,26,0">
                                             <TextBlock x:Name="HeroAchievements" Text="—" FontSize="14.5" FontWeight="SemiBold" />
-                                            <TextBlock Text="CONQUISTAS" Style="{StaticResource CapsLabel}" Margin="0,3,0,0" />
+                                            <TextBlock Text="{DynamicResource Hero.Achievements}" Style="{StaticResource CapsLabel}" Margin="0,3,0,0" />
                                         </StackPanel>
                                         <Border Width="1" Background="{DynamicResource SeparatorBrush}" Margin="0,2,24,2" />
                                         <StackPanel>
                                             <TextBlock x:Name="HeroProgress" Text="—" FontSize="14.5" FontWeight="SemiBold" />
-                                            <TextBlock Text="PROGRESSO" Style="{StaticResource CapsLabel}" Margin="0,3,0,0" />
+                                            <TextBlock Text="{DynamicResource Hero.Progress}" Style="{StaticResource CapsLabel}" Margin="0,3,0,0" />
                                         </StackPanel>
                                     </StackPanel>
                                 </StackPanel>
@@ -400,7 +400,7 @@
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock Text="&#xE7C1;" FontFamily="Segoe MDL2 Assets" FontSize="12"
                                                                VerticalAlignment="Center" />
-                                                    <TextBlock Text="Conquistas" Margin="7,0,0,0" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{DynamicResource Nav.Achievements}" Margin="7,0,0,0" VerticalAlignment="Center" />
                                                 </StackPanel>
                                             </RadioButton>
                                             <RadioButton x:Name="FarmTab" Style="{StaticResource TabItem}"
@@ -408,7 +408,7 @@
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock Text="&#xE823;" FontFamily="Segoe MDL2 Assets" FontSize="12"
                                                                VerticalAlignment="Center" />
-                                                    <TextBlock Text="Farm de horas" Margin="7,0,0,0" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{DynamicResource Nav.Farm}" Margin="7,0,0,0" VerticalAlignment="Center" />
                                                 </StackPanel>
                                             </RadioButton>
                                         </StackPanel>
@@ -418,7 +418,7 @@
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="11.5"
                                                        VerticalAlignment="Center" />
-                                            <TextBlock Text="Limpar atividade recente" Margin="7,0,0,0"
+                                            <TextBlock Text="{DynamicResource Clear.Button}" Margin="7,0,0,0"
                                                        VerticalAlignment="Center" FontSize="11" />
                                         </StackPanel>
                                     </Button>
@@ -435,8 +435,8 @@
 
                                 <Grid>
                                     <StackPanel>
-                                        <TextBlock Text="Conquistas" Style="{StaticResource SectionTitle}" />
-                                        <TextBlock Text="Gerencie o progresso exibido na sua conta."
+                                        <TextBlock Text="{DynamicResource Nav.Achievements}" Style="{StaticResource SectionTitle}" />
+                                        <TextBlock Text="{DynamicResource Ach.Subtitle}"
                                                    Style="{StaticResource MutedText}" Margin="0,3,0,0" />
                                     </StackPanel>
                                     <Button x:Name="UnlockAllButton" HorizontalAlignment="Right" VerticalAlignment="Center"
@@ -445,7 +445,7 @@
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="✦" FontSize="12" Foreground="{DynamicResource AccentBrush}"
                                                        VerticalAlignment="Center" />
-                                            <TextBlock Text="Desbloquear todas" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="{DynamicResource Ach.UnlockAll}" Margin="8,0,0,0" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Button>
                                 </Grid>
@@ -522,7 +522,7 @@
 
                                                             <StackPanel Grid.Column="2" Width="62" VerticalAlignment="Center"
                                                                         HorizontalAlignment="Right">
-                                                                <TextBlock Text="RARIDADE" Style="{StaticResource CapsLabel}"
+                                                                <TextBlock Text="{DynamicResource Ach.Rarity}" Style="{StaticResource CapsLabel}"
                                                                            HorizontalAlignment="Right" />
                                                                 <TextBlock Text="{Binding RarityLabel}" FontSize="11.5"
                                                                            Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"
@@ -540,11 +540,11 @@
                                         </ItemsControl>
                                     </ScrollViewer>
 
-                                    <TextBlock x:Name="AchievementsLoadingText" Text="Carregando conquistas..."
+                                    <TextBlock x:Name="AchievementsLoadingText" Text="{DynamicResource Ach.Loading}"
                                                Foreground="{DynamicResource DimBrush}" FontSize="11.5"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                                Visibility="Collapsed" />
-                                    <TextBlock x:Name="AchievementsEmptyText" Text="Este jogo não possui conquistas."
+                                    <TextBlock x:Name="AchievementsEmptyText" Text="{DynamicResource Ach.None}"
                                                Foreground="{DynamicResource DimBrush}" FontSize="11.5"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                                Visibility="Collapsed" />
@@ -554,12 +554,12 @@
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <Ellipse x:Name="SelectionDot" Width="5" Height="5"
                                                  Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
-                                        <TextBlock x:Name="SelectionSummary" Text="0 de 0 selecionadas nesta visualização"
+                                        <TextBlock x:Name="SelectionSummary" Text="{DynamicResource Ach.SelectionInitial}"
                                                    FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="7,0,0,0" />
                                     </StackPanel>
                                     <Button x:Name="ApplyButton" HorizontalAlignment="Right" Style="{StaticResource PrimaryButton}"
                                             Padding="18,9" Click="OnApplyClick">
-                                        <TextBlock x:Name="ApplyButtonText" Text="Aplicar alterações" />
+                                        <TextBlock x:Name="ApplyButtonText" Text="{DynamicResource Common.Apply}" />
                                     </Button>
                                 </Grid>
                             </Grid>
@@ -593,21 +593,21 @@
                                             </Grid>
 
                                             <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                                                <TextBlock x:Name="FarmEyebrow" Text="PRONTO PARA INICIAR"
+                                                <TextBlock x:Name="FarmEyebrow" Text="{DynamicResource Farm.Ready}"
                                                            FontSize="9.5" FontWeight="SemiBold"
                                                            Foreground="{DynamicResource AccentBrush}" />
-                                                <TextBlock x:Name="FarmTitle" Text="Aumente seu tempo de jogo"
+                                                <TextBlock x:Name="FarmTitle" Text="{DynamicResource Farm.TitleIdle}"
                                                            FontFamily="{StaticResource DisplayFont}" FontSize="23"
                                                            FontWeight="SemiBold" Margin="0,4,0,5" />
                                                 <TextBlock x:Name="FarmDescription"
-                                                           Text="Selecione até 32 jogos e mantenha todos ativos em segundo plano no Steam."
+                                                           Text="{DynamicResource Farm.DescIdle}"
                                                            FontSize="11.5" Foreground="{DynamicResource MutedBrush}" />
                                             </StackPanel>
 
                                             <Button x:Name="FarmButton" Grid.Column="3" Style="{StaticResource PrimaryButton}"
                                                     Padding="18,10" VerticalAlignment="Center" Margin="20,0,0,0"
                                                     Click="OnToggleFarmClick">
-                                                <TextBlock x:Name="FarmButtonText" Text="Iniciar farm" />
+                                                <TextBlock x:Name="FarmButtonText" Text="{DynamicResource Farm.Start}" />
                                             </Button>
                                         </Grid>
                                     </Border>
@@ -626,7 +626,7 @@
                                         <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrush}"
                                                 BorderThickness="1" CornerRadius="12" Padding="18,15">
                                             <StackPanel>
-                                                <TextBlock Text="Sessão atual" FontSize="10.5"
+                                                <TextBlock Text="{DynamicResource Farm.Session}" FontSize="10.5"
                                                            Foreground="{DynamicResource MutedBrush}" />
                                                 <TextBlock x:Name="FarmTimerText" Text="00:00:00" FontSize="21"
                                                            FontWeight="SemiBold" Margin="0,7,0,0"
@@ -637,7 +637,7 @@
                                         <Border Grid.Column="2" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrush}"
                                                 BorderThickness="1" CornerRadius="12" Padding="18,15">
                                             <StackPanel>
-                                                <TextBlock Text="Meta da sessão" FontSize="10.5"
+                                                <TextBlock Text="{DynamicResource Farm.Goal}" FontSize="10.5"
                                                            Foreground="{DynamicResource MutedBrush}" />
                                                 <TextBlock x:Name="FarmGoalText" Text="2 horas" FontSize="21"
                                                            FontWeight="SemiBold" Margin="0,7,0,0" />
@@ -646,7 +646,7 @@
                                         <Border Grid.Column="4" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrush}"
                                                 BorderThickness="1" CornerRadius="12" Padding="18,15">
                                             <StackPanel>
-                                                <TextBlock Text="Limite diário" FontSize="10.5"
+                                                <TextBlock Text="{DynamicResource Farm.DailyLimit}" FontSize="10.5"
                                                            Foreground="{DynamicResource MutedBrush}" />
                                                 <TextBlock x:Name="FarmLimitText" Text="8 horas" FontSize="21"
                                                            FontWeight="SemiBold" Margin="0,7,0,0" />
@@ -655,7 +655,7 @@
                                         <Border Grid.Column="6" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrush}"
                                                 BorderThickness="1" CornerRadius="12" Padding="18,15">
                                             <StackPanel>
-                                                <TextBlock Text="Jogos no farm" FontSize="10.5"
+                                                <TextBlock Text="{DynamicResource Farm.GamesCount}" FontSize="10.5"
                                                            Foreground="{DynamicResource MutedBrush}" />
                                                 <TextBlock x:Name="FarmGamesCountText" Text="0 / 32" FontSize="21"
                                                            FontWeight="SemiBold" Margin="0,7,0,0" />
@@ -669,11 +669,11 @@
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="✦" FontSize="11" Foreground="{DynamicResource AccentBrush}"
                                                            VerticalAlignment="Center" />
-                                                <TextBlock x:Name="FarmSafeTitle" Text="Modo seguro ativado"
+                                                <TextBlock x:Name="FarmSafeTitle" Text="{DynamicResource Farm.SafeOn}"
                                                            FontSize="12" FontWeight="SemiBold" Margin="8,0,0,0" />
                                             </StackPanel>
                                             <TextBlock x:Name="FarmSafeDescription"
-                                                       Text="O farm será pausado automaticamente caso um dos jogos seja aberto."
+                                                       Text="{DynamicResource Farm.SafeDescOn}"
                                                        FontSize="11" Foreground="{DynamicResource MutedBrush}"
                                                        Margin="19,5,0,0" />
                                         </StackPanel>
@@ -691,19 +691,19 @@
 
                                             <Grid>
                                                 <StackPanel>
-                                                    <TextBlock Text="Jogos para farmar" FontSize="14.5" FontWeight="SemiBold" />
-                                                    <TextBlock Text="Escolha até 32 jogos da sua biblioteca para farmar todos juntos."
+                                                    <TextBlock Text="{DynamicResource Farm.PickTitle}" FontSize="14.5" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{DynamicResource Farm.PickDesc}"
                                                                FontSize="10.5" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" />
                                                 </StackPanel>
                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
                                                             VerticalAlignment="Center">
                                                     <Button Style="{StaticResource SubtleButton}" Click="OnSelect32FarmGamesClick"
                                                             FontSize="10.5" ToolTip="Selecionar até 32 jogos">
-                                                        <TextBlock Text="Escolher 32" />
+                                                        <TextBlock Text="{DynamicResource Farm.Pick32}" />
                                                     </Button>
                                                     <Button Style="{StaticResource SubtleButton}" Click="OnClearFarmSelectionClick"
                                                             FontSize="10.5" Margin="10,0,0,0">
-                                                        <TextBlock Text="Limpar" />
+                                                        <TextBlock Text="{DynamicResource Farm.Clear}" />
                                                     </Button>
                                                     <Border Margin="14,0,0,0" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource BorderStrong}"
                                                             BorderThickness="1" CornerRadius="6" Padding="8,4">
@@ -724,7 +724,7 @@
                                                     <TextBox x:Name="FarmSearchBox" Style="{StaticResource SearchBox}"
                                                              Margin="22,0,0,0" FontSize="11.5"
                                                              TextChanged="OnFarmSearchChanged" />
-                                                    <TextBlock x:Name="FarmSearchPlaceholder" Text="Buscar jogo..."
+                                                    <TextBlock x:Name="FarmSearchPlaceholder" Text="{DynamicResource Farm.Search}"
                                                                FontSize="11.5" Foreground="{DynamicResource DimBrush}"
                                                                Margin="22,0,0,0" VerticalAlignment="Center"
                                                                IsHitTestVisible="False" />
@@ -763,7 +763,7 @@
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>
                                                 </ScrollViewer>
-                                                <TextBlock x:Name="FarmGamesEmptyText" Text="Nenhum jogo encontrado."
+                                                <TextBlock x:Name="FarmGamesEmptyText" Text="{DynamicResource Library.Empty}"
                                                            Foreground="{DynamicResource DimBrush}" FontSize="11"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                                            Margin="0,16" Visibility="Collapsed" />
@@ -789,9 +789,9 @@
                                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         </Border>
 
-                                        <TextBlock Text="Limpe sua atividade recente" Margin="0,20,0,0"
+                                        <TextBlock Text="{DynamicResource Clear.Title}" Margin="0,20,0,0"
                                                    FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="Bold" />
-                                        <TextBlock Text="Remove os jogos exibidos na aba &quot;Atividade Recente&quot; do seu perfil Steam, sem alterar conquistas, horas jogadas ou qualquer outro dado da conta."
+                                        <TextBlock Text="{DynamicResource Clear.Desc}"
                                                    FontSize="12" Foreground="{DynamicResource MutedBrush}"
                                                    TextWrapping="Wrap" Margin="0,8,0,0" MaxWidth="720" HorizontalAlignment="Left" />
 
@@ -802,7 +802,7 @@
                                                                Foreground="{DynamicResource AccentBrush}"
                                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                                                 </Border>
-                                                <TextBlock Text="Abre três sessões ocultas simultâneas na Steam." FontSize="11.5"
+                                                <TextBlock Text="{DynamicResource Clear.Step1}" FontSize="11.5"
                                                            Foreground="{DynamicResource MutedBrush}" Margin="10,0,0,0" VerticalAlignment="Center" />
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
@@ -811,7 +811,7 @@
                                                                Foreground="{DynamicResource AccentBrush}"
                                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                                                 </Border>
-                                                <TextBlock Text="As sessões sobrescrevem os três jogos mais recentes do perfil." FontSize="11.5"
+                                                <TextBlock Text="{DynamicResource Clear.Step2}" FontSize="11.5"
                                                            Foreground="{DynamicResource MutedBrush}" Margin="10,0,0,0" VerticalAlignment="Center" />
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal">
@@ -820,7 +820,7 @@
                                                                Foreground="{DynamicResource AccentBrush}"
                                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                                                 </Border>
-                                                <TextBlock Text="O perfil pode levar alguns instantes para atualizar." FontSize="11.5"
+                                                <TextBlock Text="{DynamicResource Clear.Step3}" FontSize="11.5"
                                                            Foreground="{DynamicResource MutedBrush}" Margin="10,0,0,0" VerticalAlignment="Center" />
                                             </StackPanel>
                                         </StackPanel>
@@ -831,7 +831,7 @@
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="12"
                                                                VerticalAlignment="Center" />
-                                                    <TextBlock Text="Limpar atividade recente" Margin="8,0,0,0"
+                                                    <TextBlock Text="{DynamicResource Clear.Button}" Margin="8,0,0,0"
                                                                VerticalAlignment="Center" />
                                                 </StackPanel>
                                             </Button>
@@ -848,8 +848,8 @@
                                         <TextBlock Text="✦" FontSize="11" Foreground="{DynamicResource AccentBrush}"
                                                    VerticalAlignment="Top" Margin="0,1,0,0" />
                                         <StackPanel Margin="9,0,0,0">
-                                            <TextBlock Text="Recomendado" FontSize="11.5" FontWeight="SemiBold" />
-                                            <TextBlock Text="Feche o jogo que estiver em execução antes de limpar a atividade. A Steam precisa estar aberta e conectada."
+                                            <TextBlock Text="{DynamicResource Clear.Recommended}" FontSize="11.5" FontWeight="SemiBold" />
+                                            <TextBlock Text="{DynamicResource Clear.RecommendedDesc}"
                                                        FontSize="10.5" Foreground="{DynamicResource MutedBrush}"
                                                        TextWrapping="Wrap" Margin="0,3,0,0" />
                                         </StackPanel>
@@ -864,10 +864,36 @@
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel Margin="42,32,42,32" MaxWidth="820" HorizontalAlignment="Left">
                                 <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="1" CornerRadius="16" Padding="30,26" Margin="0,0,0,14">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{DynamicResource Pref.Language}" FontSize="12.5" FontWeight="SemiBold" />
+                                            <TextBlock Text="{DynamicResource Pref.LanguageDesc}"
+                                                       FontSize="10.5" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" />
+                                        </StackPanel>
+                                        <Border Grid.Column="1" Background="{DynamicResource SegmentedBg}"
+                                                CornerRadius="9" Padding="2" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton x:Name="PrefLangPt" Style="{StaticResource SegmentItem}"
+                                                             GroupName="LanguageSelector" Tag="pt-BR"
+                                                             Checked="OnLanguagePreferenceChecked" Content="Português" />
+                                                <RadioButton x:Name="PrefLangEn" Style="{StaticResource SegmentItem}"
+                                                             GroupName="LanguageSelector" Tag="en-US"
+                                                             Checked="OnLanguagePreferenceChecked" Content="English" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </Border>
+
+                                <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrush}"
                                         BorderThickness="1" CornerRadius="16" Padding="30,26">
                                     <StackPanel>
-                                        <TextBlock Text="Farm de horas" Style="{StaticResource SectionTitle}" />
-                                        <TextBlock Text="Defina os limites usados pelo farm automático."
+                                        <TextBlock Text="{DynamicResource Nav.Farm}" Style="{StaticResource SectionTitle}" />
+                                        <TextBlock Text="{DynamicResource Pref.Subtitle}"
                                                    Style="{StaticResource MutedText}" Margin="0,4,0,0" />
 
                                         <Grid Margin="0,24,0,0">
@@ -876,8 +902,8 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel VerticalAlignment="Center">
-                                                <TextBlock Text="Meta da sessão (horas)" FontSize="12.5" FontWeight="SemiBold" />
-                                                <TextBlock Text="O farm para automaticamente ao atingir a meta."
+                                                <TextBlock Text="{DynamicResource Pref.Goal}" FontSize="12.5" FontWeight="SemiBold" />
+                                                <TextBlock Text="{DynamicResource Pref.GoalDesc}"
                                                            FontSize="10.5" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" />
                                             </StackPanel>
                                             <TextBox x:Name="PrefTargetBox" Grid.Column="1" Style="{StaticResource SettingInput}" />
@@ -891,8 +917,8 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel VerticalAlignment="Center">
-                                                <TextBlock Text="Limite diário (horas)" FontSize="12.5" FontWeight="SemiBold" />
-                                                <TextBlock Text="Tempo total de farm permitido por dia."
+                                                <TextBlock Text="{DynamicResource Pref.Daily}" FontSize="12.5" FontWeight="SemiBold" />
+                                                <TextBlock Text="{DynamicResource Pref.DailyDesc}"
                                                            FontSize="10.5" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" />
                                             </StackPanel>
                                             <TextBox x:Name="PrefLimitBox" Grid.Column="1" Style="{StaticResource SettingInput}" />
@@ -906,8 +932,8 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel VerticalAlignment="Center">
-                                                <TextBlock Text="Modo seguro" FontSize="12.5" FontWeight="SemiBold" />
-                                                <TextBlock Text="Pausa o farm automaticamente se o jogo for aberto."
+                                                <TextBlock Text="{DynamicResource Pref.Safe}" FontSize="12.5" FontWeight="SemiBold" />
+                                                <TextBlock Text="{DynamicResource Pref.SafeDesc}"
                                                            FontSize="10.5" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" />
                                             </StackPanel>
                                             <ToggleButton x:Name="PrefSafeModeToggle" Grid.Column="1"
@@ -917,7 +943,7 @@
                                         <StackPanel Orientation="Horizontal" Margin="0,26,0,0">
                                             <Button Style="{StaticResource PrimaryButton}" Padding="18,9"
                                                     Click="OnSavePreferencesClick">
-                                                <TextBlock Text="Salvar preferências" />
+                                                <TextBlock Text="{DynamicResource Pref.Save}" />
                                             </Button>
                                             <TextBlock x:Name="PreferencesStatusText" Margin="14,0,0,0" FontSize="11"
                                                        Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
@@ -929,7 +955,7 @@
                                         BorderThickness="1" CornerRadius="16" Padding="30,24">
                                     <Grid>
                                         <StackPanel>
-                                            <TextBlock Text="Conta Steam" Style="{StaticResource SectionTitle}" FontSize="16" />
+                                            <TextBlock Text="{DynamicResource Pref.Account}" Style="{StaticResource SectionTitle}" FontSize="16" />
                                             <TextBlock x:Name="PreferencesAccountText" Style="{StaticResource MutedText}"
                                                        Margin="0,6,0,0" TextWrapping="Wrap" />
                                         </StackPanel>
@@ -945,10 +971,10 @@
                             <StackPanel Margin="42,28,42,32" MaxWidth="920" HorizontalAlignment="Left">
                                 <Grid>
                                     <StackPanel>
-                                        <TextBlock Text="Contas Steam"
+                                        <TextBlock Text="{DynamicResource Acc.Title}"
                                                    FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="Bold" />
                                         <TextBlock x:Name="AccountsSubtitle"
-                                                   Text="Alterne entre contas com sessão salva, sem digitar senha novamente."
+                                                   Text="{DynamicResource Acc.Subtitle}"
                                                    Style="{StaticResource MutedText}" Margin="0,6,0,0" TextWrapping="Wrap" />
                                     </StackPanel>
                                     <Button x:Name="RefreshAccountsButton" HorizontalAlignment="Right"
@@ -957,7 +983,7 @@
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="&#xE895;" FontFamily="Segoe MDL2 Assets" FontSize="12"
                                                        VerticalAlignment="Center" />
-                                            <TextBlock Text="Atualizar" Margin="7,0,0,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="{DynamicResource Common.Refresh}" Margin="7,0,0,0" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Button>
                                 </Grid>
@@ -1015,7 +1041,7 @@
                                                                     Background="{DynamicResource AccentSoft}"
                                                                     CornerRadius="999"
                                                                     Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}}">
-                                                                <TextBlock Text="Ativa" FontSize="9.5" FontWeight="SemiBold"
+                                                                <TextBlock Text="{DynamicResource Acc.Active}" FontSize="9.5" FontWeight="SemiBold"
                                                                            Foreground="{DynamicResource AccentBrush}" />
                                                             </Border>
                                                         </StackPanel>
@@ -1037,14 +1063,14 @@
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Text="&#xE71B;" FontFamily="Segoe MDL2 Assets"
                                                                            FontSize="11.5" VerticalAlignment="Center" />
-                                                                <TextBlock Text="Criar atalho" Margin="6,0,0,0"
+                                                                <TextBlock Text="{DynamicResource Acc.CreateShortcut}" Margin="6,0,0,0"
                                                                            VerticalAlignment="Center" FontSize="11.5" />
                                                             </StackPanel>
                                                         </Button>
                                                         <Button Style="{StaticResource PrimaryButton}" Padding="14,8"
                                                                 Margin="8,0,0,0" Click="OnSwitchAccountClick"
                                                                 AutomationProperties.Name="Trocar conta">
-                                                            <TextBlock Text="Trocar conta" />
+                                                            <TextBlock Text="{DynamicResource Acc.Switch}" />
                                                         </Button>
                                                     </StackPanel>
                                                 </Grid>
@@ -1054,7 +1080,7 @@
                                 </ItemsControl>
 
                                 <TextBlock x:Name="AccountsEmptyText"
-                                           Text="Nenhuma conta encontrada no loginusers.vdf. Abra a Steam e entre em uma conta primeiro."
+                                           Text="{DynamicResource Acc.Empty}"
                                            Style="{StaticResource MutedText}" TextWrapping="Wrap"
                                            Visibility="Collapsed" Margin="2,6,0,0" />
 
@@ -1063,8 +1089,8 @@
                                         BorderBrush="{DynamicResource BorderBrush}"
                                         BorderThickness="1" CornerRadius="12">
                                     <StackPanel>
-                                        <TextBlock Text="Como funciona" FontSize="12" FontWeight="SemiBold" />
-                                        <TextBlock Text="A troca encerra a Steam com segurança, define a conta no registro do Windows e inicia o cliente novamente. Funciona para contas que já salvaram a sessão neste computador."
+                                        <TextBlock Text="{DynamicResource Acc.How}" FontSize="12" FontWeight="SemiBold" />
+                                        <TextBlock Text="{DynamicResource Acc.HowDesc}"
                                                    FontSize="10.5" Foreground="{DynamicResource MutedBrush}"
                                                    TextWrapping="Wrap" Margin="0,4,0,0" />
                                     </StackPanel>
@@ -1082,13 +1108,13 @@
                                 BorderThickness="1" CornerRadius="16"
                                 HorizontalAlignment="Center" VerticalAlignment="Center">
                             <StackPanel>
-                                <TextBlock Text="SESSÃO DA STEAM" Style="{StaticResource CapsLabel}" />
-                                <TextBlock x:Name="GamePromptTitle" Text="Abrir este jogo?"
+                                <TextBlock Text="{DynamicResource Prompt.Eyebrow}" Style="{StaticResource CapsLabel}" />
+                                <TextBlock x:Name="GamePromptTitle" Text="{DynamicResource Prompt.Title}"
                                            FontFamily="{StaticResource DisplayFont}" FontSize="22"
                                            FontWeight="Bold" Foreground="{DynamicResource TextBrush}"
                                            Margin="0,5,0,0" TextWrapping="Wrap" />
                                 <TextBlock x:Name="GamePromptSubtitle"
-                                           Text="Escolha como deseja usar este jogo. Nenhuma sessão da Steam será aberta sem a sua confirmação."
+                                           Text="{DynamicResource Prompt.Desc}"
                                            FontSize="11.5" Foreground="{DynamicResource MutedBrush}"
                                            TextWrapping="Wrap" Margin="0,8,0,0" />
 
@@ -1097,7 +1123,7 @@
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE7C1;" FontFamily="Segoe MDL2 Assets" FontSize="13"
                                                    VerticalAlignment="Center" />
-                                        <TextBlock Text="Gerenciar conquistas" Margin="8,0,0,0"
+                                        <TextBlock Text="{DynamicResource Prompt.Manage}" Margin="8,0,0,0"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
@@ -1106,13 +1132,13 @@
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE823;" FontFamily="Segoe MDL2 Assets" FontSize="13"
                                                    VerticalAlignment="Center" />
-                                        <TextBlock Text="Farmar horas" Margin="8,0,0,0"
+                                        <TextBlock Text="{DynamicResource Prompt.Farm}" Margin="8,0,0,0"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                                 <Button Style="{StaticResource SubtleButton}" Margin="0,10,0,0"
                                         HorizontalAlignment="Center" Click="OnCancelGamePromptClick">
-                                    <TextBlock Text="Cancelar" />
+                                    <TextBlock Text="{DynamicResource Common.Cancel}" />
                                 </Button>
                             </StackPanel>
                         </Border>

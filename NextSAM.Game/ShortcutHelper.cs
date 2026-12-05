@@ -31,7 +31,7 @@ namespace SAM.Game
         {
             if (account == null || string.IsNullOrEmpty(account.AccountName) == true)
             {
-                throw new InvalidOperationException("Conta inválida para criar o atalho.");
+                throw new InvalidOperationException(L.T("Shortcut.InvalidAccount"));
             }
 
             string executable = Process.GetCurrentProcess().MainModule.FileName;
@@ -42,7 +42,7 @@ namespace SAM.Game
 
             if (string.IsNullOrEmpty(executable) == true || File.Exists(executable) == false)
             {
-                throw new InvalidOperationException("Não foi possível localizar o executável atual.");
+                throw new InvalidOperationException(L.T("Shortcut.ExeNotFound"));
             }
 
             string shortcutPath = GetShortcutPath(account);
@@ -54,7 +54,7 @@ namespace SAM.Game
                 var linkType = Type.GetTypeFromCLSID(new Guid("00021401-0000-0000-C000-000000000046"));
                 if (linkType == null)
                 {
-                    throw new InvalidOperationException("O Shell do Windows não está disponível.");
+                    throw new InvalidOperationException(L.T("Shortcut.ShellMissing"));
                 }
 
                 linkObject = Activator.CreateInstance(linkType);
@@ -64,7 +64,7 @@ namespace SAM.Game
                 link.SetArguments(arguments);
                 link.SetWorkingDirectory(Path.GetDirectoryName(executable));
 
-                string description = "Entrar na Steam como " + account.DisplayName;
+                string description = L.F("Shortcut.Description", account.DisplayName);
                 link.SetDescription(description.Length > 260 ? description.Substring(0, 260) : description);
 
                 if (string.IsNullOrEmpty(iconPath) == false && File.Exists(iconPath) == true)
@@ -92,13 +92,24 @@ namespace SAM.Game
 
         private static string SanitizeFileName(string name)
         {
-            var builder = new StringBuilder(name ?? "Steam");
-            foreach (char invalid in Path.GetInvalidFileNameChars())
+            string source = name ?? "Steam";
+            var builder = new StringBuilder(source.Length);
+
+            foreach (char c in source)
             {
-                builder.Replace(invalid, '-');
+                // Drop invisible formatting characters (zero-width spaces,
+                // directional marks) that Steam sometimes includes in names.
+                var category = System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c);
+                if (char.IsControl(c) == true || category == System.Globalization.UnicodeCategory.Format)
+                {
+                    continue;
+                }
+
+                builder.Append(Array.IndexOf(Path.GetInvalidFileNameChars(), c) >= 0 ? '-' : c);
             }
 
-            return builder.ToString().Trim();
+            string result = builder.ToString().Trim();
+            return result.Length == 0 ? "Steam" : result;
         }
 
         [ComImport]

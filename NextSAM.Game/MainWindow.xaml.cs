@@ -58,6 +58,8 @@ namespace SAM.Game
         private bool _UpdatingFarmSelection;
         private bool _ThemeInitializing;
         private bool _SwitchingAccount;
+        private bool _LanguageInitializing;
+        private string _SteamConnectionError;
         private SteamAccountService _AccountService;
         private int _SortMode;
         private int _SelectionVersion;
@@ -81,6 +83,11 @@ namespace SAM.Game
             this.LightThemeSegment.IsChecked = ThemeManager.Current == AppTheme.CleanLight;
             this.DarkThemeSegment.IsChecked = ThemeManager.Current == AppTheme.OledDark;
             this._ThemeInitializing = false;
+
+            this._LanguageInitializing = true;
+            this.PrefLangPt.IsChecked = LanguageManager.Current == AppLanguage.PtBr;
+            this.PrefLangEn.IsChecked = LanguageManager.Current == AppLanguage.EnUs;
+            this._LanguageInitializing = false;
 
             this._FarmTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             this._FarmTimer.Tick += this.OnFarmTick;
@@ -114,17 +121,11 @@ namespace SAM.Game
 
             this.UserName.Text = this._Environment.PersonaName;
             this.UserInitial.Text = string.IsNullOrEmpty(this._Environment.PersonaName)
-                ? "J"
+                ? "?"
                 : this._Environment.PersonaName.Substring(0, 1).ToUpperInvariant();
 
             this.LoadAvatar();
-
-            this.PreferencesAccountText.Text =
-                "Conta detectada: " + this._Environment.PersonaName +
-                (!string.IsNullOrEmpty(this._Environment.InstallPath)
-                    ? "\nPasta da Steam: " + this._Environment.InstallPath
-                    : "\nNão foi possível localizar a instalação da Steam.");
-
+            this.UpdatePreferencesAccountText();
             this.ConnectAndLoadAsync();
         }
 
@@ -171,7 +172,7 @@ namespace SAM.Game
 
         private void ConnectAndLoadAsync()
         {
-            this.GamesCountLabel.Text = "Carregando biblioteca...";
+            this.GamesCountLabel.Text = L.T("Steam.Loading");
 
             try
             {
@@ -183,9 +184,10 @@ namespace SAM.Game
             catch (Exception ex)
             {
                 this._SteamConnected = false;
+                this._SteamConnectionError = ex.Message;
                 this.SetSteamStatus(false);
-                this.ShowToast("Steam não está aberta. Abra a Steam e clique em Sincronizar.");
-                this.PreferencesAccountText.Text += "\nSteam: desconectada (" + ex.Message + ")";
+                this.ShowToast(L.T("Steam.NotOpen"));
+                this.UpdatePreferencesAccountText();
             }
 
             this.LoadLibrary();
@@ -196,11 +198,32 @@ namespace SAM.Game
             }
         }
 
+        private void UpdatePreferencesAccountText()
+        {
+            if (this._Environment == null)
+            {
+                return;
+            }
+
+            string text = L.F("Steam.AccountDetected", this._Environment.PersonaName);
+            text += Environment.NewLine;
+            text += string.IsNullOrEmpty(this._Environment.InstallPath) == false
+                ? L.F("Steam.Folder", this._Environment.InstallPath)
+                : L.T("Steam.FolderMissing");
+
+            if (this._SteamConnected == false && string.IsNullOrEmpty(this._SteamConnectionError) == false)
+            {
+                text += Environment.NewLine + L.F("Steam.DisconnectedDetail", this._SteamConnectionError);
+            }
+
+            this.PreferencesAccountText.Text = text;
+        }
+
         private void SetSteamStatus(bool connected)
         {
             this.SteamStatusDot.Fill = (Brush)this.FindResource(connected ? "GreenBrush" : "DangerBrush");
-            this.SteamStatusText.Text = connected ? "Steam conectado" : "Steam desconectado";
-            this.UserStatus.Text = connected ? "Online" : "Offline";
+            this.SteamStatusText.Text = connected ? L.T("Steam.Connected") : L.T("Steam.Disconnected");
+            this.UserStatus.Text = connected ? L.T("Common.Online") : L.T("Common.Offline");
             this.UserStatusDot.Fill = (Brush)this.FindResource(connected ? "GreenBrush" : "DimBrush");
         }
 
@@ -235,14 +258,14 @@ namespace SAM.Game
             if (this._Games.Count == 0)
             {
                 this.AchievementsEmptyText.Text = this._SteamConnected
-                    ? "Nenhum jogo com atividade local foi encontrado."
-                    : "Abra a Steam e sincronize para carregar sua biblioteca.";
+                    ? L.T("Library.NoLocal")
+                    : L.T("Library.OpenToSync");
                 this.AchievementsEmptyText.Visibility = Visibility.Visible;
                 this.AchievementsLoadingText.Visibility = Visibility.Collapsed;
 
                 if (this._SteamConnected == false)
                 {
-                    this.EmptyLibraryText.Text = "Steam desconectada";
+                    this.EmptyLibraryText.Text = L.T("Library.DisconnectedTitle");
                     this.EmptyLibraryText.Visibility = Visibility.Visible;
                 }
 
@@ -298,17 +321,17 @@ namespace SAM.Game
 
             this._Achievements.Clear();
             this.AchievementsLoadingText.Visibility = Visibility.Collapsed;
-            this.AchievementsEmptyText.Text = "Clique em um jogo e escolha se deseja gerenciar conquistas ou farmar horas.";
+            this.AchievementsEmptyText.Text = L.T("Ach.ClickGame");
             this.AchievementsEmptyText.Visibility = Visibility.Visible;
             this.UnlockAllButton.IsEnabled = false;
             this.ApplyButton.IsEnabled = false;
             this.UpdateSelectionSummary();
 
-            this.HeroAppId.Text = "APP ID —";
-            this.HeroTitle.Text = "Selecione um jogo";
+            this.HeroAppId.Text = L.F("Hero.AppId", "—");
+            this.HeroTitle.Text = L.T("Hero.SelectedGame");
             this.HeroPlaytime.Text = "0h";
-            this.HeroAchievements.Text = "—";
-            this.HeroProgress.Text = "—";
+            this.HeroAchievements.Text = L.T("Common.None");
+            this.HeroProgress.Text = L.T("Common.None");
             this.HeroBrush.ImageSource = null;
         }
 
@@ -327,9 +350,8 @@ namespace SAM.Game
             game.IsSelected = true;
             this.UpdateHero(game);
 
-            this.GamePromptTitle.Text = "Abrir " + game.Name + "?";
-            this.GamePromptSubtitle.Text =
-                "Escolha como deseja usar este jogo. A Steam só abrirá uma sessão depois da sua confirmação.";
+            this.GamePromptTitle.Text = L.F("Prompt.OpenTitle", game.Name);
+            this.GamePromptSubtitle.Text = L.T("Prompt.DescShort");
             this.GamePromptOverlay.Visibility = Visibility.Visible;
 
             await this.LoadHeroAsync(game);
@@ -346,7 +368,7 @@ namespace SAM.Game
 
             if (this._FarmActive == true)
             {
-                this.StopFarm("Farm encerrado para gerenciar conquistas.");
+                this.StopFarm(L.T("Farm.StoppedForManage"));
             }
 
             this.NavigateTab(() => this.AchievementsTab.IsChecked = true);
@@ -373,7 +395,7 @@ namespace SAM.Game
             this.UpdateFarmSelectionCount();
             this.NavigateTab(() => this.FarmNav.IsChecked = true);
             this.ShowPage(AppPage.Farm);
-            this.ShowToast(game.Name + " marcado para o farm. Clique em Iniciar farm para abrir a sessão.");
+            this.ShowToast(L.F("Farm.Marked", game.Name));
         }
 
         private void OnCancelGamePromptClick(object sender, RoutedEventArgs e)
@@ -391,7 +413,7 @@ namespace SAM.Game
 
             if (this._FarmActive == true && this._SelectedGame != null && this._SelectedGame.AppId != game.AppId)
             {
-                this.StopFarm("Farm encerrado para trocar de jogo.");
+                this.StopFarm(L.T("Farm.StoppedForGame"));
             }
 
             int version = ++this._SelectionVersion;
@@ -424,7 +446,7 @@ namespace SAM.Game
 
         private void UpdateHero(GameEntry game)
         {
-            this.HeroAppId.Text = "APP ID " + game.AppId.ToString(CultureInfo.InvariantCulture);
+            this.HeroAppId.Text = L.F("Hero.AppId", game.AppId.ToString(CultureInfo.InvariantCulture));
             this.HeroTitle.Text = game.Name;
             this.HeroPlaytime.Text = game.PlaytimeHoursLabel;
             this.HeroAchievements.Text = game.AchievedLabel;
@@ -485,7 +507,7 @@ namespace SAM.Game
                 if (stats.Ok == false)
                 {
                     this.AchievementsLoadingText.Visibility = Visibility.Collapsed;
-                    this.AchievementsEmptyText.Text = stats.Error ?? "Não foi possível carregar as conquistas.";
+                    this.AchievementsEmptyText.Text = stats.Error ?? L.T("Ach.LoadFailed");
                     this.AchievementsEmptyText.Visibility = Visibility.Visible;
                     this.SyncButton.IsEnabled = true;
                     return;
@@ -537,7 +559,7 @@ namespace SAM.Game
         {
             this.AchievementsLoadingText.Visibility = Visibility.Collapsed;
             this.AchievementsEmptyText.Visibility = entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            this.AchievementsEmptyText.Text = "Este jogo não possui conquistas.";
+            this.AchievementsEmptyText.Text = L.T("Ach.None");
 
             foreach (var entry in entries)
             {
@@ -600,9 +622,7 @@ namespace SAM.Game
         private void UpdateSelectionSummary()
         {
             int achieved = this._Achievements.Count(a => a.IsAchieved);
-            this.SelectionSummary.Text = achieved.ToString(CultureInfo.InvariantCulture) + " de " +
-                this._Achievements.Count.ToString(CultureInfo.InvariantCulture) +
-                " selecionadas nesta visualização";
+            this.SelectionSummary.Text = L.F("Ach.Selection", achieved, this._Achievements.Count);
 
             this.SelectionDot.Fill = (Brush)this.FindResource("AccentBrush");
         }
@@ -632,15 +652,16 @@ namespace SAM.Game
                 this._Games.Add(game);
             }
 
-            this.GamesCountLabel.Text = this._Games.Count.ToString(CultureInfo.InvariantCulture) +
-                                        (this._Games.Count == 1 ? " jogo" : " jogos");
+            this.GamesCountLabel.Text = L.F(
+                this._Games.Count == 1 ? "Library.CountOne" : "Library.CountMany",
+                this._Games.Count);
 
             this.EmptyLibraryText.Visibility = this._Games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             if (this._Games.Count == 0)
             {
                 this.EmptyLibraryText.Text = string.IsNullOrEmpty(search) == true
-                    ? "Nenhum jogo encontrado."
-                    : "Nenhum jogo corresponde à busca.";
+                    ? L.T("Library.Empty")
+                    : L.T("Library.EmptySearch");
             }
 
             this.LoadCovers(this._Games.Take(40).ToList());
@@ -650,9 +671,9 @@ namespace SAM.Game
         {
             this.SortLabel.Text = this._SortMode switch
             {
-                1 => "Ordenar: mais jogados",
-                2 => "Ordenar: nome",
-                _ => "Ordenar: recentes",
+                1 => L.T("Library.SortPlaytime"),
+                2 => L.T("Library.SortName"),
+                _ => L.T("Library.SortRecent"),
             };
         }
 
@@ -665,15 +686,7 @@ namespace SAM.Game
             this.LibraryColumn.Width = showLibrary ? new GridLength(300) : new GridLength(0);
             this.GapColumn.Width = showLibrary ? new GridLength(16) : new GridLength(0);
 
-            this.PageTitle.Text = page switch
-            {
-                AppPage.Achievements => "Conquistas",
-                AppPage.Farm => "Farm de horas",
-                AppPage.Clear => "Limpar atividade",
-                AppPage.Accounts => "Contas",
-                AppPage.Preferences => "Preferências",
-                _ => "Minha biblioteca",
-            };
+            this.UpdatePageTitle();
 
             bool gamePage = page == AppPage.Library || page == AppPage.Achievements || page == AppPage.Farm;
             this.GameDetail.Visibility = gamePage ? Visibility.Visible : Visibility.Collapsed;
@@ -706,6 +719,19 @@ namespace SAM.Game
                 this.AchievementsPanel.Visibility = Visibility.Collapsed;
                 this.FarmPanel.Visibility = Visibility.Visible;
             }
+        }
+
+        private void UpdatePageTitle()
+        {
+            this.PageTitle.Text = this._Page switch
+            {
+                AppPage.Achievements => L.T("Header.Achievements"),
+                AppPage.Farm => L.T("Header.Farm"),
+                AppPage.Clear => L.T("Header.Clear"),
+                AppPage.Accounts => L.T("Header.Accounts"),
+                AppPage.Preferences => L.T("Header.Preferences"),
+                _ => L.T("Header.Library"),
+            };
         }
 
         private void NavigateTab(Action action)
@@ -762,6 +788,71 @@ namespace SAM.Game
             this.ShowPage(AppPage.Accounts);
         }
 
+        private void OnLanguagePreferenceChecked(object sender, RoutedEventArgs e)
+        {
+            if (this._LanguageInitializing == true ||
+                sender is not RadioButton radio || radio.Tag is not string tag)
+            {
+                return;
+            }
+
+            this.ApplyLanguage(LanguageManager.Parse(tag));
+        }
+
+        private void ApplyLanguage(AppLanguage language)
+        {
+            if (LanguageManager.Current == language)
+            {
+                return;
+            }
+
+            this._Settings.Language = LanguageManager.Serialize(language);
+            SettingsStore.Save(this._Settings);
+
+            try
+            {
+                LanguageManager.Apply(language);
+            }
+            catch (Exception ex)
+            {
+                this.ShowToast(ex.Message);
+                return;
+            }
+
+            this._LanguageInitializing = true;
+            this.PrefLangPt.IsChecked = language == AppLanguage.PtBr;
+            this.PrefLangEn.IsChecked = language == AppLanguage.EnUs;
+            this._LanguageInitializing = false;
+
+            this.RefreshLocalizedText();
+        }
+
+        private void RefreshLocalizedText()
+        {
+            this.SyncButtonText.Text = L.T("Common.Sync");
+            this.UpdatePageTitle();
+            this.SetSteamStatus(this._SteamConnected);
+            this.UpdatePreferencesAccountText();
+            this.UpdateSortLabel();
+            this.UpdateSelectionSummary();
+            this.UpdateFarmIdleUi();
+            this.UpdateFarmActiveUi(this._FarmActive);
+            this.RebuildGameList();
+            this.RebuildFarmGames();
+            this.LoadAccounts();
+
+            if (this._SelectedGame == null)
+            {
+                this.AchievementsEmptyText.Text = L.T("Ach.ClickGame");
+            }
+
+            if (this.GamePromptOverlay.Visibility == Visibility.Visible && this._SelectedGame != null)
+            {
+                this.GamePromptTitle.Text = L.F("Prompt.OpenTitle", this._SelectedGame.Name);
+                this.GamePromptSubtitle.Text = L.T("Prompt.DescShort");
+            }
+        }
+
         private void OnLightThemeChecked(object sender, RoutedEventArgs e)
         {
             this.ApplyTheme(AppTheme.CleanLight);
@@ -789,7 +880,7 @@ namespace SAM.Game
             }
             catch (Exception ex)
             {
-                this.ShowToast("Não foi possível aplicar o tema: " + ex.Message);
+                this.ShowToast(L.F("Theme.ApplyFailed", ex.Message));
             }
 
             this._ThemeInitializing = true;
@@ -823,16 +914,15 @@ namespace SAM.Game
 
             this.AccountsEmptyText.Visibility = accounts.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             this.AccountsSubtitle.Text = accounts.Count == 0
-                ? "Alterne entre contas com sessão salva, sem digitar senha novamente."
-                : accounts.Count.ToString(CultureInfo.InvariantCulture) +
-                  (accounts.Count == 1 ? " conta encontrada neste computador." : " contas encontradas neste computador.");
+                ? L.T("Acc.Subtitle")
+                : L.F(accounts.Count == 1 ? "Acc.CountOne" : "Acc.CountMany", accounts.Count);
         }
 
         private void OnRefreshAccountsClick(object sender, RoutedEventArgs e)
         {
             this._AccountService = new SteamAccountService(this._Environment?.InstallPath);
             this.LoadAccounts();
-            this.ShowToast("Lista de contas atualizada.");
+            this.ShowToast(L.T("Acc.Refreshed"));
         }
 
         private async void OnSwitchAccountClick(object sender, RoutedEventArgs e)
@@ -845,13 +935,13 @@ namespace SAM.Game
 
             if (account.IsActive == true)
             {
-                this.ShowToast("Esta já é a conta ativa na Steam.");
+                this.ShowToast(L.T("Acc.AlreadyActive"));
                 return;
             }
 
             var confirmation = MessageBox.Show(
-                "Entrar na Steam como \"" + account.DisplayName + "\"?\n\nA Steam será encerrada e iniciada novamente.",
-                "Trocar de conta",
+                L.F("Acc.Confirm", account.DisplayName),
+                L.T("Acc.ConfirmTitle"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
 
@@ -861,7 +951,7 @@ namespace SAM.Game
             }
 
             this._SwitchingAccount = true;
-            this.ShowToast("Trocando para " + account.DisplayName + "...");
+            this.ShowToast(L.F("Acc.Switching", account.DisplayName));
 
             SteamSwitchResult result;
             try
@@ -879,13 +969,13 @@ namespace SAM.Game
 
             if (result.Ok == true)
             {
-                this.ShowToast("Steam iniciada com a conta " + account.DisplayName + ".");
+                this.ShowToast(L.F("Acc.Switched", account.DisplayName));
                 await Task.Delay(1200);
                 this.LoadAccounts();
             }
             else
             {
-                this.ShowToast(result.Error ?? "Não foi possível trocar de conta.");
+                this.ShowToast(result.Error ?? L.T("Acc.SwitchFail"));
             }
         }
 
@@ -900,7 +990,7 @@ namespace SAM.Game
             {
                 string iconPath = IconHelper.CreateIcon(account.AvatarPath, account.SteamId64);
                 string shortcut = ShortcutHelper.Create(account, iconPath);
-                this.ShowToast("Atalho criado: " + Path.GetFileName(shortcut));
+                this.ShowToast(L.F("Acc.ShortcutCreated", Path.GetFileName(shortcut)));
             }
             catch (Exception ex)
             {
@@ -910,7 +1000,7 @@ namespace SAM.Game
                     root = root.InnerException;
                 }
 
-                this.ShowToast("Não foi possível criar o atalho: " + root.Message);
+                this.ShowToast(L.F("Acc.ShortcutFailed", root.Message));
             }
         }
 
@@ -932,7 +1022,7 @@ namespace SAM.Game
             if (this._Page == AppPage.Farm)
             {
                 this._Page = AppPage.Achievements;
-                this.PageTitle.Text = "Conquistas";
+                this.UpdatePageTitle();
                 this._Navigating = true;
                 this.AchievementsNav.IsChecked = true;
                 this._Navigating = false;
@@ -957,7 +1047,7 @@ namespace SAM.Game
             if (this._Page == AppPage.Achievements)
             {
                 this._Page = AppPage.Farm;
-                this.PageTitle.Text = "Farm de horas";
+                this.UpdatePageTitle();
                 this._Navigating = true;
                 this.FarmNav.IsChecked = true;
                 this._Navigating = false;
@@ -1000,11 +1090,11 @@ namespace SAM.Game
         {
             if (this._FarmActive == true)
             {
-                this.StopFarm("Farm encerrado para sincronizar.");
+                this.StopFarm(L.T("Farm.StoppedForSync"));
             }
 
             this.SyncButton.IsEnabled = false;
-            this.SyncButtonText.Text = "Sincronizando...";
+            this.SyncButtonText.Text = L.T("Common.Syncing");
 
             this._StatsCache.Clear();
             this._PayloadCache.Clear();
@@ -1028,9 +1118,9 @@ namespace SAM.Game
 
             this.LoadLibrary();
 
-            this.SyncButtonText.Text = "Sincronizar";
+            this.SyncButtonText.Text = L.T("Common.Sync");
             this.SyncButton.IsEnabled = true;
-            this.ShowToast("Biblioteca sincronizada com a Steam.");
+            this.ShowToast(L.T("Steam.SyncDone"));
         }
 
         private void OnUnlockAllClick(object sender, RoutedEventArgs e)
@@ -1048,7 +1138,7 @@ namespace SAM.Game
                 }
             });
             this.UpdateSelectionSummary();
-            this.ShowToast("Todas as conquistas desta visualização foram selecionadas.");
+            this.ShowToast(L.T("Ach.AllSelected"));
         }
 
         private void OnAchievementToggled(object sender, RoutedEventArgs e)
@@ -1066,18 +1156,18 @@ namespace SAM.Game
             var modified = this._Achievements.Where(a => a.IsModified).ToList();
             if (modified.Count == 0)
             {
-                this.ShowToast("Nenhuma alteração pendente para aplicar.");
+                this.ShowToast(L.T("Ach.NoChanges"));
                 return;
             }
 
             if (this._FarmActive == true)
             {
-                this.StopFarm("Farm encerrado para aplicar as conquistas.");
+                this.StopFarm(L.T("Farm.StoppedForApply"));
             }
 
             this._IsApplying = true;
             this.ApplyButton.IsEnabled = false;
-            this.ApplyButtonText.Text = "Aplicando...";
+            this.ApplyButtonText.Text = L.T("Common.Applying");
             this.SyncButton.IsEnabled = false;
 
             var changes = modified
@@ -1096,15 +1186,15 @@ namespace SAM.Game
             {
                 int achieved = this._Achievements.Count(a => a.IsAchieved);
                 this.ApplyGameProgress(this._SelectedGame, achieved, this._Achievements.Count);
-                this.ShowToast(result.Stored.ToString(CultureInfo.InvariantCulture) + " conquista(s) atualizada(s) na Steam.");
+                this.ShowToast(L.F("Ach.Applied", result.Stored));
             }
             else
             {
-                this.ShowToast(result.Error ?? "Não foi possível aplicar as alterações.");
+                this.ShowToast(result.Error ?? L.T("Ach.ApplyFailed"));
             }
 
             this.ApplyButton.IsEnabled = this._Achievements.Count > 0;
-            this.ApplyButtonText.Text = "Aplicar alterações";
+            this.ApplyButtonText.Text = L.T("Common.Apply");
             this.SyncButton.IsEnabled = true;
             this._IsApplying = false;
             this.UpdateSelectionSummary();
@@ -1125,13 +1215,13 @@ namespace SAM.Game
 
             if (this._FarmActive == true)
             {
-                this.StopFarm("Farm encerrado para limpar a atividade.");
+                this.StopFarm(L.T("Farm.StoppedForClear"));
             }
 
             this._IsClearing = true;
             this.ClearButton.IsEnabled = false;
             this.ClearStatusText.Foreground = (Brush)this.FindResource("MutedBrush");
-            this.ClearStatusText.Text = "Preparando a limpeza...";
+            this.ClearStatusText.Text = L.T("Clear.Preparing");
 
             var progress = new Progress<string>(message =>
             {
@@ -1143,15 +1233,14 @@ namespace SAM.Game
             if (successes == 3)
             {
                 this.ClearStatusText.Foreground = (Brush)this.FindResource("AccentBrush");
-                this.ClearStatusText.Text = "Atividade limpa. A atualização do perfil pode levar alguns instantes.";
-                this.ShowToast("Atividade recente removida do perfil.");
+                this.ClearStatusText.Text = L.T("Clear.Done");
+                this.ShowToast(L.T("Clear.DoneToast"));
             }
             else
             {
                 this.ClearStatusText.Foreground = (Brush)this.FindResource("DangerBrush");
-                this.ClearStatusText.Text = successes.ToString(CultureInfo.InvariantCulture) +
-                                            " de 3 sessões concluídas. Verifique se a Steam está aberta e tente novamente.";
-                this.ShowToast("Não foi possível limpar toda a atividade recente.");
+                this.ClearStatusText.Text = L.F("Clear.Partial", successes);
+                this.ShowToast(L.T("Clear.FailToast"));
             }
 
             this.ClearButton.IsEnabled = true;
@@ -1162,14 +1251,14 @@ namespace SAM.Game
         {
             if (this._FarmActive == true)
             {
-                this.StopFarm("Farm interrompido.");
+                this.StopFarm(L.T("Farm.Interrupted"));
                 return;
             }
 
             var selectedGames = this._AllGames.Where(g => g.IsFarmSelected).Take(MaxFarmGames).ToList();
             if (selectedGames.Count == 0)
             {
-                this.ShowToast("Selecione pelo menos um jogo para iniciar o farm.");
+                this.ShowToast(L.T("Farm.PickOne"));
                 return;
             }
 
@@ -1178,19 +1267,19 @@ namespace SAM.Game
             double remaining = this.GetRemainingDailySeconds();
             if (remaining <= 0)
             {
-                this.ShowToast("Limite diário de farm atingido. Ele zera novamente amanhã.");
+                this.ShowToast(L.T("Farm.DailyReached"));
                 return;
             }
 
             if (this._Settings.SafeMode == true &&
                 await Task.Run(() => selectedGames.Any(this.IsGameRunning)) == true)
             {
-                this.ShowToast("Feche os jogos selecionados antes de iniciar o farm (modo seguro).");
+                this.ShowToast(L.T("Farm.CloseGames"));
                 return;
             }
 
             this.FarmButton.IsEnabled = false;
-            this.FarmButtonText.Text = "Iniciando " + selectedGames.Count.ToString(CultureInfo.InvariantCulture) + "...";
+            this.FarmButtonText.Text = L.F("Farm.Starting", selectedGames.Count);
 
             var sessions = await SteamWorkerClient.StartFarmAsync(
                 selectedGames.Select(g => g.AppId).ToList());
@@ -1199,8 +1288,8 @@ namespace SAM.Game
 
             if (sessions.Count == 0)
             {
-                this.FarmButtonText.Text = "Iniciar farm";
-                this.ShowToast("Não foi possível iniciar o farm. Verifique se a Steam está aberta.");
+                this.FarmButtonText.Text = L.T("Farm.Start");
+                this.ShowToast(L.T("Farm.StartFail"));
                 return;
             }
 
@@ -1217,12 +1306,11 @@ namespace SAM.Game
 
             if (sessions.Count < selectedGames.Count)
             {
-                this.ShowToast("Farm iniciado em " + sessions.Count.ToString(CultureInfo.InvariantCulture) +
-                               " de " + selectedGames.Count.ToString(CultureInfo.InvariantCulture) + " jogos.");
+                this.ShowToast(L.F("Farm.StartedPartial", sessions.Count, selectedGames.Count));
             }
             else
             {
-                this.ShowToast("Farm iniciado para " + sessions.Count.ToString(CultureInfo.InvariantCulture) + " jogo(s).");
+                this.ShowToast(L.F("Farm.Started", sessions.Count));
             }
         }
 
@@ -1249,21 +1337,21 @@ namespace SAM.Game
 
             if (this._FarmSessions.Count == 0)
             {
-                this.StopFarm("O farm foi encerrado.");
+                this.StopFarm(L.T("Farm.Stopped"));
                 return;
             }
 
             double targetSeconds = this._Settings.FarmTargetHours * 3600;
             if (targetSeconds > 0 && this._FarmElapsed.TotalSeconds >= targetSeconds)
             {
-                this.StopFarm("Meta da sessão atingida. Farm encerrado.");
+                this.StopFarm(L.T("Farm.GoalReached"));
                 return;
             }
 
             if (this._Settings.FarmUsageSeconds + this._FarmElapsed.TotalSeconds >=
                 this._Settings.FarmDailyLimitHours * 3600)
             {
-                this.StopFarm("Limite diário de farm atingido. Farm encerrado.");
+                this.StopFarm(L.T("Farm.DailyStopped"));
             }
         }
 
@@ -1294,7 +1382,7 @@ namespace SAM.Game
 
             if (running == true && this._FarmActive == true)
             {
-                this.StopFarm("Modo seguro: farm pausado porque um dos jogos foi aberto.");
+                this.StopFarm(L.T("Farm.SafeStopped"));
             }
         }
 
@@ -1329,12 +1417,12 @@ namespace SAM.Game
 
         private void UpdateFarmActiveUi(bool active)
         {
-            this.FarmEyebrow.Text = active ? "FARM EM ANDAMENTO" : "PRONTO PARA INICIAR";
-            this.FarmTitle.Text = active ? "Seu tempo de jogo está crescendo" : "Aumente seu tempo de jogo";
+            this.FarmEyebrow.Text = active ? L.T("Farm.Running") : L.T("Farm.Ready");
+            this.FarmTitle.Text = active ? L.T("Farm.TitleActive") : L.T("Farm.TitleIdle");
             this.FarmDescription.Text = active
-                ? "Os jogos selecionados estão ativos em segundo plano no Steam."
-                : "Selecione até 32 jogos e mantenha todos ativos em segundo plano no Steam.";
-            this.FarmButtonText.Text = active ? "Parar farm" : "Iniciar farm";
+                ? L.T("Farm.DescActive")
+                : L.T("Farm.DescIdle");
+            this.FarmButtonText.Text = active ? L.T("Farm.Stop") : L.T("Farm.Start");
             this.FarmButton.Style = (Style)this.FindResource(active ? "GhostButton" : "PrimaryButton");
             this.FarmPlayIcon.Text = active ? "\uE769" : "\uE768";
             this.FarmSelectionPanel.IsEnabled = active == false;
@@ -1346,10 +1434,10 @@ namespace SAM.Game
         {
             this.FarmGoalText.Text = FormatHours(this._Settings.FarmTargetHours);
             this.FarmLimitText.Text = FormatHours(this._Settings.FarmDailyLimitHours);
-            this.FarmSafeTitle.Text = this._Settings.SafeMode ? "Modo seguro ativado" : "Modo seguro desativado";
+            this.FarmSafeTitle.Text = this._Settings.SafeMode ? L.T("Farm.SafeOn") : L.T("Farm.SafeOff");
             this.FarmSafeDescription.Text = this._Settings.SafeMode
-                ? "O farm será pausado automaticamente caso um dos jogos seja aberto."
-                : "O farm continuará ativo mesmo com os jogos abertos.";
+                ? L.T("Farm.SafeDescOn")
+                : L.T("Farm.SafeDescOff");
             this.UpdateFarmSelectionCount();
         }
 
@@ -1436,7 +1524,7 @@ namespace SAM.Game
                         this._UpdatingFarmSelection = false;
                     }
 
-                    this.ShowToast("Limite de 32 jogos simultâneos na Steam atingido.");
+                    this.ShowToast(L.T("Farm.MaxReached"));
                 }
 
                 this.UpdateFarmSelectionCount();
@@ -1453,7 +1541,7 @@ namespace SAM.Game
             int selected = this._AllGames.Count(g => g.IsFarmSelected);
             if (selected >= MaxFarmGames)
             {
-                this.ShowToast("Você já selecionou 32 jogos, o limite da Steam.");
+                this.ShowToast(L.T("Farm.Already32"));
                 return;
             }
 
@@ -1472,7 +1560,7 @@ namespace SAM.Game
             }
 
             this.UpdateFarmSelectionCount();
-            this.ShowToast("Jogos selecionados para o farm (" + selected.ToString(CultureInfo.InvariantCulture) + "/32).");
+            this.ShowToast(L.F("Farm.Picked", selected));
         }
 
         private void OnClearFarmSelectionClick(object sender, RoutedEventArgs e)
@@ -1555,8 +1643,8 @@ namespace SAM.Game
 
         private void ApplySettingsToUi()
         {
-            this.PrefTargetBox.Text = this._Settings.FarmTargetHours.ToString("0.##", CultureInfo.CurrentCulture);
-            this.PrefLimitBox.Text = this._Settings.FarmDailyLimitHours.ToString("0.##", CultureInfo.CurrentCulture);
+            this.PrefTargetBox.Text = this._Settings.FarmTargetHours.ToString("0.##", LanguageManager.Culture);
+            this.PrefLimitBox.Text = this._Settings.FarmDailyLimitHours.ToString("0.##", LanguageManager.Culture);
             this.PrefSafeModeToggle.IsChecked = this._Settings.SafeMode;
             this.UpdateFarmIdleUi();
         }
@@ -1565,13 +1653,13 @@ namespace SAM.Game
         {
             if (TryParseHours(this.PrefTargetBox.Text, out double target) == false || target <= 0 || target > 24)
             {
-                this.PreferencesStatusText.Text = "Informe uma meta entre 0,1 e 24 horas.";
+                this.PreferencesStatusText.Text = L.T("Pref.InvalidGoal");
                 return;
             }
 
             if (TryParseHours(this.PrefLimitBox.Text, out double limit) == false || limit < 0.5 || limit > 24)
             {
-                this.PreferencesStatusText.Text = "Informe um limite entre 0,5 e 24 horas.";
+                this.PreferencesStatusText.Text = L.T("Pref.InvalidLimit");
                 return;
             }
 
@@ -1582,8 +1670,8 @@ namespace SAM.Game
 
             this.ApplySettingsToUi();
             this.PreferencesStatusText.Foreground = (Brush)this.FindResource("AccentBrush");
-            this.PreferencesStatusText.Text = "Preferências salvas.";
-            this.ShowToast("Preferências de farm atualizadas.");
+            this.PreferencesStatusText.Text = L.T("Pref.Saved");
+            this.ShowToast(L.T("Pref.FarmSaved"));
         }
 
         private static bool TryParseHours(string text, out double value)
@@ -1594,8 +1682,10 @@ namespace SAM.Game
 
         private static string FormatHours(double hours)
         {
-            string number = hours.ToString("0.##", CultureInfo.GetCultureInfo("pt-BR"));
-            return Math.Abs(hours - 1) < 0.001 ? number + " hora" : number + " horas";
+            string number = hours.ToString("0.##", LanguageManager.Culture);
+            return Math.Abs(hours - 1) < 0.001
+                ? L.F("Farm.HourOne", number)
+                : L.F("Farm.HourMany", number);
         }
 
         private static string FormatDuration(TimeSpan elapsed)

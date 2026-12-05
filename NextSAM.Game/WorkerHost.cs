@@ -81,8 +81,7 @@ namespace SAM.Game
                     if (received == true && callbackResult != 1)
                     {
                         throw new InvalidOperationException(
-                            "A Steam recusou as estatísticas deste jogo (código " +
-                            callbackResult.ToString(CultureInfo.InvariantCulture) + ").");
+                            L.F("Worker.StatsRefused", callbackResult));
                     }
 
                     uint count = client.SteamUserStats.GetNumAchievements();
@@ -114,7 +113,7 @@ namespace SAM.Game
 
                         if (hidden == true && achieved == false && string.IsNullOrEmpty(description) == true)
                         {
-                            description = "Conquista oculta.";
+                            description = L.T("Worker.HiddenAchievement");
                         }
 
                         payload.Achievements.Add(new AchievementPayload
@@ -187,14 +186,14 @@ namespace SAM.Game
 
                     if (payload.Stored > 0 && client.SteamUserStats.StoreStats() == false)
                     {
-                        throw new InvalidOperationException("A Steam não conseguiu gravar as conquistas.");
+                        throw new InvalidOperationException(L.T("Worker.SaveFailed"));
                     }
                 }
 
                 payload.Ok = payload.Failed.Count == 0;
                 if (payload.Ok == false)
                 {
-                    payload.Error = "Algumas conquistas protegidas não puderam ser alteradas.";
+                    payload.Error = L.T("Worker.SomeProtected");
                 }
             }
             catch (Exception ex)
@@ -276,7 +275,7 @@ namespace SAM.Game
 
                 if (initialized == false)
                 {
-                    File.WriteAllText(statePath, "error:A Steam recusou a inicialização da sessão.");
+                    File.WriteAllText(statePath, "error:" + L.T("Worker.InitRefused"));
                     return 4;
                 }
 
