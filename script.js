@@ -1,237 +1,651 @@
-const translations = {
-  en: {
-    "nav.features": "Features",
-    "nav.views": "Interface",
-    "nav.comparison": "Comparison",
-    "nav.download": "Download",
-    "hero.latest": "Latest release",
-    "hero.platform": "Windows 10/11",
-    "hero.title": "The modern all-in-one<br />utility suite for Steam.",
-    "hero.subtitle": "Everything you loved about classic SAM—rebuilt for today. Switch accounts, boost hours, manage achievements, farm trading cards, and take control of your Steam library from one polished app.",
-    "hero.cta": "Download latest release",
-    "hero.github": "View on GitHub",
-    "hero.requirements": "Open source · .NET 8 · No installation required",
-    "features.eyebrow": "Built for power users",
-    "features.title": "One app. Every essential tool.",
-    "features.subtitle": "A focused toolkit that feels at home on a modern Windows desktop.",
-    "features.switcher.title": "Fast account switching",
-    "features.switcher.copy": "Switch local Steam accounts without passwords using loginusers.vdf. Create personalized desktop shortcuts with custom avatars and the powerful --switch CLI.",
-    "features.booster.title": "Smart hour booster",
-    "features.booster.copy": "Idle up to 32 games at once. Set session goals and daily limits while Safe Mode automatically pauses when you start playing.",
-    "features.cleaner.title": "One-click activity cleaner",
-    "features.cleaner.copy": "A coordinated multi-process workflow wipes recent profile activity cleanly—without changing your playtime or achievement stats.",
-    "features.achievements.title": "Modern achievements & auto-sync",
-    "features.achievements.copy": "Toggle achievements individually or in bulk, explore global rarity data, and let NextSAM automatically detect every game in your Steam library.",
-    "features.achievements.tag1": "Bulk actions", "features.achievements.tag2": "Rarity stats", "features.achievements.tag3": "Auto-detect",
-    "features.cards.title": "Trading card farmer with real drop counts",
-    "features.cards.copy": "Reads the exact remaining drops from your Steam badges with a free Web API key — no password — then idles only the games that can still drop cards, ASF-style: multi-game warm-up under 2 hours and solo drops after that.",
-    "features.cards.tag1": "Real drops only", "features.cards.tag2": "No password", "features.cards.tag3": "ASF-inspired",
-    "cards.remaining": "Remaining drops", "cards.threeLeft": "3 cards left", "cards.twoLeft": "2 cards left",
-    "cards.active": "3 games queued · solo drop mode",
-    "views.eyebrow": "Inside the app",
-    "views.title": "Every view, cleanly organized.",
-    "views.subtitle": "Explore the other modules of NextSAM. Click any screen to inspect it in full size.",
-    "views.accounts.title": "Accounts",
-    "views.accounts.copy": "One-click local profile switching and desktop shortcut creation.",
-    "views.cleaner.title": "Clear activity",
-    "views.cleaner.copy": "Wipe recent profile games in seconds while keeping stats intact.",
-    "views.preferences.title": "Preferences",
-    "views.preferences.copy": "OLED Dark or Clean Light themes, Safe Mode limits, and Web API key.",
-    "comparison.eyebrow": "A generational leap",
-    "comparison.title": "Classic roots. Modern experience.",
-    "comparison.subtitle": "NextSAM keeps the essential achievement tools and expands them into a complete utility suite.",
-    "comparison.capability": "Capability", "comparison.legacy": "Legacy utility", "comparison.nextgen": "Next generation",
-    "comparison.rows.achievement": "Achievement management", "comparison.rows.accounts": "Local account switching",
-    "comparison.rows.booster": "Multi-game hour booster", "comparison.rows.activity": "Recent activity cleaner",
-    "comparison.rows.cards": "Trading card farmer", "comparison.rows.cardDetection": "Card drop detection",
-    "comparison.realDrops": "Real drops only", "comparison.badgeData": "Straight from Steam badges",
-    "comparison.rows.library": "Automatic library detection", "comparison.rows.ui": "Modern themed interface",
-    "comparison.basic": "Basic", "comparison.advanced": "Advanced + bulk", "comparison.notAvailable": "Not available",
-    "comparison.instant": "Instant + shortcuts", "comparison.upTo": "Up to 32 games", "comparison.oneClick": "One click",
-    "comparison.manual": "Manual", "comparison.automatic": "Automatic", "comparison.classicUi": "Classic UI", "comparison.themes": "OLED + Light",
-    "cta.title": "Your Steam toolkit, reimagined.", "cta.copy": "Free, open source, and built for Windows 10 and 11.",
-    "cta.button": "Download for Windows", "cta.note": "Portable .zip · No installer · Zlib License",
-    "footer.description": "A next-generation desktop utility suite for Steam, built with C# and .NET.",
-    "footer.project": "Project", "footer.releases": "Releases", "footer.issues": "Issues", "footer.credits": "Credits",
-    "footer.based": "Based on the original SteamAchievementManager by gibbed.",
-    "footer.disclaimer": "NextSAM is not affiliated with Valve Corporation or Steam."
+const STORAGE = { theme: "nextsam-web-theme", lang: "nextsam-web-lang" };
+const REPO = "wn0t/NextSAM";
+const RELEASES_API = `https://api.github.com/repos/${REPO}/releases?per_page=5`;
+const FALLBACK_URL = `https://github.com/${REPO}/releases/latest`;
+
+const TRANSLATIONS = {
+  pt: {
+    pageTitle: "NextSAM — Rust Edition · Windows & Android",
+    nav: {
+      features: "Recursos",
+      android: "Android",
+      releases: "Releases",
+      comparison: "Comparativo",
+    },
+    hero: {
+      pill: "Reescrito em Rust · Windows & Android",
+      title: 'Sua central Steam.<br /><span class="text-gradient">Em Rust. No PC e no Celular.</span>',
+      copy: "Reescrito do zero em Rust puro. Farme cartas colecionáveis e até 32 jogos ao mesmo tempo — Online ou Invisível — com um binário ultraleve no Windows e um APK nativo no Android.",
+      downloadWin: "Baixar para Windows",
+      downloadApk: "Baixar APK Android",
+      requirements: "Windows 10/11 (x64) · Android 8–16 (ARM64/ARMv7) · 100% Open Source (Zlib)",
+    },
+    preview: {
+      tabBoth: "PC + Android",
+      hint: "Prévia interativa · reage ao tema OLED / Light e idioma",
+    },
+    mock: {
+      navCards: "Farm de Cartas",
+      navHours: "Boost de Horas",
+      navAch: "Conquistas",
+      steamStatus: "Status Steam",
+      invisibleActive: "Invisível no Farm",
+      cardRunning: "FARM ATIVO · MODO SOLO",
+      cardMeta: "4 cartas restantes · 12.4h jogadas · Status Invisível",
+      farming: "Farmando",
+      row1: "Solo · 12.4h jogadas",
+      row2: "Na fila · 8.1h jogadas",
+      row3: "Aquecimento <2h · 1.2h",
+      log1: "Definindo status Steam para Invisível...",
+      log2: "Farmando solo: Civilization VI (4 cartas restantes)",
+      hoursRunning: "BOOST DE HORAS · SAFE MODE",
+      hoursCount: "12 de 32 jogos simultâneos",
+      hoursMeta: "Workers Rust nativos (~3 MB RAM cada) · Invisível",
+      achMeta: "Desbloqueio individual ou em massa · Raridade global",
+      ach1: "Desbloqueada · 4.2% global",
+      ach2: "Bloqueada · 8.7% global",
+      phoneBg: "Segundo Plano",
+      stop: "Parar",
+      phoneNotifTitle: "Farmando 3 jogos · Invisível",
+      phoneNotifSub: "8 cartas restantes · WakeLock ativo",
+      phoneCardTitle: "Farm de Cartas",
+      phoneStat1: "Cartas",
+      phoneStat2: "Jogos",
+    },
+    metrics: {
+      m1: "Download Windows (.zip) · Zero .NET",
+      m2: "Jogos simultâneos no PC e Android",
+      m3Val: "Invisível",
+      m3: "Farme sem notificar seus amigos",
+      m4: "Core compartilhado entre PC e APK",
+    },
+    features: {
+      eyebrow: "Projetado para velocidade",
+      title: "Tudo o que você precisa para sua conta Steam.",
+      subtitle: "Arquitetura unificada em Rust: mínimo consumo de memória, resposta instantânea e visual OLED impecável.",
+      cards: {
+        title: "Farm de Cartas inteligente com QR Code",
+        copy: "Faça login escaneando o QR Code no app da Steam, via usuário + Steam Guard ou cookies. O NextSAM lê todas as páginas de insígnias automaticamente, aquece jogos com menos de 2h em paralelo e farma jogos acima de 2h em modo solo — exatamente como o ASF.",
+        t1: "Login por QR Code",
+        t2: "Drops reais das insígnias",
+        t3: "Lógica <2h → Solo",
+        vHead: "Insígnias detectadas",
+        v1: "4 cartas · modo solo ativo",
+        v2: "2 cartas · fila prioritária",
+        v3: "2 cartas · aquecimento <2h",
+        vFoot: "Pulso limpo de checagem a cada ciclo",
+      },
+      stealth: {
+        title: "Online ou Invisível",
+        copy: "Escolha se quer aparecer Online, Invisível ou manter seu status atual durante o farm de cartas e horas. Ao parar, o NextSAM restaura seu status para Online automaticamente.",
+        inv: "Invisível",
+        keep: "Manter",
+      },
+      hours: {
+        title: "Boost de até 32 jogos + Safe Mode",
+        copy: "Simule até 32 jogos simultaneamente sem baixar 1 MB. No Windows usa workers headless em Rust (~3 MB RAM); no Android usa WebSocket direto CM da Steam. Pausa sozinho se você abrir um jogo real.",
+        t1: "32 jogos simultâneos",
+        t2: "Safe Mode inteligente",
+      },
+      accounts: {
+        title: "Multi-Contas instantâneo",
+        copy: "No Windows, troque de conta Steam sem digitar senha e crie atalhos (.lnk) com o avatar de cada perfil. No Android, salve várias sessões protegidas por criptografia hardware Android Keystore (AES-256-GCM).",
+        t2: "Atalhos .lnk no PC",
+      },
+      achievements: {
+        title: "Gerenciador de Conquistas",
+        copy: "No Windows, conecta direto na <code>steamclient64.dll</code> via FFI em Rust. Desbloqueie ou bloqueie conquistas individualmente ou em massa, com raridade global em tempo real.",
+        t1: "Ações em massa",
+        t2: "Raridade global",
+      },
+      cleaner: {
+        title: "Limpar Atividade Recente em 1 clique",
+        copy: "Deixe seu perfil da Steam sempre limpo após farmar cartas ou testar jogos. Funciona tanto no Windows quanto no Android, sem alterar suas horas totais nem suas conquistas.",
+        t1: "1 clique",
+        t2: "Windows & Android",
+        t3: "Preserva horas e conquistas",
+        v1: "Atividade recente limpa em 2.4s",
+        v2: "Seguro · Nenhum arquivo de jogo alterado",
+      },
+    },
+    android: {
+      eyebrow: "Novo · Android Nativo",
+      title: "Farme horas e cartas direto do bolso.",
+      subtitle: "Sem servidores externos, sem depender do PC ligado. O APK compila o mesmo motor Rust (<code>libnextsam_android.so</code>) falando direto com a rede Steam3 CM via WebSocket com serviço persistente em segundo plano.",
+      p1Title: "ForegroundService + WakeLock",
+      p1Desc: "Notificação persistente com progresso ao vivo e controles rápidos em 1 toque.",
+      p2Title: "Cofre Multi-Contas Keystore",
+      p2Desc: "Tokens criptografados no hardware (AES-256-GCM) para alternar contas em segundos.",
+      p3Title: "Android 8 ao 16 (16 KB Ready)",
+      p3Desc: "Compatível com Samsung One UI, Pixel e Xiaomi, com proteção contra suspensão de bateria.",
+      installBadge: "Instalação Rápida",
+      s1Title: "Baixe o NextSAM.apk",
+      s1Desc: "Faça o download direto do GitHub Releases pelo botão abaixo.",
+      s2Title: "Permita instalar o APK",
+      s2Desc: "Autorize a instalação pelo navegador e conceda permissão de notificação/bateria para rodar em segundo plano.",
+      s3Title: "Entre com Steam Guard ou QR",
+      s3Desc: "Escolha modo Online ou Invisível e inicie seu farm de cartas ou boost de 32 jogos.",
+    },
+    releases: {
+      eyebrow: "Downloads Oficiais",
+      title: "Última versão direto do GitHub.",
+      subtitle: "Sincronizado em tempo real com os releases oficiais do repositório. Escolha sua plataforma e comece em segundos.",
+      viewOnGithub: "Ver no GitHub",
+      winDesc: "Windows 10/11 (x64) · Portátil · Rust + WebView2",
+      apkDesc: "Android 8–16 (ARM64 + ARMv7) · Rust CM WebSocket",
+      otherDesc: "Arquivo de release oficial",
+      changelog: "Notas da versão",
+      older: "Versões anteriores",
+      downloadsLabel: "downloads",
+    },
+    comparison: {
+      eyebrow: "Salto geracional",
+      title: "Raízes clássicas. Motor moderno.",
+      subtitle: "Compare o SAM clássico com o NextSAM Rust Edition no Windows e no Android.",
+      capability: "Recurso",
+      legacy: "Legado .NET",
+      rCards: "Farm de Cartas (QR / Guard)",
+      rStealth: "Modo Online ou Invisível",
+      rBooster: "Boost de Horas (32 jogos)",
+      rAccounts: "Troca de Multi-Contas",
+      rCleaner: "Limpar Atividade Recente",
+      rAch: "Gerenciador de Conquistas",
+      rUi: "Interface & Idiomas",
+      no: "Não",
+      smart: "Auto + ASF",
+      autoRestore: "Auto-restaurar",
+      upTo32: "Até 32 jogos",
+      upTo32Bg: "32 + 2º plano",
+      shortcuts: "1 clique + .lnk",
+      keystore: "Cofre Keystore",
+      oneClick: "1 clique",
+      basic: "Básico",
+      advanced: "Em massa + Raridade",
+      pcOnly: "Exclusivo PC",
+      classicUi: "WinForms",
+    },
+    cta: {
+      title: "Sua central Steam, reimaginada.",
+      copy: "Gratuito, código aberto e rápido como Rust. Disponível para Windows e Android.",
+      note: "Sem instalador no PC · APK universal no Android · Licença Zlib",
+    },
+    footer: {
+      description: "Suíte moderna para Steam construída em Rust, com app nativo para Windows (WebView2) e Android (APK).",
+      project: "Projeto",
+      releases: "Releases",
+      issues: "Issues",
+      credits: "Créditos",
+      based: "Inspirado no SteamAchievementManager original de gibbed.",
+      disclaimer: "NextSAM não é afiliado à Valve Corporation ou à Steam.",
+    },
   },
-  "pt-BR": {
-    "nav.features": "Recursos",
-    "nav.views": "Interface",
-    "nav.comparison": "Comparação",
-    "nav.download": "Download",
-    "hero.latest": "Última versão", "hero.platform": "Windows 10/11",
-    "hero.title": "A suíte moderna e completa<br />de utilitários para Steam.",
-    "hero.subtitle": "Tudo o que você gostava no SAM clássico, reconstruído para hoje. Troque contas, acumule horas, gerencie conquistas, farme cartas colecionáveis e controle sua biblioteca Steam em um único app.",
-    "hero.cta": "Baixar última versão", "hero.github": "Ver no GitHub",
-    "hero.requirements": "Código aberto · .NET 8 · Sem instalação",
-    "features.eyebrow": "Feito para usuários avançados", "features.title": "Um app. Todas as ferramentas essenciais.",
-    "features.subtitle": "Um kit de ferramentas focado que combina com um desktop Windows moderno.",
-    "features.switcher.title": "Troca rápida de contas",
-    "features.switcher.copy": "Alterne entre contas Steam locais sem senha usando loginusers.vdf. Crie atalhos personalizados com avatares e a poderosa CLI --switch.",
-    "features.booster.title": "Acumulador inteligente de horas",
-    "features.booster.copy": "Mantenha até 32 jogos ociosos ao mesmo tempo. Defina metas e limites diários enquanto o Modo Seguro pausa ao começar a jogar.",
-    "features.cleaner.title": "Limpeza de atividade em um clique",
-    "features.cleaner.copy": "Um fluxo coordenado de múltiplos processos limpa a atividade recente do perfil sem alterar horas jogadas ou estatísticas de conquistas.",
-    "features.achievements.title": "Conquistas modernas e sincronização",
-    "features.achievements.copy": "Alterne conquistas individualmente ou em massa, veja dados globais de raridade e detecte automaticamente todos os jogos da sua biblioteca.",
-    "features.achievements.tag1": "Ações em massa", "features.achievements.tag2": "Dados de raridade", "features.achievements.tag3": "Detecção automática",
-    "features.cards.title": "Farmador de cartas com drops reais",
-    "features.cards.copy": "Lê os drops restantes exatos das suas badges da Steam com uma chave gratuita da Web API — sem senha — e mantém em idling apenas os jogos que ainda podem dar cartas, no estilo ASF: aquecimento multi-jogos abaixo de 2 horas e drops solo depois.",
-    "features.cards.tag1": "Só drops reais", "features.cards.tag2": "Sem senha", "features.cards.tag3": "Inspirado no ASF",
-    "cards.remaining": "Drops restantes", "cards.threeLeft": "3 cartas restantes", "cards.twoLeft": "2 cartas restantes",
-    "cards.active": "3 jogos na fila · modo solo",
-    "views.eyebrow": "Por dentro do app",
-    "views.title": "Cada tela, organizada com clareza.",
-    "views.subtitle": "Veja os outros módulos do NextSAM. Clique em qualquer captura para ampliar.",
-    "views.accounts.title": "Contas",
-    "views.accounts.copy": "Troca de perfis locais em um clique e criação de atalhos na área de trabalho.",
-    "views.cleaner.title": "Limpar atividade",
-    "views.cleaner.copy": "Limpa os jogos recentes do perfil em segundos sem alterar suas estatísticas.",
-    "views.preferences.title": "Preferências",
-    "views.preferences.copy": "Temas OLED Escuro ou Claro, limites do Modo Seguro e chave da Web API.",
-    "comparison.eyebrow": "Um salto de geração", "comparison.title": "Raízes clássicas. Experiência moderna.",
-    "comparison.subtitle": "O NextSAM mantém as ferramentas essenciais de conquistas e as expande para uma suíte completa.",
-    "comparison.capability": "Recurso", "comparison.legacy": "Utilitário legado", "comparison.nextgen": "Nova geração",
-    "comparison.rows.achievement": "Gerenciamento de conquistas", "comparison.rows.accounts": "Troca de contas locais",
-    "comparison.rows.booster": "Acumulador para vários jogos", "comparison.rows.activity": "Limpeza de atividade recente",
-    "comparison.rows.cards": "Farmador de cartas", "comparison.rows.cardDetection": "Detecção de drops de cartas",
-    "comparison.realDrops": "Só drops reais", "comparison.badgeData": "Direto das badges da Steam",
-    "comparison.rows.library": "Detecção automática da biblioteca", "comparison.rows.ui": "Interface moderna com temas",
-    "comparison.basic": "Básico", "comparison.advanced": "Avançado + em massa", "comparison.notAvailable": "Indisponível",
-    "comparison.instant": "Instantâneo + atalhos", "comparison.upTo": "Até 32 jogos", "comparison.oneClick": "Um clique",
-    "comparison.manual": "Manual", "comparison.automatic": "Automática", "comparison.classicUi": "Interface clássica", "comparison.themes": "OLED + Claro",
-    "cta.title": "Seu kit Steam, reinventado.", "cta.copy": "Grátis, código aberto e feito para Windows 10 e 11.",
-    "cta.button": "Baixar para Windows", "cta.note": ".zip portátil · Sem instalador · Licença Zlib",
-    "footer.description": "Uma suíte de utilitários desktop de nova geração para Steam, feita com C# e .NET.",
-    "footer.project": "Projeto", "footer.releases": "Versões", "footer.issues": "Problemas", "footer.credits": "Créditos",
-    "footer.based": "Baseado no SteamAchievementManager original de gibbed.",
-    "footer.disclaimer": "NextSAM não é afiliado à Valve Corporation ou à Steam."
+  en: {
+    pageTitle: "NextSAM — Rust Edition · Windows & Android",
+    nav: {
+      features: "Features",
+      android: "Android",
+      releases: "Releases",
+      comparison: "Compare",
+    },
+    hero: {
+      pill: "Rewritten in Rust · Windows & Android",
+      title: 'Your Steam toolkit.<br /><span class="text-gradient">In Rust. On PC & Mobile.</span>',
+      copy: "Rebuilt from scratch in pure Rust. Farm trading cards and idle up to 32 games at once — Online or Invisible — with an ultra-light Windows binary and a native Android APK.",
+      downloadWin: "Download for Windows",
+      downloadApk: "Download Android APK",
+      requirements: "Windows 10/11 (x64) · Android 8–16 (ARM64/ARMv7) · 100% Open Source (Zlib)",
+    },
+    preview: {
+      tabBoth: "PC + Android",
+      hint: "Interactive preview · adapts live to OLED / Light & language",
+    },
+    mock: {
+      navCards: "Card Farmer",
+      navHours: "Hour Booster",
+      navAch: "Achievements",
+      steamStatus: "Steam Status",
+      invisibleActive: "Invisible while Farming",
+      cardRunning: "ACTIVE FARM · SOLO MODE",
+      cardMeta: "4 cards left · 12.4h played · Invisible Status",
+      farming: "Farming",
+      row1: "Solo · 12.4h played",
+      row2: "Queued · 8.1h played",
+      row3: "Warm-up <2h · 1.2h",
+      log1: "Setting Steam status to Invisible...",
+      log2: "Solo farming: Civilization VI (4 cards remaining)",
+      hoursRunning: "HOUR BOOSTER · SAFE MODE",
+      hoursCount: "12 of 32 simultaneous games",
+      hoursMeta: "Native Rust workers (~3 MB RAM each) · Invisible",
+      achMeta: "Single or bulk unlock · Global rarity stats",
+      ach1: "Unlocked · 4.2% global",
+      ach2: "Locked · 8.7% global",
+      phoneBg: "Background",
+      stop: "Stop",
+      phoneNotifTitle: "Farming 3 games · Invisible",
+      phoneNotifSub: "8 cards left · WakeLock active",
+      phoneCardTitle: "Card Farmer",
+      phoneStat1: "Cards",
+      phoneStat2: "Games",
+    },
+    metrics: {
+      m1: "Windows download (.zip) · Zero .NET",
+      m2: "Simultaneous games on PC & Android",
+      m3Val: "Invisible",
+      m3: "Farm without notifying friends",
+      m4: "Shared Rust core across PC & APK",
+    },
+    features: {
+      eyebrow: "Engineered for speed",
+      title: "Everything you need for your Steam account.",
+      subtitle: "Unified Rust architecture: tiny memory footprint, instant response, and a crisp OLED/Light interface.",
+      cards: {
+        title: "Smart Card Farmer with QR Code login",
+        copy: "Sign in by scanning a QR Code in the Steam mobile app, via credentials + Steam Guard, or session cookies. NextSAM scans all Steam badge pages automatically, warms up <2h games in parallel, and farms ≥2h titles solo — ASF-style.",
+        t1: "QR Code Login",
+        t2: "Real badge drops",
+        t3: "<2h → Solo logic",
+        vHead: "Detected badges",
+        v1: "4 cards · solo mode active",
+        v2: "2 cards · priority queue",
+        v3: "2 cards · <2h warm-up",
+        vFoot: "Clean drop-check pulse every cycle",
+      },
+      stealth: {
+        title: "Online or Invisible",
+        copy: "Choose whether to appear Online, Invisible, or keep your current Steam status while farming cards and hours. When stopped, NextSAM automatically restores Online status.",
+        inv: "Invisible",
+        keep: "Keep",
+      },
+      hours: {
+        title: "32-Game Hour Booster + Safe Mode",
+        copy: "Idle up to 32 games simultaneously without downloading 1 MB. Uses ~3 MB Rust headless workers on Windows and native Steam3 CM WebSockets on Android. Auto-pauses if you launch a real game.",
+        t1: "32 simultaneous games",
+        t2: "Smart Safe Mode",
+      },
+      accounts: {
+        title: "Instant Multi-Account Switcher",
+        copy: "Switch Steam profiles without passwords and generate avatar .lnk shortcuts on Windows. On Android, store multiple sessions encrypted with hardware Android Keystore (AES-256-GCM).",
+        t2: "Desktop .lnk shortcuts",
+      },
+      achievements: {
+        title: "Achievement Manager",
+        copy: "Connects straight to <code>steamclient64.dll</code> via Rust FFI on Windows. Lock or unlock achievements individually or in bulk with live global rarity percentages.",
+        t1: "Bulk actions",
+        t2: "Global rarity",
+      },
+      cleaner: {
+        title: "1-Click Recent Activity Cleaner",
+        copy: "Keep your Steam profile's recently played list spotless after farming cards or testing titles. Works on both Windows and Android without touching total playtime or achievements.",
+        t1: "One click",
+        t2: "Windows & Android",
+        t3: "Keeps hours & achievements",
+        v1: "Recent activity cleaned in 2.4s",
+        v2: "Safe · Zero game files modified",
+      },
+    },
+    android: {
+      eyebrow: "New · Native Android",
+      title: "Farm hours and cards right from your pocket.",
+      subtitle: "No cloud servers, no PC left running overnight. The APK bundles the exact same Rust core (<code>libnextsam_android.so</code>) talking directly to Steam3 CM WebSockets inside a persistent background service.",
+      p1Title: "ForegroundService + WakeLock",
+      p1Desc: "Persistent notification with live farm progress and 1-tap controls.",
+      p2Title: "Hardware Keystore Vault",
+      p2Desc: "AES-256-GCM encrypted tokens let you switch Steam accounts in seconds.",
+      p3Title: "Android 8 to 16 (16 KB Ready)",
+      p3Desc: "Built for Samsung One UI, Pixel, and Xiaomi with battery optimization guard.",
+      installBadge: "Quick Install",
+      s1Title: "Download NextSAM.apk",
+      s1Desc: "Grab the latest universal build straight from GitHub Releases below.",
+      s2Title: "Allow APK installation",
+      s2Desc: "Allow installs from your browser and grant notification/battery permissions for background farming.",
+      s3Title: "Sign in with Steam Guard or QR",
+      s3Desc: "Pick Online or Invisible mode and launch card farming or 32-game hour boosting.",
+    },
+    releases: {
+      eyebrow: "Official Downloads",
+      title: "Latest release straight from GitHub.",
+      subtitle: "Synced live with our GitHub Releases. Pick your platform and get started in seconds.",
+      viewOnGithub: "View on GitHub",
+      winDesc: "Windows 10/11 (x64) · Portable · Rust + WebView2",
+      apkDesc: "Android 8–16 (ARM64 + ARMv7) · Rust CM WebSocket",
+      otherDesc: "Official release artifact",
+      changelog: "Release notes",
+      older: "Previous releases",
+      downloadsLabel: "downloads",
+    },
+    comparison: {
+      eyebrow: "A generational leap",
+      title: "Classic roots. Modern engine.",
+      subtitle: "Compare Classic SAM against NextSAM Rust Edition on Windows and Android.",
+      capability: "Capability",
+      legacy: "Legacy .NET",
+      rCards: "Trading Card Farmer (QR / Guard)",
+      rStealth: "Online or Invisible Mode",
+      rBooster: "Hour Booster (32 games)",
+      rAccounts: "Multi-Account Switching",
+      rCleaner: "Recent Activity Cleaner",
+      rAch: "Achievement Manager",
+      rUi: "Interface & Languages",
+      no: "No",
+      smart: "Auto + ASF",
+      autoRestore: "Auto-restore",
+      upTo32: "Up to 32 games",
+      upTo32Bg: "32 + Background",
+      shortcuts: "1-click + .lnk",
+      keystore: "Keystore Vault",
+      oneClick: "One click",
+      basic: "Basic",
+      advanced: "Bulk + Rarity",
+      pcOnly: "PC only",
+      classicUi: "WinForms",
+    },
+    cta: {
+      title: "Your Steam toolkit, reimagined.",
+      copy: "Free, open source, and Rust-fast. Available for Windows and Android.",
+      note: "Portable on PC · Universal APK on Android · Zlib License",
+    },
+    footer: {
+      description: "Modern Steam utility suite written in Rust, with native Windows (WebView2) and Android (APK) apps.",
+      project: "Project",
+      releases: "Releases",
+      issues: "Issues",
+      credits: "Credits",
+      based: "Inspired by the original SteamAchievementManager by gibbed.",
+      disclaimer: "NextSAM is not affiliated with Valve Corporation or Steam.",
+    },
+  },
+};
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const readKey = (obj, path) => path.split(".").reduce((acc, k) => acc?.[k], obj);
+
+const formatBytes = (bytes) => {
+  if (!bytes || Number.isNaN(bytes)) return "";
+  const units = ["B", "KB", "MB", "GB"];
+  const idx = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  return `${(bytes / 1024 ** idx).toFixed(idx > 1 ? 1 : 0)} ${units[idx]}`;
+};
+
+const formatDate = (iso, lang) => {
+  if (!iso) return "";
+  try {
+    return new Intl.DateTimeFormat(lang === "pt" ? "pt-BR" : "en-US", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }).format(new Date(iso));
+  } catch {
+    return iso.slice(0, 10);
   }
 };
 
-const root = document.documentElement;
-const themeMeta = document.querySelector('meta[name="theme-color"]');
+let currentLang = "pt";
+let cachedReleases = null;
 
-function getStoredValue(key) {
-  try { return localStorage.getItem(key); } catch { return null; }
-}
-
-function storeValue(key, value) {
-  try { localStorage.setItem(key, value); } catch { /* Storage can be blocked in private contexts. */ }
-}
-
-function detectLanguage() {
-  const stored = getStoredValue("nextsam-language");
-  if (stored && translations[stored]) return stored;
-  const languages = navigator.languages?.length ? navigator.languages : [navigator.language || "en"];
-  return languages.some((language) => language.toLowerCase().startsWith("pt")) ? "pt-BR" : "en";
-}
-
-function setLanguage(language, persist = true) {
-  const selected = translations[language] ? language : "en";
-  document.querySelectorAll("[data-i18n]").forEach((element) => {
-    const value = translations[selected][element.dataset.i18n];
-    if (value !== undefined) element.innerHTML = value;
-  });
-  document.querySelectorAll("[data-lang]").forEach((button) => {
-    button.setAttribute("aria-pressed", String(button.dataset.lang === selected));
-  });
-  root.lang = selected;
-  document.title = selected === "pt-BR"
-    ? "NextSAM — Suíte moderna de utilitários para Steam"
-    : "NextSAM — Modern utility suite for Steam";
-  if (persist) storeValue("nextsam-language", selected);
-}
-
-function setTheme(theme, persist = true) {
-  const selected = theme === "light" ? "light" : "dark";
-  root.dataset.theme = selected;
-  themeMeta?.setAttribute("content", selected === "light" ? "#f5f5f7" : "#000000");
-  const toggle = document.querySelector(".theme-toggle");
-  if (toggle) toggle.setAttribute("aria-label", selected === "dark" ? "Switch to light theme" : "Switch to dark theme");
-  if (persist) storeValue("nextsam-theme", selected);
-}
-
-function formatBytes(bytes) {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "";
-  const units = ["B", "KB", "MB", "GB"];
-  const exponent = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
-  return `${(bytes / 1024 ** exponent).toFixed(exponent > 1 ? 1 : 0)} ${units[exponent]}`;
-}
-
-async function loadLatestRelease() {
-  const fallback = "https://github.com/wn0t/NextSAM/releases/latest";
+function setTheme(theme) {
+  const next = theme === "light" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  const meta = $('meta[name="theme-color"]');
+  if (meta) meta.content = next === "light" ? "#f5f5f7" : "#000000";
   try {
-    const response = await fetch("https://api.github.com/repos/wn0t/NextSAM/releases/latest", {
-      headers: { Accept: "application/vnd.github+json" }
+    localStorage.setItem(STORAGE.theme, next);
+  } catch {}
+}
+
+function setLanguage(lang) {
+  currentLang = lang === "en" ? "en" : "pt";
+  const dict = TRANSLATIONS[currentLang];
+  document.documentElement.lang = currentLang === "pt" ? "pt-BR" : "en";
+  document.title = dict.pageTitle;
+
+  $$("[data-i18n]").forEach((el) => {
+    const value = readKey(dict, el.dataset.i18n);
+    if (typeof value !== "string") return;
+    if (value.includes("<")) el.innerHTML = value;
+    else el.textContent = value;
+  });
+
+  $$("[data-lang]").forEach((btn) => {
+    btn.setAttribute("aria-pressed", String(btn.dataset.lang === currentLang));
+  });
+
+  try {
+    localStorage.setItem(STORAGE.lang, currentLang);
+  } catch {}
+
+  if (cachedReleases) renderReleases(cachedReleases);
+}
+
+function bindPreviewControls() {
+  const stage = $("#preview-stage");
+  const modeBtns = $$("[data-preview]");
+
+  modeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.dataset.preview;
+      modeBtns.forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      if (stage) {
+        stage.classList.remove("mode-both", "mode-desktop", "mode-mobile");
+        stage.classList.add(`mode-${mode}`);
+      }
     });
-    if (!response.ok) throw new Error(`GitHub API returned ${response.status}`);
-    const release = await response.json();
-    const zipAsset = release.assets?.find((asset) => asset.name.toLowerCase().endsWith(".zip"));
-    const version = release.tag_name || "Latest";
-    document.querySelectorAll("[data-release-version]").forEach((element) => { element.textContent = version; });
-    if (zipAsset) {
-      document.querySelectorAll("[data-download-link]").forEach((link) => { link.href = zipAsset.browser_download_url; });
-      const size = formatBytes(zipAsset.size);
-      document.querySelectorAll("[data-file-size]").forEach((element) => { element.textContent = size; });
+  });
+
+  // On small screens, default the interactive showcase to Android or keep stacked nicely
+  const mockNavBtns = $$("[data-mock-tab]");
+  const mockPanes = $$("[data-mock-pane]");
+  mockNavBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tab = btn.dataset.mockTab;
+      mockNavBtns.forEach((b) => b.classList.toggle("active", b === btn));
+      mockPanes.forEach((p) => p.classList.toggle("active", p.dataset.mockPane === tab));
+    });
+  });
+}
+
+function bindNavigation() {
+  const toggle = $("#menu-toggle");
+  const nav = $("#nav-content");
+
+  const closeMenu = () => {
+    nav?.classList.remove("open");
+    toggle?.setAttribute("aria-expanded", "false");
+  };
+
+  toggle?.addEventListener("click", () => {
+    const open = nav?.classList.toggle("open");
+    toggle.setAttribute("aria-expanded", String(Boolean(open)));
+  });
+
+  $$(".nav-links a").forEach((link) => link.addEventListener("click", closeMenu));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeMenu();
+  });
+
+  $("#theme-toggle")?.addEventListener("click", () => {
+    const cur = document.documentElement.dataset.theme;
+    setTheme(cur === "light" ? "dark" : "light");
+  });
+
+  $$("[data-lang]").forEach((btn) => {
+    btn.addEventListener("click", () => setLanguage(btn.dataset.lang));
+  });
+}
+
+function renderReleases(releases) {
+  if (!Array.isArray(releases) || releases.length === 0) return;
+  const dict = TRANSLATIONS[currentLang].releases;
+  const latest = releases[0];
+  const assets = Array.isArray(latest.assets) ? latest.assets : [];
+
+  const winAsset =
+    assets.find((a) => /\.zip$/i.test(a.name) && /win/i.test(a.name)) ||
+    assets.find((a) => /\.zip$/i.test(a.name)) ||
+    assets.find((a) => /\.exe$/i.test(a.name));
+  const apkAsset = assets.find((a) => /\.apk$/i.test(a.name));
+
+  const tag = latest.tag_name || "v2.0.0";
+  const releaseUrl = latest.html_url || FALLBACK_URL;
+
+  $$("[data-release-version]").forEach((el) => (el.textContent = tag));
+  $$("[data-release-name]").forEach((el) => (el.textContent = latest.name || `NextSAM ${tag}`));
+  $$("[data-release-url]").forEach((el) => (el.href = releaseUrl));
+
+  const dateEl = $("[data-release-date]");
+  if (dateEl && latest.published_at) {
+    dateEl.textContent = formatDate(latest.published_at, currentLang);
+  }
+
+  const totalDownloads = assets.reduce((sum, a) => sum + (Number(a.download_count) || 0), 0);
+  const dlEl = $("[data-release-downloads]");
+  if (dlEl && totalDownloads > 0) {
+    dlEl.style.display = "inline-flex";
+    dlEl.textContent = `${totalDownloads.toLocaleString(currentLang === "pt" ? "pt-BR" : "en-US")} ${dict.downloadsLabel}`;
+  }
+
+  if (winAsset) {
+    $$("[data-win-download]").forEach((el) => (el.href = winAsset.browser_download_url));
+    const ext = winAsset.name.endsWith(".exe") ? ".exe" : ".zip";
+    $$("[data-win-size]").forEach((el) => (el.textContent = `${formatBytes(winAsset.size)} · ${ext}`));
+  }
+
+  if (apkAsset) {
+    $$("[data-apk-download]").forEach((el) => (el.href = apkAsset.browser_download_url));
+    $$("[data-apk-size]").forEach((el) => (el.textContent = `${formatBytes(apkAsset.size)} · .apk`));
+  }
+
+  // Render dynamic asset cards in Releases Hub
+  const assetsWrap = $("#release-assets");
+  if (assetsWrap && assets.length > 0) {
+    assetsWrap.innerHTML = "";
+    const sorted = [...assets].sort((a, b) => {
+      const rank = (name) => (/\.zip$|\.exe$/i.test(name) ? 0 : /\.apk$/i.test(name) ? 1 : 2);
+      return rank(a.name) - rank(b.name);
+    });
+
+    sorted.forEach((asset) => {
+      const isApk = /\.apk$/i.test(asset.name);
+      const isWin = /\.zip$|\.exe$/i.test(asset.name);
+      const a = document.createElement("a");
+      a.className = "asset-card";
+      a.href = asset.browser_download_url;
+      a.target = "_blank";
+      a.rel = "noreferrer";
+
+      const iconWrap = document.createElement("span");
+      iconWrap.className = `asset-icon ${isWin ? "win" : isApk ? "apk" : "other"}`;
+      iconWrap.innerHTML = `<svg><use href="#${isWin ? "i-windows" : isApk ? "i-android" : "i-download"}"/></svg>`;
+
+      const info = document.createElement("div");
+      info.className = "asset-info";
+      const strong = document.createElement("strong");
+      strong.textContent = asset.name;
+      const small = document.createElement("small");
+      small.textContent = isWin ? dict.winDesc : isApk ? dict.apkDesc : dict.otherDesc;
+      info.append(strong, small);
+
+      const right = document.createElement("div");
+      right.className = "asset-right";
+      const size = document.createElement("span");
+      size.className = "asset-size";
+      size.textContent = formatBytes(asset.size);
+      const dlIcon = document.createElement("span");
+      dlIcon.className = "asset-dl-icon";
+      dlIcon.innerHTML = '<svg><use href="#i-download"/></svg>';
+      right.append(size, dlIcon);
+
+      a.append(iconWrap, info, right);
+      assetsWrap.appendChild(a);
+    });
+  }
+
+  // Safely parse release notes lines (plain text, zero raw HTML injection)
+  const notesWrap = $("#release-notes");
+  const notesList = $("#release-notes-list");
+  if (notesWrap && notesList && typeof latest.body === "string" && latest.body.trim()) {
+    const lines = latest.body
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith("#") && !l.startsWith("---"))
+      .map((l) => l.replace(/^[-*•]\s+/, "").replace(/\*\*(.*?)\*\*/g, "$1").replace(/`(.*?)`/g, "$1"))
+      .slice(0, 6);
+
+    if (lines.length > 0) {
+      notesList.innerHTML = "";
+      lines.forEach((line) => {
+        const li = document.createElement("li");
+        li.textContent = line;
+        notesList.appendChild(li);
+      });
+      notesWrap.hidden = false;
     }
-  } catch (error) {
-    document.querySelectorAll("[data-release-version]").forEach((element) => {
-      element.textContent = root.lang === "pt-BR" ? "Versão mais recente" : "Latest release";
+  }
+
+  // Render previous releases if more than 1 exist
+  const histWrap = $("#release-history");
+  const histList = $("#release-history-list");
+  if (histWrap && histList && releases.length > 1) {
+    histList.innerHTML = "";
+    releases.slice(1, 5).forEach((rel) => {
+      const a = document.createElement("a");
+      a.className = "history-chip";
+      a.href = rel.html_url || FALLBACK_URL;
+      a.target = "_blank";
+      a.rel = "noreferrer";
+      const strong = document.createElement("strong");
+      strong.textContent = rel.tag_name;
+      const span = document.createElement("span");
+      span.textContent = formatDate(rel.published_at, currentLang);
+      a.append(strong, span);
+      histList.appendChild(a);
     });
-    document.querySelectorAll("[data-download-link]").forEach((link) => { link.href = fallback; });
-    console.info("Latest release metadata unavailable; using the GitHub Releases fallback.", error);
+    histWrap.hidden = false;
   }
 }
 
-setTheme(getStoredValue("nextsam-theme") || "dark", false);
-setLanguage(detectLanguage(), false);
-loadLatestRelease();
+async function loadGitHubReleases() {
+  try {
+    const res = await fetch(RELEASES_API, {
+      headers: { Accept: "application/vnd.github+json" },
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!Array.isArray(data) || data.length === 0) return;
+    cachedReleases = data;
+    renderReleases(data);
+  } catch {
+    // Graceful static fallback already present in HTML
+  }
+}
 
-document.querySelectorAll("[data-lang]").forEach((button) => {
-  button.addEventListener("click", () => setLanguage(button.dataset.lang));
-});
-
-document.querySelector(".theme-toggle")?.addEventListener("click", () => {
-  setTheme(root.dataset.theme === "dark" ? "light" : "dark");
-});
-
-const lightbox = document.getElementById("lightbox");
-const lightboxImg = document.getElementById("lightbox-image");
-const lightboxTitle = document.getElementById("lightbox-title");
-
-document.querySelectorAll("[data-lightbox]").forEach((trigger) => {
-  trigger.addEventListener("click", () => {
-    const src = trigger.dataset.lightbox;
-    const key = trigger.dataset.lightboxKey;
-    const lang = root.lang || "en";
-    const title = (translations[lang] && translations[lang][key]) || "";
-    if (lightboxImg && src) {
-      lightboxImg.src = src;
-      lightboxImg.alt = title ? `NextSAM — ${title}` : "NextSAM screenshot";
+function init() {
+  const savedTheme = (() => {
+    try {
+      return localStorage.getItem(STORAGE.theme);
+    } catch {
+      return null;
     }
-    if (lightboxTitle) lightboxTitle.textContent = title;
-    lightbox?.showModal();
-  });
-});
+  })();
+  setTheme(savedTheme || "dark");
 
-document.getElementById("lightbox-close")?.addEventListener("click", () => lightbox?.close());
-lightbox?.addEventListener("click", (event) => {
-  if (event.target === lightbox) lightbox.close();
-});
+  const savedLang = (() => {
+    try {
+      return localStorage.getItem(STORAGE.lang);
+    } catch {
+      return null;
+    }
+  })();
+  const detectedLang = savedLang || (navigator.language?.toLowerCase().startsWith("pt") ? "pt" : "en");
+  setLanguage(detectedLang);
 
-const menuButton = document.querySelector(".menu-toggle");
-const navContent = document.querySelector(".nav-content");
-menuButton?.addEventListener("click", () => {
-  const open = navContent.classList.toggle("open");
-  menuButton.setAttribute("aria-expanded", String(open));
-});
+  bindNavigation();
+  bindPreviewControls();
+  loadGitHubReleases();
+}
 
-document.querySelectorAll(".nav-links a").forEach((link) => {
-  link.addEventListener("click", () => {
-    navContent.classList.remove("open");
-    menuButton?.setAttribute("aria-expanded", "false");
-  });
-});
+init();

@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="pt-BR" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta
       name="description"
-      content="NextSAM is a new, updated Steam Achievement Manager (SAM) for Windows with major upgrades: fast local account switcher, 32-game hour booster, trading card farmer with real drop counts, recent activity cleaner, and modern OLED/Light UI."
+      content="NextSAM Rust Edition: Steam Achievement Manager, 32-game Hour Booster, Smart Trading Card Farmer (QR Code & Steam Guard), Online/Invisible mode, and Multi-Account Switcher for Windows & Android."
     />
     <meta
       name="keywords"
-      content="NextSAM, new Steam Achievement Manager, updated SAM, Steam Achievement Manager 2026, Steam Hour Booster, Steam Account Switcher, Steam Trading Card Farmer, Steam Card Drops, Clear Steam Recent Activity"
+      content="NextSAM, Steam Achievement Manager, SAM Rust, Steam Hour Booster, Steam Trading Card Farmer, Steam Card Drops, Steam Invisible Farm, NextSAM Android APK, Steam Account Switcher, Clear Steam Recent Activity"
     />
     <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#000000" />
@@ -17,42 +17,37 @@
     <link rel="apple-touch-icon" href="./NextSAM-logo-1080.png" />
     <link rel="canonical" href="https://wn0t.github.io/NextSAM/" />
 
-    <!-- Open Graph / Social & Search Preview -->
-    <meta
-      property="og:title"
-      content="NextSAM — New Steam Achievement Manager with Major Upgrades"
-    />
+    <!-- Open Graph / Social Preview -->
+    <meta property="og:title" content="NextSAM — Rust Edition for Windows & Android" />
     <meta
       property="og:description"
-      content="A next-generation Steam Achievement Manager packed with new updates: instant account switching, 32-game hour booster, card farmer with real Steam drop counts, one-click activity cleaner, and modern UI."
+      content="Rewritten in Rust. Farm Steam trading cards and up to 32 games simultaneously — online or invisible — on Windows PC and native Android APK."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://wn0t.github.io/NextSAM/" />
-    <meta
-      property="og:image"
-      content="https://wn0t.github.io/NextSAM/screenshots/library.png"
-    />
+    <meta property="og:image" content="https://wn0t.github.io/NextSAM/NextSAM-logo-1080.png" />
 
-    <!-- Structured Data (Schema.org JSON-LD for Google Search & AI Overviews) -->
+    <!-- Structured Data (Schema.org JSON-LD) -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "NextSAM",
-        "alternateName": "NextSAM Steam Achievement Manager",
-        "operatingSystem": "Windows 10, Windows 11",
+        "alternateName": "NextSAM Rust Edition",
+        "operatingSystem": "Windows 10, Windows 11, Android 8.0+",
         "applicationCategory": "UtilitiesApplication",
-        "softwareVersion": "1.0.0",
+        "softwareVersion": "2.0.0",
         "license": "https://opensource.org/licenses/Zlib",
         "url": "https://wn0t.github.io/NextSAM/",
         "downloadUrl": "https://github.com/wn0t/NextSAM/releases/latest",
-        "screenshot": "https://wn0t.github.io/NextSAM/screenshots/library.png",
-        "description": "NextSAM is a modern, updated Steam Achievement Manager (SAM) for Windows featuring a fast local account switcher, 32-game background hour booster, a trading card farmer with real Steam drop counts, one-click recent activity cleaner, and OLED/Light UI.",
+        "description": "NextSAM Rust Edition is an ultra-lightweight Steam utility suite for Windows and Android featuring Smart Trading Card Farming (QR Code & Steam Guard), 32-game Hour Booster, Online/Invisible Stealth Mode, Achievement Manager, Multi-Account Switcher, and Recent Activity Cleaner.",
         "featureList": [
-          "Steam Achievement Manager with bulk unlock and rarity stats",
-          "Fast passwordless Steam Account Switcher with custom desktop shortcuts",
+          "Native Rust Core (~4 MB Windows binary & Android APK)",
+          "Smart Steam Trading Card Farmer with QR Code, Steam Guard & real badge drop counts",
+          "Online / Invisible Steam status selector with automatic restore",
           "Multi-game background Hour Booster for up to 32 simultaneous games with Safe Mode",
-          "Steam Trading Card Farmer that queues only the games with remaining drops",
+          "Native Android ForegroundService with WakeLock and Hardware Keystore multi-account vault",
+          "Windows Steam Achievement Manager with bulk actions & global rarity stats",
           "One-click Steam Recent Activity Cleaner"
         ],
         "offers": {
@@ -68,7 +63,7 @@
       }
     </script>
 
-    <title>NextSAM — New Steam Achievement Manager with More Updates</title>
+    <title>NextSAM — Rust Edition · Windows & Android</title>
     <link rel="stylesheet" href="./styles.css" />
     <script type="module" src="./script.js"></script>
   </head>
@@ -90,61 +85,116 @@
       <symbol id="i-windows" viewBox="0 0 24 24">
         <path d="M3 5.5 10.5 4v7.2H3V5.5Zm0 7.3h7.5V20L3 18.5v-5.7Zm9-9.1L21 2v9.2h-9V3.7Zm0 9.1h9V22l-9-1.7v-7.5Z" fill="currentColor" stroke="none"/>
       </symbol>
-      <symbol id="i-arrow" viewBox="0 0 24 24">
-        <path d="M5 12h14m-6-6 6 6-6 6"/>
+      <symbol id="i-android" viewBox="0 0 24 24">
+        <path d="M17.523 15.341a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-11.046 0a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z" fill="currentColor" stroke="none"/>
+        <path d="M4.5 16.5A7.5 7.5 0 0 1 12 9a7.5 7.5 0 0 1 7.5 7.5v1a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5v-1Z"/>
+        <path d="m8.2 9.8-1.7-3m9.3 3 1.7-3"/>
       </symbol>
-      <symbol id="i-users" viewBox="0 0 24 24">
-        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 10v-2a4 4 0 0 0-3-3.87m-2-11.99a4 4 0 0 1 0 7.75"/>
+      <symbol id="i-phone" viewBox="0 0 24 24">
+        <rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/>
+      </symbol>
+      <symbol id="i-monitor" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8m-4-4v4"/>
+      </symbol>
+      <symbol id="i-cards" viewBox="0 0 24 24">
+        <rect x="6" y="3" width="13" height="17" rx="2.4"/><path d="M5 7a2 2 0 0 0-1.4 2.5l2.5 9.2A2 2 0 0 0 8.5 20h1"/><path d="m12.5 9 1.3 2.5 2.7.4-2 1.9.5 2.7-2.5-1.3-2.5 1.3.5-2.7-2-1.9 2.7-.4L12.5 9Z"/>
       </symbol>
       <symbol id="i-clock" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
       </symbol>
-      <symbol id="i-eraser" viewBox="0 0 24 24">
-        <path d="m7 21-4-4a2 2 0 0 1 0-3L13 4a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3L10 21H7Zm-1-10 7 7m-2 3h10"/>
+      <symbol id="i-eye-off" viewBox="0 0 24 24">
+        <path d="M17.94 17.94A10.1 10.1 0 0 1 12 20c-7 0-10-8-10-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.1 9.1 0 0 1 12 4c7 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="m2 2 20 20"/>
+      </symbol>
+      <symbol id="i-users" viewBox="0 0 24 24">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 10v-2a4 4 0 0 0-3-3.87m-2-11.99a4 4 0 0 1 0 7.75"/>
       </symbol>
       <symbol id="i-award" viewBox="0 0 24 24">
-        <circle cx="12" cy="8" r="6"/><path d="m8.2 13-1.2 9 5-3 5 3-1.2-9"/>
+        <circle cx="12" cy="8.5" r="5.5"/><path d="M8.5 13.5 7 21l5-2.5L17 21l-1.5-7.5"/>
       </symbol>
-      <symbol id="i-library" viewBox="0 0 24 24">
-        <path d="M4 19.5V5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v16H6a2 2 0 0 1 0-4h13M8 7h7"/>
+      <symbol id="i-sparkle" viewBox="0 0 24 24">
+        <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="M19 3v3m1.5-1.5h-3M5 17v2.5M6.25 18.25h-2.5"/>
       </symbol>
       <symbol id="i-shield" viewBox="0 0 24 24">
         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>
       </symbol>
-      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
-      <symbol id="i-x" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
-      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
-      <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 4h5v5m0-5-9 9M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></symbol>
-      <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="16" rx="2"/><path d="M8 2.5h10.5A2.5 2.5 0 0 1 21 5v13"/></symbol>
-      <symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24">
+        <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>
+      </symbol>
+      <symbol id="i-qr" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3Zm4 4h3v3h-3Zm0-4h3m-7 7h3"/>
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <path d="m5 12.5 4.5 4.5L19 7.5"/>
+      </symbol>
+      <symbol id="i-x" viewBox="0 0 24 24">
+        <path d="M6 6 18 18M18 6 6 18"/>
+      </symbol>
+      <symbol id="i-external" viewBox="0 0 24 24">
+        <path d="M14 5h5v5m0-5-9 9M19 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h4"/>
+      </symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24">
+        <path d="M4 7h16M4 12h16M4 17h16"/>
+      </symbol>
+      <symbol id="i-tag" viewBox="0 0 24 24">
+        <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"/><circle cx="7" cy="7" r="1.2" fill="currentColor" stroke="none"/>
+      </symbol>
+      <symbol id="i-battery" viewBox="0 0 24 24">
+        <rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 10v4M6 11h7v2H6z"/>
+      </symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24">
+        <rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+      </symbol>
     </svg>
 
-    <header class="site-header">
+    <!-- Sticky Translucent Header -->
+    <header class="site-header" id="top">
       <nav class="nav shell" aria-label="Main navigation">
         <a class="brand" href="#top" aria-label="NextSAM home">
-          <img class="brand-logo" src="./NextSAM-logo-1080.png" alt="" />
-          <span>NextSAM</span>
+          <img class="brand-logo" src="./NextSAM-logo-1080.png" alt="NextSAM logo" />
+          <span class="brand-name">NextSAM</span>
+          <span class="brand-badge">Rust</span>
         </a>
-        <button class="menu-toggle icon-button" type="button" aria-expanded="false" aria-controls="nav-content" aria-label="Open menu">
-          <svg><use href="#i-menu"/></svg>
+
+        <button
+          class="icon-button menu-toggle"
+          type="button"
+          id="menu-toggle"
+          aria-expanded="false"
+          aria-controls="nav-content"
+          aria-label="Toggle menu"
+        >
+          <svg class="menu-open-icon"><use href="#i-menu"/></svg>
+          <svg class="menu-close-icon"><use href="#i-x"/></svg>
         </button>
+
         <div class="nav-content" id="nav-content">
           <div class="nav-links">
-            <a href="#features" data-i18n="nav.features">Features</a>
-            <a href="#views" data-i18n="nav.views">Interface</a>
-            <a href="#comparison" data-i18n="nav.comparison">Comparison</a>
-            <a href="#download" data-i18n="nav.download">Download</a>
+            <a href="#features" data-i18n="nav.features">Recursos</a>
+            <a href="#android" data-i18n="nav.android">Android</a>
+            <a href="#releases" data-i18n="nav.releases">Releases</a>
+            <a href="#comparison" data-i18n="nav.comparison">Comparativo</a>
           </div>
           <div class="nav-actions">
-            <div class="language-toggle" role="group" aria-label="Language">
-              <button type="button" data-lang="en" aria-pressed="true">EN</button>
-              <button type="button" data-lang="pt-BR" aria-pressed="false">PT</button>
+            <div class="language-toggle" role="group" aria-label="Language switcher">
+              <button type="button" data-lang="pt" aria-pressed="true">PT</button>
+              <button type="button" data-lang="en" aria-pressed="false">EN</button>
             </div>
-            <button class="icon-button theme-toggle" type="button" aria-label="Switch to light theme">
+            <button
+              class="icon-button"
+              type="button"
+              id="theme-toggle"
+              aria-label="Switch theme"
+              title="OLED Dark / Clean Light"
+            >
               <svg class="sun-icon"><use href="#i-sun"/></svg>
               <svg class="moon-icon"><use href="#i-moon"/></svg>
             </button>
-            <a class="button button-small button-subtle" href="https://github.com/wn0t/NextSAM" target="_blank" rel="noreferrer">
+            <a
+              class="button button-subtle button-small"
+              href="https://github.com/wn0t/NextSAM"
+              target="_blank"
+              rel="noreferrer"
+            >
               <svg><use href="#i-github"/></svg>
               <span>GitHub</span>
             </a>
@@ -153,263 +203,766 @@
       </nav>
     </header>
 
-    <main id="top">
+    <main>
+      <!-- HERO SECTION -->
       <section class="hero shell">
-        <div class="hero-glow" aria-hidden="true"></div>
-        <div class="release-pill">
-          <span class="status-dot"></span>
-          <span data-i18n="hero.latest">Latest release</span>
-          <span class="pill-divider"></span>
-          <strong data-release-version>Checking…</strong>
-          <span class="pill-divider"></span>
-          <span data-i18n="hero.platform">Windows 10/11</span>
-        </div>
-        <h1 data-i18n="hero.title">The new Steam Achievement Manager<br />packed with more updates.</h1>
-        <p class="hero-copy" data-i18n="hero.subtitle">
-          Everything you loved about classic SAM—upgraded for today. Switch accounts instantly,
-          boost up to 32 games, manage achievements, farm trading cards, and clean recent activity
-          from one polished app.
+        <div class="hero-glow hero-glow-blue" aria-hidden="true"></div>
+        <div class="hero-glow hero-glow-green" aria-hidden="true"></div>
+
+        <a class="release-pill" href="#releases">
+          <span class="status-dot" aria-hidden="true"></span>
+          <strong data-release-version>v2.0.0</strong>
+          <span class="pill-divider" aria-hidden="true"></span>
+          <span data-i18n="hero.pill">Reescrito em Rust · Windows & Android</span>
+        </a>
+
+        <h1 data-i18n="hero.title">
+          Sua central Steam.<br />
+          <span class="text-gradient">Em Rust. No PC e no Celular.</span>
+        </h1>
+
+        <p class="hero-copy" data-i18n="hero.copy">
+          Reescrito do zero em Rust puro. Farme cartas colecionáveis e até 32 jogos ao mesmo tempo — Online ou Invisível — com um binário ultraleve no Windows e um APK nativo no Android.
         </p>
-        <div class="hero-actions" id="download">
+
+        <div class="hero-downloads">
           <a
-            class="button button-primary download-button"
-            data-download-link
+            class="dl-card dl-windows"
+            data-win-download
             href="https://github.com/wn0t/NextSAM/releases/latest"
             target="_blank"
             rel="noreferrer"
           >
-            <span class="button-icon"><svg><use href="#i-windows"/></svg></span>
-            <span class="button-label">
-              <strong data-i18n="hero.cta">Download latest release</strong>
-              <small><span data-release-version>Latest</span><span data-file-size></span></small>
+            <span class="dl-icon"><svg><use href="#i-windows"/></svg></span>
+            <span class="dl-meta">
+              <strong data-i18n="hero.downloadWin">Baixar para Windows</strong>
+              <small>
+                <span data-release-version>v2.0.0</span>
+                <span data-win-size>~2 MB · .zip</span>
+              </small>
             </span>
-            <svg class="button-arrow"><use href="#i-download"/></svg>
+            <span class="dl-arrow"><svg><use href="#i-download"/></svg></span>
           </a>
-          <a class="button button-secondary" href="https://github.com/wn0t/NextSAM" target="_blank" rel="noreferrer">
-            <svg><use href="#i-github"/></svg>
-            <span data-i18n="hero.github">View on GitHub</span>
+
+          <a
+            class="dl-card dl-android"
+            data-apk-download
+            href="https://github.com/wn0t/NextSAM/releases/latest"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <span class="dl-icon"><svg><use href="#i-android"/></svg></span>
+            <span class="dl-meta">
+              <strong data-i18n="hero.downloadApk">Baixar APK Android</strong>
+              <small>
+                <span data-release-version>v2.0.0</span>
+                <span data-apk-size>~8.3 MB · .apk</span>
+              </small>
+            </span>
+            <span class="dl-arrow"><svg><use href="#i-download"/></svg></span>
           </a>
         </div>
-        <p class="requirements"><svg><use href="#i-shield"/></svg><span data-i18n="hero.requirements">Open source · .NET 8 · No installation required</span></p>
 
-        <div class="app-showcase" aria-label="NextSAM library screenshot">
-          <div class="window-chrome">
-            <div class="traffic-lights" aria-hidden="true"><span></span><span></span><span></span></div>
-            <div class="window-title"><img class="mini-logo-img" src="./NextSAM-logo-1080.png" alt="" /> NextSAM</div>
-            <div class="window-actions"><span></span><span></span></div>
+        <p class="requirements">
+          <svg><use href="#i-shield"/></svg>
+          <span data-i18n="hero.requirements">Windows 10/11 (x64) · Android 8–16 (ARM64/ARMv7) · 100% Open Source (Zlib)</span>
+        </p>
+
+        <!-- INTERACTIVE LIVE APP PREVIEW (DESKTOP + ANDROID) -->
+        <div class="preview-wrapper">
+          <div class="preview-toolbar">
+            <div class="segmented" role="tablist" aria-label="Device preview">
+              <button type="button" class="seg-btn active" data-preview="both" role="tab" aria-selected="true" data-i18n="preview.tabBoth">PC + Android</button>
+              <button type="button" class="seg-btn" data-preview="desktop" role="tab" aria-selected="false">
+                <svg><use href="#i-monitor"/></svg>
+                <span>Windows</span>
+              </button>
+              <button type="button" class="seg-btn" data-preview="mobile" role="tab" aria-selected="false">
+                <svg><use href="#i-phone"/></svg>
+                <span>Android</span>
+              </button>
+            </div>
+            <span class="preview-hint" data-i18n="preview.hint">Prévia interativa · reage ao tema OLED / Light e idioma</span>
           </div>
-          <div class="showcase-stage">
-            <img class="screenshot" src="./screenshots/library.png" alt="NextSAM library interface" loading="eager" />
+
+          <div class="preview-stage mode-both" id="preview-stage">
+            <!-- DESKTOP MOCKUP WINDOW -->
+            <div class="mock-desktop" aria-label="NextSAM Windows preview">
+              <div class="mock-titlebar">
+                <div class="mock-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+                <div class="mock-title">
+                  <img class="mini-logo" src="./NextSAM-logo-1080.png" alt="" />
+                  <span>NextSAM 9.1</span>
+                  <span class="pill-rust">Rust + WebView2</span>
+                </div>
+                <div class="mock-win-ctrl" aria-hidden="true"><span></span><span></span></div>
+              </div>
+
+              <div class="mock-body">
+                <aside class="mock-sidebar">
+                  <div class="mock-brand-row">
+                    <img src="./NextSAM-logo-1080.png" alt="" />
+                    <div>
+                      <strong>NextSAM</strong>
+                      <small>wn0t · Online</small>
+                    </div>
+                  </div>
+                  <div class="mock-nav">
+                    <button type="button" class="mock-nav-item active" data-mock-tab="cards">
+                      <svg><use href="#i-cards"/></svg>
+                      <span data-i18n="mock.navCards">Farm de Cartas</span>
+                      <em class="nav-pill green">8</em>
+                    </button>
+                    <button type="button" class="mock-nav-item" data-mock-tab="hours">
+                      <svg><use href="#i-clock"/></svg>
+                      <span data-i18n="mock.navHours">Boost de Horas</span>
+                      <em class="nav-pill blue">12</em>
+                    </button>
+                    <button type="button" class="mock-nav-item" data-mock-tab="achievements">
+                      <svg><use href="#i-award"/></svg>
+                      <span data-i18n="mock.navAch">Conquistas</span>
+                    </button>
+                  </div>
+                  <div class="mock-status-box">
+                    <span class="mock-status-label" data-i18n="mock.steamStatus">Status Steam</span>
+                    <div class="mock-stealth-pill">
+                      <span class="dot-amber"></span>
+                      <span data-i18n="mock.invisibleActive">Invisível no Farm</span>
+                    </div>
+                  </div>
+                </aside>
+
+                <div class="mock-content">
+                  <!-- Tab: Cards -->
+                  <div class="mock-pane active" data-mock-pane="cards">
+                    <div class="mock-hero-card">
+                      <div>
+                        <span class="mock-eyebrow green" data-i18n="mock.cardRunning">FARM ATIVO · MODO SOLO</span>
+                        <h4>Sid Meier's Civilization VI</h4>
+                        <p data-i18n="mock.cardMeta">4 cartas restantes · 12.4h jogadas · Status Invisível</p>
+                      </div>
+                      <span class="mock-badge-live">
+                        <span class="live-pulse"></span>
+                        <span data-i18n="mock.farming">Farmando</span>
+                      </span>
+                    </div>
+                    <div class="mock-queue">
+                      <div class="mock-row">
+                        <span class="mock-art c1">CV</span>
+                        <span class="mock-row-info"><strong>Civilization VI</strong><small data-i18n="mock.row1">Solo · 12.4h jogadas</small></span>
+                        <span class="mock-count">4</span>
+                      </div>
+                      <div class="mock-row">
+                        <span class="mock-art c2">SV</span>
+                        <span class="mock-row-info"><strong>Stardew Valley</strong><small data-i18n="mock.row2">Na fila · 8.1h jogadas</small></span>
+                        <span class="mock-count">2</span>
+                      </div>
+                      <div class="mock-row">
+                        <span class="mock-art c3">HD</span>
+                        <span class="mock-row-info"><strong>Hades</strong><small data-i18n="mock.row3">Aquecimento &lt;2h · 1.2h</small></span>
+                        <span class="mock-count">2</span>
+                      </div>
+                    </div>
+                    <div class="mock-console">
+                      <div><code>[19:14:02]</code> <span data-i18n="mock.log1">Definindo status Steam para Invisível...</span></div>
+                      <div><code>[19:14:04]</code> <span class="log-ok" data-i18n="mock.log2">Farmando solo: Civilization VI (4 cartas restantes)</span></div>
+                    </div>
+                  </div>
+
+                  <!-- Tab: Hours -->
+                  <div class="mock-pane" data-mock-pane="hours">
+                    <div class="mock-hero-card blue-tint">
+                      <div>
+                        <span class="mock-eyebrow blue" data-i18n="mock.hoursRunning">BOOST DE HORAS · SAFE MODE</span>
+                        <h4 data-i18n="mock.hoursCount">12 de 32 jogos simultâneos</h4>
+                        <p data-i18n="mock.hoursMeta">Workers Rust nativos (~3 MB RAM cada) · Invisível</p>
+                      </div>
+                      <span class="mock-badge-live blue-badge">36 MB RAM</span>
+                    </div>
+                    <div class="mock-queue">
+                      <div class="mock-row">
+                        <span class="mock-art c4">CS</span>
+                        <span class="mock-row-info"><strong>Counter-Strike 2</strong><small>AppID 730 · +04:18:22</small></span>
+                        <span class="mock-count green">ON</span>
+                      </div>
+                      <div class="mock-row">
+                        <span class="mock-art c5">ER</span>
+                        <span class="mock-row-info"><strong>Elden Ring</strong><small>AppID 1245620 · +04:18:22</small></span>
+                        <span class="mock-count green">ON</span>
+                      </div>
+                      <div class="mock-row">
+                        <span class="mock-art c6">HK</span>
+                        <span class="mock-row-info"><strong>Hollow Knight</strong><small>AppID 367520 · +04:18:22</small></span>
+                        <span class="mock-count green">ON</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Tab: Achievements -->
+                  <div class="mock-pane" data-mock-pane="achievements">
+                    <div class="mock-hero-card">
+                      <div>
+                        <span class="mock-eyebrow green">STEAMCLIENT64.DLL FFI</span>
+                        <h4>Portal 2 — 38 / 51</h4>
+                        <p data-i18n="mock.achMeta">Desbloqueio individual ou em massa · Raridade global</p>
+                      </div>
+                      <span class="mock-badge-live">74.5%</span>
+                    </div>
+                    <div class="mock-queue">
+                      <div class="mock-row">
+                        <span class="mock-art gold">★</span>
+                        <span class="mock-row-info"><strong>Professor Portal</strong><small data-i18n="mock.ach1">Desbloqueada · 4.2% global</small></span>
+                        <span class="mock-count gold-pill">Rare</span>
+                      </div>
+                      <div class="mock-row">
+                        <span class="mock-art c3">★</span>
+                        <span class="mock-row-info"><strong>Still Alive</strong><small data-i18n="mock.ach2">Bloqueada · 8.7% global</small></span>
+                        <span class="mock-count">Lock</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ANDROID PHONE MOCKUP -->
+            <div class="mock-phone" aria-label="NextSAM Android preview">
+              <div class="phone-notch" aria-hidden="true"></div>
+              <div class="phone-statusbar">
+                <span>19:42</span>
+                <span class="phone-status-icons">5G · 94%</span>
+              </div>
+
+              <!-- Persistent ForegroundService Notification Card -->
+              <div class="phone-notif">
+                <div class="phone-notif-head">
+                  <img src="./NextSAM-logo-1080.png" alt="" />
+                  <span>NextSAM · <em data-i18n="mock.phoneBg">Segundo Plano</em></span>
+                  <span class="phone-stop-chip" data-i18n="mock.stop">Parar</span>
+                </div>
+                <strong data-i18n="mock.phoneNotifTitle">Farmando 3 jogos · Invisível</strong>
+                <small data-i18n="mock.phoneNotifSub">8 cartas restantes · WakeLock ativo</small>
+              </div>
+
+              <div class="phone-body">
+                <div class="phone-header">
+                  <div>
+                    <span class="mock-eyebrow green">STEAM3 CM WEBSOCKET</span>
+                    <strong data-i18n="mock.phoneCardTitle">Farm de Cartas</strong>
+                  </div>
+                  <span class="phone-stealth-chip">
+                    <svg><use href="#i-eye-off"/></svg>
+                  </span>
+                </div>
+
+                <div class="phone-stat-grid">
+                  <div class="phone-stat">
+                    <small data-i18n="mock.phoneStat1">Cartas</small>
+                    <strong>08</strong>
+                  </div>
+                  <div class="phone-stat">
+                    <small data-i18n="mock.phoneStat2">Jogos</small>
+                    <strong>03</strong>
+                  </div>
+                </div>
+
+                <div class="phone-list">
+                  <div class="phone-row">
+                    <span class="mock-art c1">CV</span>
+                    <div><strong>Civilization VI</strong><small>4 drops · Solo</small></div>
+                    <span class="live-pulse"></span>
+                  </div>
+                  <div class="phone-row">
+                    <span class="mock-art c2">SV</span>
+                    <div><strong>Stardew Valley</strong><small>2 drops · Queue</small></div>
+                    <span class="mock-count">2</span>
+                  </div>
+                  <div class="phone-row">
+                    <span class="mock-art c3">HD</span>
+                    <div><strong>Hades</strong><small>2 drops · &lt;2h</small></div>
+                    <span class="mock-count">2</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="phone-bottom-nav" aria-hidden="true">
+                <span><svg><use href="#i-clock"/></svg></span>
+                <span class="active"><svg><use href="#i-cards"/></svg></span>
+                <span><svg><use href="#i-users"/></svg></span>
+                <span><svg><use href="#i-shield"/></svg></span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
+      <!-- PERFORMANCE KPI STRIP -->
+      <section class="metrics shell" aria-label="Key metrics">
+        <div class="metric-card">
+          <strong class="metric-value">~2 MB</strong>
+          <span class="metric-label" data-i18n="metrics.m1">Download Windows (.zip) · Zero .NET</span>
+        </div>
+        <div class="metric-card">
+          <strong class="metric-value">32</strong>
+          <span class="metric-label" data-i18n="metrics.m2">Jogos simultâneos no PC e Android</span>
+        </div>
+        <div class="metric-card">
+          <strong class="metric-value" data-i18n="metrics.m3Val">Invisível</strong>
+          <span class="metric-label" data-i18n="metrics.m3">Farme sem notificar seus amigos</span>
+        </div>
+        <div class="metric-card">
+          <strong class="metric-value">100% Rust</strong>
+          <span class="metric-label" data-i18n="metrics.m4">Core compartilhado entre PC e APK</span>
+        </div>
+      </section>
+
+      <!-- FEATURES BENTO GRID -->
       <section class="section shell" id="features">
         <div class="section-heading">
-          <span class="eyebrow" data-i18n="features.eyebrow">Built for power users</span>
-          <h2 data-i18n="features.title">One app. Every essential tool.</h2>
-          <p data-i18n="features.subtitle">A focused toolkit that feels at home on a modern Windows desktop.</p>
+          <span class="eyebrow" data-i18n="features.eyebrow">Projetado para velocidade</span>
+          <h2 data-i18n="features.title">Tudo o que você precisa para sua conta Steam.</h2>
+          <p data-i18n="features.subtitle">Arquitetura unificada em Rust: mínimo consumo de memória, resposta instantânea e visual OLED impecável.</p>
         </div>
+
         <div class="bento-grid">
-          <article class="feature-card feature-large">
-            <div class="feature-icon"><svg><use href="#i-users"/></svg></div>
-            <div class="feature-copy">
-              <span class="feature-number">01</span>
-              <h3 data-i18n="features.switcher.title">Fast account switching</h3>
-              <p data-i18n="features.switcher.copy">Switch local Steam accounts without passwords using loginusers.vdf. Create personalized desktop shortcuts with custom avatars and the powerful --switch CLI.</p>
-              <div class="feature-tags"><span>loginusers.vdf</span><span>--switch CLI</span></div>
+          <!-- 01: Smart Card Farmer (Wide) -->
+          <article class="bento-card bento-wide">
+            <div class="bento-copy">
+              <div class="bento-top">
+                <div class="feature-icon mint"><svg><use href="#i-cards"/></svg></div>
+                <span class="feature-num">01</span>
+              </div>
+              <h3 data-i18n="features.cards.title">Farm de Cartas inteligente com QR Code</h3>
+              <p data-i18n="features.cards.copy">Faça login escaneando o QR Code no app da Steam, via usuário + Steam Guard ou cookies. O NextSAM lê todas as páginas de insígnias automaticamente, aquece jogos com menos de 2h em paralelo e farma jogos acima de 2h em modo solo — exatamente como o ASF.</p>
+              <div class="feature-tags">
+                <span data-i18n="features.cards.t1">Login por QR Code</span>
+                <span data-i18n="features.cards.t2">Drops reais das insígnias</span>
+                <span data-i18n="features.cards.t3">Lógica &lt;2h → Solo</span>
+              </div>
             </div>
-            <div class="switcher-visual" aria-hidden="true">
-              <div class="account-card"><span class="avatar avatar-blue">W</span><span><strong>wn0t</strong><small>Current account</small></span><span class="check-circle"><svg><use href="#i-check"/></svg></span></div>
-              <div class="account-card faded"><span class="avatar avatar-purple">A</span><span><strong>Alt account</strong><small>Last used 2d ago</small></span><svg><use href="#i-arrow"/></svg></div>
-              <div class="shortcut-chip"><span>N</span> NextSAM — wn0t.lnk</div>
+            <div class="bento-visual cards-panel" aria-hidden="true">
+              <div class="panel-head">
+                <span data-i18n="features.cards.vHead">Insígnias detectadas</span>
+                <strong class="accent-green">08 drops</strong>
+              </div>
+              <div class="v-row">
+                <span class="mock-art c1">CV</span>
+                <span><strong>Civilization VI</strong><small data-i18n="features.cards.v1">4 cartas · modo solo ativo</small></span>
+                <span class="v-badge green">4</span>
+              </div>
+              <div class="v-row">
+                <span class="mock-art c2">SV</span>
+                <span><strong>Stardew Valley</strong><small data-i18n="features.cards.v2">2 cartas · fila prioritária</small></span>
+                <span class="v-badge">2</span>
+              </div>
+              <div class="v-row">
+                <span class="mock-art c3">HD</span>
+                <span><strong>Hades</strong><small data-i18n="features.cards.v3">2 cartas · aquecimento &lt;2h</small></span>
+                <span class="v-badge">2</span>
+              </div>
+              <div class="panel-foot">
+                <span class="live-pulse"></span>
+                <span data-i18n="features.cards.vFoot">Pulso limpo de checagem a cada ciclo</span>
+              </div>
             </div>
           </article>
 
-          <article class="feature-card">
-            <div class="feature-icon violet"><svg><use href="#i-clock"/></svg></div>
-            <span class="feature-number">02</span>
-            <h3 data-i18n="features.booster.title">Smart hour booster</h3>
-            <p data-i18n="features.booster.copy">Idle up to 32 games at once. Set session goals and daily limits while Safe Mode automatically pauses when you start playing.</p>
-            <div class="booster-visual" aria-hidden="true">
-              <div class="boost-ring"><span>03<small>/ 32</small></span></div>
-              <div><strong>Session active</strong><small>Safe Mode enabled</small></div>
-              <span class="wave-bars"><i></i><i></i><i></i><i></i><i></i></span>
+          <!-- 02: Online / Invisible Mode -->
+          <article class="bento-card">
+            <div class="bento-top">
+              <div class="feature-icon amber"><svg><use href="#i-eye-off"/></svg></div>
+              <span class="feature-num">02</span>
+            </div>
+            <h3 data-i18n="features.stealth.title">Online ou Invisível</h3>
+            <p data-i18n="features.stealth.copy">Escolha se quer aparecer Online, Invisível ou manter seu status atual durante o farm de cartas e horas. Ao parar, o NextSAM restaura seu status para Online automaticamente.</p>
+            <div class="stealth-demo" aria-hidden="true">
+              <span class="stealth-opt"><i class="dot-green"></i>Online</span>
+              <span class="stealth-opt selected"><i class="dot-amber"></i><span data-i18n="features.stealth.inv">Invisível</span></span>
+              <span class="stealth-opt"><i class="dot-muted"></i><span data-i18n="features.stealth.keep">Manter</span></span>
             </div>
           </article>
 
-          <article class="feature-card">
-            <div class="feature-icon coral"><svg><use href="#i-eraser"/></svg></div>
-            <span class="feature-number">03</span>
-            <h3 data-i18n="features.cleaner.title">One-click activity cleaner</h3>
-            <p data-i18n="features.cleaner.copy">A coordinated multi-process workflow wipes recent profile activity cleanly—without changing your playtime or achievement stats.</p>
-            <div class="processes" aria-label="Process IDs"><span>635240</span><span>635241</span><span>635242</span></div>
+          <!-- 03: 32-Game Hour Booster + Safe Mode -->
+          <article class="bento-card">
+            <div class="bento-top">
+              <div class="feature-icon violet"><svg><use href="#i-clock"/></svg></div>
+              <span class="feature-num">03</span>
+            </div>
+            <h3 data-i18n="features.hours.title">Boost de até 32 jogos + Safe Mode</h3>
+            <p data-i18n="features.hours.copy">Simule até 32 jogos simultaneamente sem baixar 1 MB. No Windows usa workers headless em Rust (~3 MB RAM); no Android usa WebSocket direto CM da Steam. Pausa sozinho se você abrir um jogo real.</p>
+            <div class="feature-tags">
+              <span data-i18n="features.hours.t1">32 jogos simultâneos</span>
+              <span data-i18n="features.hours.t2">Safe Mode inteligente</span>
+            </div>
           </article>
 
-          <article class="feature-card feature-wide">
-            <div class="feature-copy">
+          <!-- 04: Multi-Account Switcher & Vault -->
+          <article class="bento-card">
+            <div class="bento-top">
+              <div class="feature-icon blue"><svg><use href="#i-users"/></svg></div>
+              <span class="feature-num">04</span>
+            </div>
+            <h3 data-i18n="features.accounts.title">Multi-Contas instantâneo</h3>
+            <p data-i18n="features.accounts.copy">No Windows, troque de conta Steam sem digitar senha e crie atalhos (.lnk) com o avatar de cada perfil. No Android, salve várias sessões protegidas por criptografia hardware Android Keystore (AES-256-GCM).</p>
+            <div class="feature-tags">
+              <span>DPAPI / Keystore AES-256</span>
+              <span data-i18n="features.accounts.t2">Atalhos .lnk no PC</span>
+            </div>
+          </article>
+
+          <!-- 05: Achievements Manager -->
+          <article class="bento-card">
+            <div class="bento-top">
               <div class="feature-icon mint"><svg><use href="#i-award"/></svg></div>
-              <span class="feature-number">04</span>
-              <h3 data-i18n="features.achievements.title">Modern achievements & auto-sync</h3>
-              <p data-i18n="features.achievements.copy">Toggle achievements individually or in bulk, explore global rarity data, and let NextSAM automatically detect every game in your Steam library.</p>
-              <div class="feature-tags"><span data-i18n="features.achievements.tag1">Bulk actions</span><span data-i18n="features.achievements.tag2">Rarity stats</span><span data-i18n="features.achievements.tag3">Auto-detect</span></div>
+              <span class="feature-num">05</span>
             </div>
-            <div class="achievement-visual" aria-hidden="true">
-              <div class="achievement-item"><span class="trophy">N</span><span><strong>Good morning</strong><small>Unlocked · 12.4% global</small></span><span>Rare</span></div>
-              <div class="achievement-item"><span class="trophy muted">S</span><span><strong>Still alive</strong><small>Locked · 8.7% global</small></span><span>Very rare</span></div>
-              <div class="rarity-bar"><span style="width: 68%"></span></div>
+            <h3 data-i18n="features.achievements.title">Gerenciador de Conquistas</h3>
+            <p data-i18n="features.achievements.copy">No Windows, conecta direto na <code>steamclient64.dll</code> via FFI em Rust. Desbloqueie ou bloqueie conquistas individualmente ou em massa, com raridade global em tempo real.</p>
+            <div class="feature-tags">
+              <span data-i18n="features.achievements.t1">Ações em massa</span>
+              <span data-i18n="features.achievements.t2">Raridade global</span>
+              <span>Windows x64</span>
             </div>
           </article>
 
-          <article class="feature-card feature-wide">
-            <div class="feature-copy">
-              <div class="feature-icon mint"><svg><use href="#i-cards"/></svg></div>
-              <span class="feature-number">05</span>
-              <h3 data-i18n="features.cards.title">Trading card farmer with real drop counts</h3>
-              <p data-i18n="features.cards.copy">Reads the exact remaining drops from your Steam badges with a free Web API key — no password — then idles only the games that can still drop cards, ASF-style: multi-game warm-up under 2 hours and solo drops after that.</p>
-              <div class="feature-tags"><span data-i18n="features.cards.tag1">Real drops only</span><span data-i18n="features.cards.tag2">No password</span><span data-i18n="features.cards.tag3">ASF-inspired</span></div>
+          <!-- 06: Clear Recent Activity (Wide) -->
+          <article class="bento-card bento-wide compact-wide">
+            <div class="bento-copy">
+              <div class="bento-top">
+                <div class="feature-icon coral"><svg><use href="#i-sparkle"/></svg></div>
+                <span class="feature-num">06</span>
+              </div>
+              <h3 data-i18n="features.cleaner.title">Limpar Atividade Recente em 1 clique</h3>
+              <p data-i18n="features.cleaner.copy">Deixe seu perfil da Steam sempre limpo após farmar cartas ou testar jogos. Funciona tanto no Windows quanto no Android, sem alterar suas horas totais nem suas conquistas.</p>
+              <div class="feature-tags">
+                <span data-i18n="features.cleaner.t1">1 clique</span>
+                <span data-i18n="features.cleaner.t2">Windows & Android</span>
+                <span data-i18n="features.cleaner.t3">Preserva horas e conquistas</span>
+              </div>
             </div>
-            <div class="cards-visual" aria-hidden="true">
-              <div class="cards-head"><span data-i18n="cards.remaining">Remaining drops</span><strong>07</strong></div>
-              <div class="card-drop-row">
-                <span class="drop-art">N</span>
-                <span><strong>New World</strong><small data-i18n="cards.threeLeft">3 cards left</small></span>
-                <span class="drop-pill">3</span>
+            <div class="bento-visual cleaner-panel" aria-hidden="true">
+              <div class="cleaner-chip">
+                <span class="dot-green"></span>
+                <span data-i18n="features.cleaner.v1">Atividade recente limpa em 2.4s</span>
               </div>
-              <div class="card-drop-row">
-                <span class="drop-art warm">S</span>
-                <span><strong>Stardew Valley</strong><small data-i18n="cards.twoLeft">2 cards left</small></span>
-                <span class="drop-pill">2</span>
+              <div class="cleaner-bars">
+                <span></span><span></span><span></span>
               </div>
-              <div class="card-drop-row">
-                <span class="drop-art cool">H</span>
-                <span><strong>Hades</strong><small data-i18n="cards.twoLeft">2 cards left</small></span>
-                <span class="drop-pill">2</span>
-              </div>
-              <div class="cards-foot">
-                <span class="mini-status"></span>
-                <span data-i18n="cards.active">3 games queued · solo drop mode</span>
-              </div>
+              <small data-i18n="features.cleaner.v2">Seguro · Nenhum arquivo de jogo alterado</small>
             </div>
           </article>
         </div>
       </section>
 
-      <section class="section shell" id="views">
+      <!-- DEDICATED ANDROID SECTION -->
+      <section class="section shell" id="android">
+        <div class="android-showcase">
+          <div class="android-intro">
+            <span class="eyebrow green" data-i18n="android.eyebrow">Novo · Android Nativo</span>
+            <h2 data-i18n="android.title">Farme horas e cartas direto do bolso.</h2>
+            <p data-i18n="android.subtitle">
+              Sem servidores externos, sem depender do PC ligado. O APK compila o mesmo motor Rust (<code>libnextsam_android.so</code>) falando direto com a rede Steam3 CM via WebSocket com serviço persistente em segundo plano.
+            </p>
+
+            <div class="android-pills">
+              <div class="a-pill">
+                <svg><use href="#i-bolt"/></svg>
+                <div>
+                  <strong data-i18n="android.p1Title">ForegroundService + WakeLock</strong>
+                  <span data-i18n="android.p1Desc">Notificação persistente com progresso ao vivo e botão de Parar em 1 toque.</span>
+                </div>
+              </div>
+              <div class="a-pill">
+                <svg><use href="#i-lock"/></svg>
+                <div>
+                  <strong data-i18n="android.p2Title">Cofre Multi-Contas Keystore</strong>
+                  <span data-i18n="android.p2Desc">Tokens criptografados no hardware (AES-256-GCM) para alternar contas em segundos.</span>
+                </div>
+              </div>
+              <div class="a-pill">
+                <svg><use href="#i-battery"/></svg>
+                <div>
+                  <strong data-i18n="android.p3Title">Android 8 ao 16 (16 KB Ready)</strong>
+                  <span data-i18n="android.p3Desc">Compatível com Samsung One UI, Pixel e Xiaomi, com proteção contra suspensão de bateria.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="android-steps-card">
+            <div class="steps-head">
+              <span class="steps-badge"><svg><use href="#i-android"/></svg> <span data-i18n="android.installBadge">Instalação Rápida</span></span>
+              <span class="steps-arch">ARM64 + ARMv7</span>
+            </div>
+            <ol class="install-steps">
+              <li>
+                <span class="step-idx">1</span>
+                <div>
+                  <strong data-i18n="android.s1Title">Baixe o NextSAM.apk</strong>
+                  <p data-i18n="android.s1Desc">Faça o download direto do GitHub Releases pelo botão abaixo.</p>
+                </div>
+              </li>
+              <li>
+                <span class="step-idx">2</span>
+                <div>
+                  <strong data-i18n="android.s2Title">Permita instalar o APK</strong>
+                  <p data-i18n="android.s2Desc">Autorize a instalação pelo navegador e conceda permissão de notificação/bateria para rodar em segundo plano.</p>
+                </div>
+              </li>
+              <li>
+                <span class="step-idx">3</span>
+                <div>
+                  <strong data-i18n="android.s3Title">Entre com Steam Guard ou QR</strong>
+                  <p data-i18n="android.s3Desc">Escolha modo Online ou Invisível e inicie seu farm de cartas ou boost de 32 jogos.</p>
+                </div>
+              </li>
+            </ol>
+
+            <a
+              class="dl-card dl-android full-width"
+              data-apk-download
+              href="https://github.com/wn0t/NextSAM/releases/latest"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <span class="dl-icon"><svg><use href="#i-android"/></svg></span>
+              <span class="dl-meta">
+                <strong data-i18n="hero.downloadApk">Baixar APK Android</strong>
+                <small>
+                  <span data-release-version>v2.0.0</span>
+                  <span data-apk-size>~8.3 MB · .apk</span>
+                </small>
+              </span>
+              <span class="dl-arrow"><svg><use href="#i-download"/></svg></span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- LIVE GITHUB RELEASES HUB -->
+      <section class="section shell" id="releases">
         <div class="section-heading">
-          <span class="eyebrow" data-i18n="views.eyebrow">Inside the app</span>
-          <h2 data-i18n="views.title">Every view, cleanly organized.</h2>
-          <p data-i18n="views.subtitle">Explore the other modules of NextSAM. Click any screen to inspect it in full size.</p>
+          <span class="eyebrow" data-i18n="releases.eyebrow">Downloads Oficiais</span>
+          <h2 data-i18n="releases.title">Última versão direto do GitHub.</h2>
+          <p data-i18n="releases.subtitle">Sincronizado em tempo real com os releases oficiais do repositório. Escolha sua plataforma e comece em segundos.</p>
         </div>
-        <div class="views-grid">
-          <article class="view-card">
-            <button type="button" class="view-frame" data-lightbox="./screenshots/accounts.png" data-lightbox-key="views.accounts.title" aria-label="Expand Accounts screenshot">
-              <div class="view-bar" aria-hidden="true"><span></span><span></span><span></span></div>
-              <div class="view-media">
-                <img src="./screenshots/accounts.png" alt="NextSAM Accounts page" loading="lazy" />
-                <span class="zoom-badge"><svg><use href="#i-expand"/></svg></span>
-              </div>
-            </button>
-            <div class="view-meta">
-              <h3 data-i18n="views.accounts.title">Accounts</h3>
-              <p data-i18n="views.accounts.copy">One-click local profile switching and desktop shortcut creation.</p>
-            </div>
-          </article>
 
-          <article class="view-card">
-            <button type="button" class="view-frame" data-lightbox="./screenshots/clear-activity.png" data-lightbox-key="views.cleaner.title" aria-label="Expand Clear Activity screenshot">
-              <div class="view-bar" aria-hidden="true"><span></span><span></span><span></span></div>
-              <div class="view-media">
-                <img src="./screenshots/clear-activity.png" alt="NextSAM Clear Activity page" loading="lazy" />
-                <span class="zoom-badge"><svg><use href="#i-expand"/></svg></span>
+        <div class="release-hub" id="release-hub">
+          <div class="release-header">
+            <div class="release-title-group">
+              <div class="release-tags">
+                <span class="tag-pill latest" data-release-version>v2.0.0</span>
+                <span class="tag-pill subtle" data-release-date>Latest</span>
+                <span class="tag-pill subtle" data-release-downloads style="display:none"></span>
               </div>
-            </button>
-            <div class="view-meta">
-              <h3 data-i18n="views.cleaner.title">Clear activity</h3>
-              <p data-i18n="views.cleaner.copy">Wipe recent profile games in seconds while keeping stats intact.</p>
+              <h3 data-release-name>NextSAM v2.0.0 — Rust Rewrite & Android APK</h3>
             </div>
-          </article>
+            <a
+              class="button button-subtle button-small"
+              data-release-url
+              href="https://github.com/wn0t/NextSAM/releases/latest"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <span data-i18n="releases.viewOnGithub">Ver no GitHub</span>
+              <svg><use href="#i-external"/></svg>
+            </a>
+          </div>
 
-          <article class="view-card">
-            <button type="button" class="view-frame" data-lightbox="./screenshots/preferences.png" data-lightbox-key="views.preferences.title" aria-label="Expand Preferences screenshot">
-              <div class="view-bar" aria-hidden="true"><span></span><span></span><span></span></div>
-              <div class="view-media">
-                <img src="./screenshots/preferences.png" alt="NextSAM Preferences page" loading="lazy" />
-                <span class="zoom-badge"><svg><use href="#i-expand"/></svg></span>
+          <div class="release-assets" id="release-assets">
+            <!-- Populated dynamically by script.js with fallback cards -->
+            <a class="asset-card" data-win-download href="https://github.com/wn0t/NextSAM/releases/latest" target="_blank" rel="noreferrer">
+              <span class="asset-icon win"><svg><use href="#i-windows"/></svg></span>
+              <div class="asset-info">
+                <strong>NextSAM.Windows.zip</strong>
+                <small data-i18n="releases.winDesc">Windows 10/11 (x64) · Portátil · Rust + WebView2</small>
               </div>
-            </button>
-            <div class="view-meta">
-              <h3 data-i18n="views.preferences.title">Preferences</h3>
-              <p data-i18n="views.preferences.copy">OLED Dark or Clean Light themes, Safe Mode limits, and Web API key.</p>
+              <div class="asset-right">
+                <span class="asset-size" data-win-size>~2 MB</span>
+                <span class="asset-dl-icon"><svg><use href="#i-download"/></svg></span>
+              </div>
+            </a>
+
+            <a class="asset-card" data-apk-download href="https://github.com/wn0t/NextSAM/releases/latest" target="_blank" rel="noreferrer">
+              <span class="asset-icon apk"><svg><use href="#i-android"/></svg></span>
+              <div class="asset-info">
+                <strong>NextSAM.apk</strong>
+                <small data-i18n="releases.apkDesc">Android 8–16 (ARM64 + ARMv7) · Rust CM WebSocket</small>
+              </div>
+              <div class="asset-right">
+                <span class="asset-size" data-apk-size>~8.3 MB</span>
+                <span class="asset-dl-icon"><svg><use href="#i-download"/></svg></span>
+              </div>
+            </a>
+          </div>
+
+          <div class="release-notes" id="release-notes" hidden>
+            <div class="notes-label">
+              <svg><use href="#i-tag"/></svg>
+              <span data-i18n="releases.changelog">Notas da versão</span>
             </div>
-          </article>
+            <ul class="notes-list" id="release-notes-list"></ul>
+          </div>
+
+          <div class="release-history" id="release-history" hidden>
+            <span class="history-title" data-i18n="releases.older">Versões anteriores</span>
+            <div class="history-list" id="release-history-list"></div>
+          </div>
         </div>
       </section>
 
+      <!-- 3-COLUMN COMPARISON TABLE -->
       <section class="section shell" id="comparison">
         <div class="section-heading">
-          <span class="eyebrow" data-i18n="comparison.eyebrow">A generational leap</span>
-          <h2 data-i18n="comparison.title">Classic roots. Modern experience.</h2>
-          <p data-i18n="comparison.subtitle">NextSAM keeps the essential achievement tools and expands them into a complete utility suite.</p>
+          <span class="eyebrow" data-i18n="comparison.eyebrow">Salto geracional</span>
+          <h2 data-i18n="comparison.title">Raízes clássicas. Motor moderno.</h2>
+          <p data-i18n="comparison.subtitle">Compare o SAM clássico com o NextSAM Rust Edition no Windows e no Android.</p>
         </div>
-        <div class="comparison-card">
-          <div class="comparison-header">
-            <div><span data-i18n="comparison.capability">Capability</span></div>
-            <div><strong>Classic SAM</strong><small data-i18n="comparison.legacy">Legacy utility</small></div>
-            <div class="nextsam-column"><img class="mini-logo-img" src="./NextSAM-logo-1080.png" alt="" /><strong>NextSAM</strong><small data-i18n="comparison.nextgen">Next generation</small></div>
+
+        <div class="comparison-wrap">
+          <div class="comparison-card">
+            <div class="comparison-header">
+              <div><span data-i18n="comparison.capability">Recurso</span></div>
+              <div><strong>Classic SAM</strong><small data-i18n="comparison.legacy">Legado .NET</small></div>
+              <div class="col-win">
+                <span class="col-title"><svg><use href="#i-windows"/></svg><strong>NextSAM PC</strong></span>
+                <small>Rust + WebView2</small>
+              </div>
+              <div class="col-apk">
+                <span class="col-title"><svg><use href="#i-android"/></svg><strong>NextSAM APK</strong></span>
+                <small>Rust + CM WS</small>
+              </div>
+            </div>
+
+            <div class="comparison-row">
+              <span data-i18n="comparison.rCards">Farm de Cartas (QR / Guard)</span>
+              <span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.no">Não</i></span>
+              <span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.smart">Auto + ASF</i></span>
+              <span class="yes strong green-col"><svg><use href="#i-check"/></svg><i data-i18n="comparison.smart">Auto + ASF</i></span>
+            </div>
+
+            <div class="comparison-row">
+              <span data-i18n="comparison.rStealth">Modo Online ou Invisível</span>
+              <span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.no">Não</i></span>
+              <span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.autoRestore">Auto-restaurar</i></span>
+              <span class="yes strong green-col"><svg><use href="#i-check"/></svg><i data-i18n="comparison.autoRestore">Auto-restaurar</i></span>
+            </div>
+
+            <div class="comparison-row">
+              <span data-i18n="comparison.rBooster">Boost de Horas (32 jogos)</span>
+              <span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.no">Não</i></span>
+              <span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.upTo32">Até 32 jogos</i></span>
+              <span class="yes strong green-col"><svg><use href="#i-check"/></svg><i data-i18n="comparison.upTo32Bg">32 + 2º plano</i></span>
+            </div>
+
+            <div class="comparison-row">
+              <span data-i18n="comparison.rAccounts">Troca de Multi-Contas</span>
+              <span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.no">Não</i></span>
+              <span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.shortcuts">1 clique + .lnk</i></span>
+              <span class="yes strong green-col"><svg><use href="#i-check"/></svg><i data-i18n="comparison.keystore">Cofre Keystore</i></span>
+            </div>
+
+            <div class="comparison-row">
+              <span data-i18n="comparison.rCleaner">Limpar Atividade Recente</span>
+              <span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.no">Não</i></span>
+              <span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.oneClick">1 clique</i></span>
+              <span class="yes strong green-col"><svg><use href="#i-check"/></svg><i data-i18n="comparison.oneClick">1 clique</i></span>
+            </div>
+
+            <div class="comparison-row">
+              <span data-i18n="comparison.rAch">Gerenciador de Conquistas</span>
+              <span class="yes"><svg><use href="#i-check"/></svg><i data-i18n="comparison.basic">Básico</i></span>
+              <span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.advanced">Em massa + Raridade</i></span>
+              <span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.pcOnly">Exclusivo PC</i></span>
+            </div>
+
+            <div class="comparison-row">
+              <span data-i18n="comparison.rUi">Interface & Idiomas</span>
+              <span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.classicUi">WinForms</i></span>
+              <span class="yes strong"><svg><use href="#i-check"/></svg><i>OLED / Light · PT/EN</i></span>
+              <span class="yes strong green-col"><svg><use href="#i-check"/></svg><i>OLED / Light · PT/EN</i></span>
+            </div>
           </div>
-          <div class="comparison-row"><span data-i18n="comparison.rows.achievement">Achievement management</span><span class="yes"><svg><use href="#i-check"/></svg><i data-i18n="comparison.basic">Basic</i></span><span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.advanced">Advanced + bulk</i></span></div>
-          <div class="comparison-row"><span data-i18n="comparison.rows.accounts">Local account switching</span><span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.notAvailable">Not available</i></span><span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.instant">Instant + shortcuts</i></span></div>
-          <div class="comparison-row"><span data-i18n="comparison.rows.booster">Multi-game hour booster</span><span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.notAvailable">Not available</i></span><span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.upTo">Up to 32 games</i></span></div>
-          <div class="comparison-row"><span data-i18n="comparison.rows.activity">Recent activity cleaner</span><span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.notAvailable">Not available</i></span><span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.oneClick">One click</i></span></div>
-          <div class="comparison-row"><span data-i18n="comparison.rows.cards">Trading card farmer</span><span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.notAvailable">Not available</i></span><span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.realDrops">Real drops only</i></span></div>
-          <div class="comparison-row"><span data-i18n="comparison.rows.cardDetection">Card drop detection</span><span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.notAvailable">Not available</i></span><span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.badgeData">Straight from Steam badges</i></span></div>
-          <div class="comparison-row"><span data-i18n="comparison.rows.library">Automatic library detection</span><span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.manual">Manual</i></span><span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.automatic">Automatic</i></span></div>
-          <div class="comparison-row"><span data-i18n="comparison.rows.ui">Modern themed interface</span><span class="no"><svg><use href="#i-x"/></svg><i data-i18n="comparison.classicUi">Classic UI</i></span><span class="yes strong"><svg><use href="#i-check"/></svg><i data-i18n="comparison.themes">OLED + Light</i></span></div>
         </div>
       </section>
 
+      <!-- FINAL DUAL-PLATFORM CTA -->
       <section class="final-cta shell">
         <div class="cta-glow" aria-hidden="true"></div>
-        <img class="cta-logo" src="./NextSAM-logo-1080.png" alt="" />
-        <h2 data-i18n="cta.title">Your Steam toolkit, reimagined.</h2>
-        <p data-i18n="cta.copy">Free, open source, and built for Windows 10 and 11.</p>
-        <a class="button button-primary download-button compact" data-download-link href="https://github.com/wn0t/NextSAM/releases/latest" target="_blank" rel="noreferrer">
-          <span class="button-icon"><svg><use href="#i-windows"/></svg></span>
-          <span class="button-label"><strong data-i18n="cta.button">Download for Windows</strong><small><span data-release-version>Latest release</span><span data-file-size></span></small></span>
-          <svg class="button-arrow"><use href="#i-download"/></svg>
-        </a>
-        <small class="cta-note" data-i18n="cta.note">Portable .zip · No installer · Zlib License</small>
+        <img class="cta-logo" src="./NextSAM-logo-1080.png" alt="NextSAM" />
+        <h2 data-i18n="cta.title">Sua central Steam, reimaginada.</h2>
+        <p data-i18n="cta.copy">Gratuito, código aberto e rápido como Rust. Disponível para Windows e Android.</p>
+
+        <div class="hero-downloads">
+          <a
+            class="dl-card dl-windows"
+            data-win-download
+            href="https://github.com/wn0t/NextSAM/releases/latest"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <span class="dl-icon"><svg><use href="#i-windows"/></svg></span>
+            <span class="dl-meta">
+              <strong data-i18n="hero.downloadWin">Baixar para Windows</strong>
+              <small>
+                <span data-release-version>v2.0.0</span>
+                <span data-win-size>~2 MB · .zip</span>
+              </small>
+            </span>
+            <span class="dl-arrow"><svg><use href="#i-download"/></svg></span>
+          </a>
+
+          <a
+            class="dl-card dl-android"
+            data-apk-download
+            href="https://github.com/wn0t/NextSAM/releases/latest"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <span class="dl-icon"><svg><use href="#i-android"/></svg></span>
+            <span class="dl-meta">
+              <strong data-i18n="hero.downloadApk">Baixar APK Android</strong>
+              <small>
+                <span data-release-version>v2.0.0</span>
+                <span data-apk-size>~8.3 MB · .apk</span>
+              </small>
+            </span>
+            <span class="dl-arrow"><svg><use href="#i-download"/></svg></span>
+          </a>
+        </div>
+
+        <small class="cta-note" data-i18n="cta.note">Sem instalador no PC · APK universal no Android · Licença Zlib</small>
       </section>
     </main>
 
     <footer class="site-footer">
       <div class="shell footer-main">
         <div class="footer-brand">
-          <a class="brand" href="#top"><img class="brand-logo" src="./NextSAM-logo-1080.png" alt="" /><span>NextSAM</span></a>
-          <p data-i18n="footer.description">A next-generation desktop utility suite for Steam, built with C# and .NET.</p>
+          <a class="brand" href="#top">
+            <img class="brand-logo" src="./NextSAM-logo-1080.png" alt="" />
+            <span class="brand-name">NextSAM</span>
+            <span class="brand-badge">Rust</span>
+          </a>
+          <p data-i18n="footer.description">Suíte moderna para Steam construída em Rust, com app nativo para Windows (WebView2) e Android (APK).</p>
         </div>
         <div class="footer-links">
-          <div><strong data-i18n="footer.project">Project</strong><a href="https://github.com/wn0t/NextSAM" target="_blank" rel="noreferrer">GitHub</a><a href="https://github.com/wn0t/NextSAM/releases" target="_blank" rel="noreferrer" data-i18n="footer.releases">Releases</a><a href="https://github.com/wn0t/NextSAM/issues" target="_blank" rel="noreferrer" data-i18n="footer.issues">Issues</a></div>
-          <div><strong data-i18n="footer.credits">Credits</strong><a href="https://github.com/gibbed/SteamAchievementManager" target="_blank" rel="noreferrer">SteamAchievementManager <svg><use href="#i-external"/></svg></a><a href="https://github.com/gibbed" target="_blank" rel="noreferrer">gibbed <svg><use href="#i-external"/></svg></a></div>
+          <div>
+            <strong data-i18n="footer.project">Projeto</strong>
+            <a href="https://github.com/wn0t/NextSAM" target="_blank" rel="noreferrer">GitHub <svg><use href="#i-external"/></svg></a>
+            <a href="https://github.com/wn0t/NextSAM/releases" target="_blank" rel="noreferrer" data-i18n="footer.releases">Releases</a>
+            <a href="https://github.com/wn0t/NextSAM/issues" target="_blank" rel="noreferrer" data-i18n="footer.issues">Issues</a>
+          </div>
+          <div>
+            <strong data-i18n="footer.credits">Créditos</strong>
+            <a href="https://github.com/gibbed/SteamAchievementManager" target="_blank" rel="noreferrer">SteamAchievementManager <svg><use href="#i-external"/></svg></a>
+            <a href="https://github.com/gibbed" target="_blank" rel="noreferrer">gibbed <svg><use href="#i-external"/></svg></a>
+          </div>
         </div>
       </div>
       <div class="shell footer-bottom">
-        <p><span data-i18n="footer.based">Based on the original SteamAchievementManager by gibbed.</span> <span class="license-badge">Zlib License</span></p>
-        <p data-i18n="footer.disclaimer">NextSAM is not affiliated with Valve Corporation or Steam.</p>
+        <p><span data-i18n="footer.based">Inspirado no SteamAchievementManager original de gibbed.</span> <span class="license-badge">Zlib License</span></p>
+        <p data-i18n="footer.disclaimer">NextSAM não é afiliado à Valve Corporation ou à Steam.</p>
       </div>
     </footer>
-
-    <dialog class="lightbox" id="lightbox" aria-label="Screenshot preview">
-      <div class="lightbox-surface">
-        <div class="lightbox-head">
-          <strong id="lightbox-title"></strong>
-          <button type="button" class="icon-button" id="lightbox-close" aria-label="Close preview">
-            <svg><use href="#i-x"/></svg>
-          </button>
-        </div>
-        <img id="lightbox-image" src="" alt="" />
-      </div>
-    </dialog>
   </body>
 </html>
