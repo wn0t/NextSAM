@@ -542,6 +542,24 @@ impl AndroidEngine {
         });
     }
 
+    async fn ensure_cm_connected(self: &Arc<Self>) -> Result<Arc<SteamCmSession>, String> {
+        if *self.cm_connected.lock().unwrap() {
+            if let Some(cm) = self.cm_session.lock().unwrap().clone() {
+                return Ok(cm);
+            }
+        }
+        let saved = self.web_session.lock().unwrap().clone();
+        if let Some(sess) = saved {
+            if !sess.refresh_token.is_empty() {
+                self.connect_cm_with_session(sess).await?;
+                if let Some(cm) = self.cm_session.lock().unwrap().clone() {
+                    return Ok(cm);
+                }
+            }
+        }
+        Err("Conecte uma conta Steam primeiro (via Login ou QR Code).".to_string())
+    }
+
     pub async fn handle_rpc(
         self: Arc<Self>,
         method: &str,
@@ -577,12 +595,7 @@ impl AndroidEngine {
 
             "setPersonaStatus" => {
                 let status = params["status"].as_str().unwrap_or("online").to_string();
-                let cm = self
-                    .cm_session
-                    .lock()
-                    .unwrap()
-                    .clone()
-                    .ok_or_else(|| "Conecte uma conta Steam primeiro.".to_string())?;
+                let cm = self.ensure_cm_connected().await?;
                 cm.set_persona_state(&status)?;
                 Ok(serde_json::json!({ "ok": true, "status": status }))
             }
@@ -779,12 +792,7 @@ impl AndroidEngine {
             // ===================== CLEAR RECENT ACTIVITY =====================
             "clearActivity" => {
                 self.stop_all_farms();
-                let cm = self
-                    .cm_session
-                    .lock()
-                    .unwrap()
-                    .clone()
-                    .ok_or_else(|| "Conecte uma conta Steam primeiro.".to_string())?;
+                let cm = self.ensure_cm_connected().await?;
                 cm.play_games(&ACTIVITY_CLEAR_APPS)?;
                 tokio::time::sleep(Duration::from_secs(4)).await;
                 let _ = cm.play_games(&[]);
@@ -880,12 +888,7 @@ impl AndroidEngine {
         persona_override: Option<String>,
     ) -> Result<serde_json::Value, String> {
         self.stop_all_farms();
-        let cm = self
-            .cm_session
-            .lock()
-            .unwrap()
-            .clone()
-            .ok_or_else(|| "Conecte uma conta Steam primeiro (via Login ou QR Code).".to_string())?;
+        let cm = self.ensure_cm_connected().await?;
 
         let settings = {
             let mut s = self.settings.lock().unwrap();
@@ -1032,12 +1035,7 @@ impl AndroidEngine {
         persona_override: Option<String>,
     ) -> Result<serde_json::Value, String> {
         self.stop_all_farms();
-        let cm = self
-            .cm_session
-            .lock()
-            .unwrap()
-            .clone()
-            .ok_or_else(|| "Conecte uma conta Steam (Login + Steam Guard ou QR Code) para farmar cartas no Android.".to_string())?;
+        let cm = self.ensure_cm_connected().await?;
         let mut session = self
             .web_session
             .lock()

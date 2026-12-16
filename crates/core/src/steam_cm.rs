@@ -191,6 +191,32 @@ pub struct SteamCmSession {
     shutdown_tx: Mutex<Option<oneshot::Sender<()>>>,
 }
 
+/// Encodes `CMsgClientGamesPlayed` protobuf body.
+/// Per Valve's `steammessages_clientserver.proto`:
+///   message CMsgClientGamesPlayed {
+///     message GamePlayed {
+///       optional uint64 steam_id_gs = 1;
+///       optional fixed64 game_id = 2;
+///     }
+///     repeated GamePlayed games_played = 1;
+///   }
+/// When `app_ids` is empty, sends a single entry with `game_id = 0` so Steam cleanly stops playing.
+fn encode_games_played_body(app_ids: &[u32]) -> Vec<u8> {
+    let mut body = Vec::new();
+    if app_ids.is_empty() {
+        let mut game_played = Vec::new();
+        pb::write_fixed64(&mut game_played, 2, 0);
+        pb::write_bytes(&mut body, 1, &game_played);
+    } else {
+        for &app_id in app_ids.iter().take(32) {
+            let mut game_played = Vec::new();
+            pb::write_fixed64(&mut game_played, 2, app_id as u64); // field 2 = game_id (fixed64)
+            pb::write_bytes(&mut body, 1, &game_played);
+        }
+    }
+    body
+}
+
 impl SteamCmSession {
     /// Connects to Steam3 CM WebSocket and logs on using `account_name` + `refresh_token`.
     pub async fn connect_and_logon(
@@ -452,15 +478,9 @@ impl SteamCmSession {
     }
 
     /// Simulates playing up to 32 Steam games simultaneously via `CMsgClientGamesPlayed` (EMsg 742).
-    /// Passing an empty slice `&[]` cleanly stops all idling sessions.
+    /// Passing an empty slice `&[]` sends `game_id = 0` to cleanly stop all idling sessions.
     pub fn play_games(&self, app_ids: &[u32]) -> Result<(), String> {
-        let mut body = Vec::new();
-        for &app_id in app_ids.iter().take(32) {
-            let mut game_played = Vec::new();
-            pb::write_fixed64(&mut game_played, 1, app_id as u64); // game_id
-            pb::write_bytes(&mut body, 1, &game_played);
-        }
-        pb::write_uint64(&mut body, 2, 20); // client_os_type
+        let body = encode_games_played_body(app_ids);
 
         let pkt = build_proto_packet(
             EMSG_CLIENT_GAMES_PLAYED,
@@ -482,7 +502,8 @@ impl SteamCmSession {
         }
         let code = persona_state_code(status);
         let mut body = Vec::new();
-        pb::write_uint64(&mut body, 1, code as u64);
+        pb::write_uint64(&mut body, 1, code as u64); // persona_state
+        pb::write_bool(&mut body, 5, true); // persona_set_by_user
 
         let pkt = build_proto_packet(
             EMSG_CLIENT_CHANGE_STATUS,
@@ -638,5 +659,49 @@ impl SteamCmSession {
         if let Some(tx) = self.shutdown_tx.lock().await.take() {
             let _ = tx.send(());
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn encodes_client_games_played_using_field_2_fixed64() {
+        let body = encode_games_played_body(&[730, 570]);
+        let mut reader = PbReader::new(&body);
+        let mut decoded_ids = Vec::new();
+        while let Some((f, v)) = reader.next_field() {
+            assert_eq!(f, 1, "games_played must be field 1");
+            if let PbField::Bytes(gp_bytes) = v {
+                // Tag for field 2, wire type 1 (fixed64) = (2 << 3) | 1 = 0x11
+                assert_eq!(gp_bytes[0], 0x11);
+                let mut gpr = PbReader::new(gp_bytes);
+                let (gf, gv) = gpr.next_field().expect("game_id field missing");
+                assert_eq!(gf, 2, "game_id must be field 2");
+                match gv {
+                    PbField::Fixed64(id) => decoded_ids.push(id),
+                    other => panic!("game_id must be fixed64, got {other:?}"),
+                }
+            } else {
+                panic!("games_played entry must be length-delimited bytes");
+            }
+        }
+        assert_eq!(decoded_ids, vec![730u64, 570u64]);
+    }
+
+    #[test]
+    fn encodes_stop_playing_with_zero_game_id() {
+        let body = encode_games_played_body(&[]);
+        let mut reader = PbReader::new(&body);
+        let (f, v) = reader.next_field().expect("stop entry missing");
+        assert_eq!(f, 1);
+        let PbField::Bytes(gp_bytes) = v else {
+            panic!("expected bytes");
+        };
+        let mut gpr = PbReader::new(gp_bytes);
+        let (gf, gv) = gpr.next_field().expect("game_id missing");
+        assert_eq!(gf, 2);
+        assert!(matches!(gv, PbField::Fixed64(0)));
     }
 }
