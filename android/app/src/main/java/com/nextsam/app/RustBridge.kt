@@ -50,6 +50,9 @@ object RustBridge {
     external fun nativeStopAll()
 
     @JvmStatic
+    external fun nativeSetPaused(paused: Boolean)
+
+    @JvmStatic
     fun onNativeResponse(reqId: Long, ok: Boolean, payloadJson: String) {
         mainHandler.post {
             try {
@@ -69,9 +72,10 @@ object RustBridge {
                     try {
                         val obj = JSONObject(payloadJson)
                         val active = obj.optBoolean("active", false)
+                        val paused = obj.optBoolean("paused", false)
                         val title = obj.optString("title", "NextSAM")
                         val detail = obj.optString("detail", "")
-                        NextSamService.updateFromRust(ctx, active, title, detail)
+                        NextSamService.updateFromRust(ctx, active, paused, title, detail)
                     } catch (t: Throwable) {
                         Log.e(TAG, "notificationUpdate failed", t)
                     }

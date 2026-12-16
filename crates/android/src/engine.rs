@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -11,8 +12,8 @@ use nextsam_core::models::{
     ACTIVITY_CLEAR_APPS,
 };
 use nextsam_core::steam_auth::{
-    begin_credentials_auth, begin_qr_auth, login_with_cookies, poll_auth_session,
-    refresh_web_cookies, submit_steam_guard_code,
+    begin_credentials_auth, begin_qr_auth, generate_session_id, login_with_cookies,
+    poll_auth_session, refresh_web_cookies, submit_steam_guard_code,
 };
 use nextsam_core::steam_cm::{CmEvent, SteamCmSession};
 use tokio::sync::{mpsc, watch};
@@ -26,6 +27,18 @@ struct RunningTask {
 struct RunningCardTask {
     stop_tx: watch::Sender<bool>,
     check_now_tx: watch::Sender<u64>,
+}
+
+#[derive(Clone)]
+struct PendingAuthState {
+    kind: String, // "qr" | "creds"
+    client_id: String,
+    request_id: String,
+    steam_id64: String,
+    code_type: String,
+    qr_svg: Option<String>,
+    challenge_url: Option<String>,
+    stop_tx: watch::Sender<bool>,
 }
 
 pub struct AndroidEngine {
@@ -43,6 +56,11 @@ pub struct AndroidEngine {
     card_snapshot: Mutex<CardFarmSnapshot>,
     hours_task: Mutex<Option<RunningTask>>,
     card_task: Mutex<Option<RunningCardTask>>,
+    pending_auth: Mutex<Option<PendingAuthState>>,
+    farm_paused: AtomicBool,
+    pause_tx: watch::Sender<bool>,
+    active_farm_apps: Mutex<Vec<u32>>,
+    last_notif_meta: Mutex<(String, String)>,
     sink: EventSink,
 }
 
@@ -53,6 +71,7 @@ impl AndroidEngine {
         ensure_usage_day(&mut settings);
         let persona = settings.farm_persona_status.clone();
         let daily_used = settings.farm_usage_seconds;
+        let (pause_tx, _) = watch::channel(false);
 
         Arc::new(Self {
             data_dir,
@@ -89,6 +108,11 @@ impl AndroidEngine {
             }),
             hours_task: Mutex::new(None),
             card_task: Mutex::new(None),
+            pending_auth: Mutex::new(None),
+            farm_paused: AtomicBool::new(false),
+            pause_tx,
+            active_farm_apps: Mutex::new(Vec::new()),
+            last_notif_meta: Mutex::new(("NextSAM".into(), "Farm ativo".into())),
             sink,
         })
     }
@@ -97,11 +121,15 @@ impl AndroidEngine {
         (self.sink)(event, payload);
     }
 
-    fn emit_notification(&self, active: bool, title: &str, detail: &str) {
+    fn emit_notification(&self, active: bool, paused: bool, title: &str, detail: &str) {
+        if active && !paused {
+            *self.last_notif_meta.lock().unwrap() = (title.to_string(), detail.to_string());
+        }
         self.emit(
             "notificationUpdate",
             serde_json::json!({
                 "active": active,
+                "paused": paused,
                 "title": title,
                 "detail": detail,
             }),
@@ -130,7 +158,54 @@ impl AndroidEngine {
         self.emit("cardFarmUpdate", serde_json::to_value(out).unwrap_or_default());
     }
 
+    fn cancel_pending_auth(&self) {
+        if let Some(p) = self.pending_auth.lock().unwrap().take() {
+            let _ = p.stop_tx.send(true);
+        }
+    }
+
+    fn has_active_farm(&self) -> bool {
+        self.hours_task.lock().unwrap().is_some() || self.card_task.lock().unwrap().is_some()
+    }
+
+    /// Pauses or resumes the active farm directly from the Android notification or UI.
+    pub fn set_farm_paused(&self, paused: bool) {
+        if !self.has_active_farm() {
+            return;
+        }
+        self.farm_paused.store(paused, Ordering::SeqCst);
+        let _ = self.pause_tx.send(paused);
+
+        let (base_title, base_detail) = self.last_notif_meta.lock().unwrap().clone();
+        if paused {
+            if let Some(cm) = self.cm_session.lock().unwrap().as_ref() {
+                let _ = cm.play_games(&[]);
+            }
+            self.push_card_log("warn", "Farm pausado. Toque em Continuar na notificação para retomar.");
+            self.emit_notification(
+                true,
+                true,
+                &format!("{base_title} (Pausado)"),
+                "Toque em Continuar para retomar o farm",
+            );
+            self.emit("toast", serde_json::json!({ "message": "Farm pausado." }));
+        } else {
+            let apps = self.active_farm_apps.lock().unwrap().clone();
+            if !apps.is_empty() && !*self.cm_blocked.lock().unwrap() {
+                if let Some(cm) = self.cm_session.lock().unwrap().as_ref() {
+                    let _ = cm.play_games(&apps);
+                }
+            }
+            self.push_card_log("info", "Farm retomado!");
+            self.emit_notification(true, false, &base_title, &base_detail);
+            self.emit("toast", serde_json::json!({ "message": "Farm retomado!" }));
+        }
+    }
+
     pub fn stop_all_farms(&self) {
+        self.farm_paused.store(false, Ordering::SeqCst);
+        let _ = self.pause_tx.send(false);
+        self.active_farm_apps.lock().unwrap().clear();
         if let Some(t) = self.hours_task.lock().unwrap().take() {
             let _ = t.stop_tx.send(true);
         }
@@ -140,7 +215,47 @@ impl AndroidEngine {
         if let Some(cm) = self.cm_session.lock().unwrap().as_ref() {
             let _ = cm.play_games(&[]);
         }
-        self.emit_notification(false, "NextSAM", "Farm encerrado");
+        self.emit_notification(false, false, "NextSAM", "Farm encerrado");
+    }
+
+    /// Refreshes web `steamLoginSecure` cookie using the authenticated Steam3 CM connection first
+    /// (same official flow as SteamClient / IdleDaddy), falling back to HTTP if CM is unavailable.
+    async fn refresh_session_web_cookies(&self, session: &mut SteamWebSession) -> bool {
+        if session.refresh_token.is_empty() {
+            return !session.steam_login_secure.is_empty();
+        }
+
+        let cm_opt = self.cm_session.lock().unwrap().clone();
+        if let Some(cm) = cm_opt {
+            if let Ok((access_token, maybe_new_refresh)) =
+                cm.generate_access_token_for_app(&session.refresh_token, true).await
+            {
+                if session.steam_id64 == 0 {
+                    session.steam_id64 = cm.steam_id();
+                }
+                session.session_id = generate_session_id();
+                session.steam_login_secure = format!("{}%7C%7C{access_token}", session.steam_id64);
+                if let Some(new_ref) = maybe_new_refresh {
+                    if !new_ref.is_empty() {
+                        session.refresh_token = new_ref;
+                    }
+                }
+                *self.web_session.lock().unwrap() = Some(session.clone());
+                self.emit("vaultSaveAccount", serde_json::to_value(&*session).unwrap_or_default());
+                return true;
+            }
+        }
+
+        if let Ok(refreshed) = refresh_web_cookies(session).await {
+            if !refreshed.steam_login_secure.is_empty() {
+                *session = refreshed;
+                *self.web_session.lock().unwrap() = Some(session.clone());
+                self.emit("vaultSaveAccount", serde_json::to_value(&*session).unwrap_or_default());
+                return true;
+            }
+        }
+
+        !session.steam_login_secure.is_empty()
     }
 
     fn build_snapshot(&self) -> serde_json::Value {
@@ -152,6 +267,7 @@ impl AndroidEngine {
         let card_snap = self.card_snapshot.lock().unwrap().clone();
         let persona = self.persona_name.lock().unwrap().clone();
         let web = self.web_session.lock().unwrap().clone();
+        let paused = self.farm_paused.load(Ordering::SeqCst);
 
         let web_auth = match web {
             Some(ref s) => serde_json::json!({
@@ -163,9 +279,23 @@ impl AndroidEngine {
             None => serde_json::json!({ "authenticated": false }),
         };
 
+        let pending_auth = self.pending_auth.lock().unwrap().as_ref().map(|p| {
+            serde_json::json!({
+                "kind": p.kind,
+                "clientId": p.client_id,
+                "requestId": p.request_id,
+                "steamId64": p.steam_id64,
+                "codeType": p.code_type,
+                "qrSvg": p.qr_svg,
+                "challengeUrl": p.challenge_url,
+            })
+        });
+
         serde_json::json!({
             "platform": "android",
             "connected": connected,
+            "farmPaused": paused,
+            "pendingAuth": pending_auth,
             "connectionError": if connected { serde_json::Value::Null } else { serde_json::json!("Conecte uma conta Steam para farmar no celular.") },
             "env": {
                 "installPath": serde_json::Value::Null,
@@ -188,6 +318,7 @@ impl AndroidEngine {
         self: &Arc<Self>,
         mut session: SteamWebSession,
     ) -> Result<serde_json::Value, String> {
+        self.cancel_pending_auth();
         self.stop_all_farms();
         let old_cm = self.cm_session.lock().unwrap().take();
         if let Some(old) = old_cm {
@@ -196,14 +327,7 @@ impl AndroidEngine {
         *self.cm_connected.lock().unwrap() = false;
         *self.cm_blocked.lock().unwrap() = false;
 
-        // Refresh web cookies from refresh_token if available
-        if !session.refresh_token.is_empty() {
-            if let Ok(refreshed) = refresh_web_cookies(&session).await {
-                session = refreshed;
-            }
-        }
-
-        // Connect to Steam3 CM WebSocket if we have a refresh_token
+        // 1. Connect to Steam3 CM WebSocket FIRST when we have a refresh_token
         if !session.refresh_token.is_empty() {
             let (ev_tx, mut ev_rx) = mpsc::unbounded_channel::<CmEvent>();
             let (cm, steam_id, persona) =
@@ -220,13 +344,36 @@ impl AndroidEngine {
                 *self.persona_name.lock().unwrap() = session.account_name.clone();
             }
 
-            // Apply saved initial persona status
+            // 2. Derive a genuine web-scoped `access_token` directly from the authenticated CM!
+            //    This fixes the "lost web cookie after 2s" bug where SteamClient tokens were rejected
+            //    by steamcommunity.com/badges.
+            match cm.generate_access_token_for_app(&session.refresh_token, true).await {
+                Ok((web_access, maybe_new_refresh)) => {
+                    session.session_id = generate_session_id();
+                    session.steam_login_secure =
+                        format!("{}%7C%7C{web_access}", session.steam_id64);
+                    if let Some(new_ref) = maybe_new_refresh {
+                        if !new_ref.is_empty() {
+                            session.refresh_token = new_ref;
+                        }
+                    }
+                }
+                Err(_) => {
+                    if let Ok(refreshed) = refresh_web_cookies(&session).await {
+                        if !refreshed.steam_login_secure.is_empty() {
+                            session = refreshed;
+                        }
+                    }
+                }
+            }
+
+            // 3. Apply saved initial persona status
             let desired = self.settings.lock().unwrap().farm_persona_status.clone();
             if desired == "invisible" || desired == "online" {
                 let _ = cm.set_persona_state(&desired);
             }
 
-            // Load owned games directly via CM (no API key needed!)
+            // 4. Load owned games directly via CM (no API key needed!)
             if let Ok(games) = cm.get_owned_games().await {
                 *self.library.lock().unwrap() = games;
             }
@@ -234,7 +381,7 @@ impl AndroidEngine {
             *self.cm_session.lock().unwrap() = Some(Arc::clone(&cm));
             *self.cm_connected.lock().unwrap() = true;
 
-            // Spawn CM event listener (handles SafeMode when playing on PC/Deck & disconnects)
+            // 5. Spawn CM event listener (SafeMode on other devices & disconnects)
             let state = Arc::clone(self);
             tokio::spawn(async move {
                 while let Some(ev) = ev_rx.recv().await {
@@ -293,6 +440,108 @@ impl AndroidEngine {
         Ok(self.build_snapshot())
     }
 
+    /// Spawns a resilient Rust-side auth poller so switching to the Steam Mobile app to approve
+    /// QR Code or Steam Guard NEVER loses the auth session even if Android pauses the WebView.
+    fn spawn_background_auth_poller(
+        self: &Arc<Self>,
+        kind: &str,
+        client_id: String,
+        request_id: String,
+        steam_id64: String,
+        code_type: String,
+        qr_svg: Option<String>,
+        challenge_url: Option<String>,
+        interval_secs: f64,
+    ) {
+        self.cancel_pending_auth();
+        let (stop_tx, mut stop_rx) = watch::channel(false);
+        *self.pending_auth.lock().unwrap() = Some(PendingAuthState {
+            kind: kind.to_string(),
+            client_id: client_id.clone(),
+            request_id: request_id.clone(),
+            steam_id64,
+            code_type,
+            qr_svg,
+            challenge_url,
+            stop_tx,
+        });
+
+        let state = Arc::clone(self);
+        let poll_interval = Duration::from_millis((interval_secs.clamp(2.5, 6.0) * 1000.0) as u64);
+        tokio::spawn(async move {
+            let started = Instant::now();
+            let mut cur_cid = client_id;
+            let cur_rid = request_id;
+
+            while started.elapsed() < Duration::from_secs(240) {
+                tokio::select! {
+                    _ = tokio::time::sleep(poll_interval) => {}
+                    _ = stop_rx.changed() => {
+                        if *stop_rx.borrow() {
+                            return;
+                        }
+                    }
+                }
+
+                if *stop_rx.borrow() {
+                    return;
+                }
+
+                match poll_auth_session(&cur_cid, &cur_rid).await {
+                    Ok(res) => {
+                        if let Some(sess) = res.session {
+                            match state.connect_cm_with_session(sess).await {
+                                Ok(snapshot) => {
+                                    state.emit(
+                                        "authCompleted",
+                                        serde_json::json!({ "snapshot": snapshot }),
+                                    );
+                                }
+                                Err(err) => {
+                                    state.cancel_pending_auth();
+                                    state.emit("toast", serde_json::json!({ "message": err }));
+                                }
+                            }
+                            return;
+                        }
+                        if res.status == "updated" {
+                            if let Some(new_cid) = res.new_client_id {
+                                cur_cid = new_cid.clone();
+                                if let Some(ref mut p) = *state.pending_auth.lock().unwrap() {
+                                    p.client_id = new_cid;
+                                    p.qr_svg = res.new_qr_svg.clone();
+                                    p.challenge_url = res.new_challenge_url.clone();
+                                }
+                            }
+                            if let Some(svg) = res.new_qr_svg {
+                                state.emit(
+                                    "qrUpdated",
+                                    serde_json::json!({
+                                        "clientId": cur_cid,
+                                        "qrSvg": svg,
+                                    }),
+                                );
+                            }
+                        } else if res.status == "expired" {
+                            state.cancel_pending_auth();
+                            state.emit(
+                                "authExpired",
+                                serde_json::json!({
+                                    "error": res.error.unwrap_or_else(|| "Sessão de login expirou.".into())
+                                }),
+                            );
+                            return;
+                        }
+                    }
+                    Err(_) => {
+                        // Transient network blip while switching apps: keep waiting patiently!
+                    }
+                }
+            }
+            state.cancel_pending_auth();
+        });
+    }
+
     pub async fn handle_rpc(
         self: Arc<Self>,
         method: &str,
@@ -338,32 +587,146 @@ impl AndroidEngine {
                 Ok(serde_json::json!({ "ok": true, "status": status }))
             }
 
+            "pauseFarm" => {
+                self.set_farm_paused(true);
+                Ok(serde_json::json!({ "ok": true, "paused": true }))
+            }
+
+            "resumeFarm" => {
+                self.set_farm_paused(false);
+                Ok(serde_json::json!({ "ok": true, "paused": false }))
+            }
+
             // ===================== AUTH (CREDENTIALS + GUARD / QR / COOKIES) =====================
             "beginCredentialsAuth" => {
                 let user = params["username"].as_str().unwrap_or("");
                 let pass = params["password"].as_str().unwrap_or("");
                 let res = begin_credentials_auth(user, pass, "NextSAM (Android)").await?;
+                let code_type = if res.confirmations.iter().any(|c| c == "email_code")
+                    && !res.confirmations.iter().any(|c| c == "device_code")
+                {
+                    "email_code".to_string()
+                } else {
+                    "device_code".to_string()
+                };
+                self.spawn_background_auth_poller(
+                    "creds",
+                    res.client_id.clone(),
+                    res.request_id.clone(),
+                    res.steam_id64.clone(),
+                    code_type,
+                    None,
+                    None,
+                    res.interval_secs,
+                );
                 Ok(serde_json::to_value(res).unwrap_or_default())
             }
 
             "submitSteamGuard" => {
-                let cid = params["clientId"].as_str().ok_or("clientId ausente")?;
-                let sid = params["steamId64"].as_str().ok_or("steamId64 ausente")?;
+                let pending = self.pending_auth.lock().unwrap().clone();
+                let cid = params["clientId"]
+                    .as_str()
+                    .filter(|s| !s.is_empty())
+                    .map(|s| s.to_string())
+                    .or_else(|| pending.as_ref().map(|p| p.client_id.clone()))
+                    .ok_or("Sessão de login expirou. Clique em Entrar novamente.")?;
+                let sid = params["steamId64"]
+                    .as_str()
+                    .filter(|s| !s.is_empty())
+                    .map(|s| s.to_string())
+                    .or_else(|| pending.as_ref().map(|p| p.steam_id64.clone()))
+                    .ok_or("steamId64 ausente. Clique em Entrar novamente.")?;
+                let rid = params["requestId"]
+                    .as_str()
+                    .filter(|s| !s.is_empty())
+                    .map(|s| s.to_string())
+                    .or_else(|| pending.as_ref().map(|p| p.request_id.clone()))
+                    .unwrap_or_default();
                 let code = params["code"].as_str().unwrap_or("");
-                let ctype = params["codeType"].as_str().unwrap_or("device_code");
-                submit_steam_guard_code(cid, sid, code, ctype).await?;
-                Ok(serde_json::json!({ "ok": true }))
+                let ctype = params["codeType"]
+                    .as_str()
+                    .filter(|s| !s.is_empty())
+                    .or_else(|| pending.as_ref().map(|p| p.code_type.as_str()))
+                    .unwrap_or("device_code");
+
+                submit_steam_guard_code(&cid, &sid, code, ctype).await?;
+
+                // Immediately poll up to 3 times so the user logs in right away on button press!
+                if !rid.is_empty() {
+                    for attempt in 0..3 {
+                        if attempt > 0 {
+                            tokio::time::sleep(Duration::from_millis(800)).await;
+                        }
+                        if *self.cm_connected.lock().unwrap() {
+                            return Ok(serde_json::json!({
+                                "ok": true,
+                                "status": "authenticated",
+                                "snapshot": self.build_snapshot(),
+                            }));
+                        }
+                        if let Ok(poll) = poll_auth_session(&cid, &rid).await {
+                            if let Some(sess) = poll.session {
+                                let steam_id = sess.steam_id64.to_string();
+                                let acc_name = sess.account_name.clone();
+                                let snapshot = self.connect_cm_with_session(sess).await?;
+                                return Ok(serde_json::json!({
+                                    "ok": true,
+                                    "status": "authenticated",
+                                    "steamId64": steam_id,
+                                    "accountName": acc_name,
+                                    "snapshot": snapshot,
+                                }));
+                            }
+                        }
+                    }
+                }
+                Ok(serde_json::json!({ "ok": true, "status": "pending" }))
             }
 
             "beginQrAuth" => {
                 let qr = begin_qr_auth("NextSAM (Android)").await?;
+                self.spawn_background_auth_poller(
+                    "qr",
+                    qr.client_id.clone(),
+                    qr.request_id.clone(),
+                    String::new(),
+                    String::new(),
+                    Some(qr.qr_svg.clone()),
+                    Some(qr.challenge_url.clone()),
+                    qr.interval_secs,
+                );
                 Ok(serde_json::to_value(qr).unwrap_or_default())
             }
 
             "pollQrAuth" | "pollAuth" => {
-                let cid = params["clientId"].as_str().ok_or("clientId ausente")?;
-                let rid = params["requestId"].as_str().ok_or("requestId ausente")?;
-                let res = poll_auth_session(cid, rid).await?;
+                // If the background poller already completed authentication, return snapshot immediately!
+                if *self.cm_connected.lock().unwrap() && self.web_session.lock().unwrap().is_some() {
+                    let snap = self.build_snapshot();
+                    let sid = snap["webAuth"]["steamId64"].as_str().unwrap_or("").to_string();
+                    let acc = snap["webAuth"]["accountName"].as_str().unwrap_or("").to_string();
+                    return Ok(serde_json::json!({
+                        "status": "authenticated",
+                        "steamId64": sid,
+                        "accountName": acc,
+                        "snapshot": snap,
+                    }));
+                }
+
+                let pending = self.pending_auth.lock().unwrap().clone();
+                let cid = params["clientId"]
+                    .as_str()
+                    .filter(|s| !s.is_empty())
+                    .map(|s| s.to_string())
+                    .or_else(|| pending.as_ref().map(|p| p.client_id.clone()))
+                    .ok_or("clientId ausente")?;
+                let rid = params["requestId"]
+                    .as_str()
+                    .filter(|s| !s.is_empty())
+                    .map(|s| s.to_string())
+                    .or_else(|| pending.as_ref().map(|p| p.request_id.clone()))
+                    .ok_or("requestId ausente")?;
+
+                let res = poll_auth_session(&cid, &rid).await?;
                 if let Some(sess) = res.session {
                     let steam_id = sess.steam_id64.to_string();
                     let acc_name = sess.account_name.clone();
@@ -400,6 +763,7 @@ impl AndroidEngine {
             }
 
             "logoutWebAuth" => {
+                self.cancel_pending_auth();
                 self.stop_all_farms();
                 let old_cm = self.cm_session.lock().unwrap().take();
                 if let Some(cm) = old_cm {
@@ -439,9 +803,7 @@ impl AndroidEngine {
             }
 
             "stopHoursFarm" => {
-                if let Some(t) = self.hours_task.lock().unwrap().take() {
-                    let _ = t.stop_tx.send(true);
-                }
+                self.stop_all_farms();
                 Ok(serde_json::json!({ "ok": true }))
             }
 
@@ -456,9 +818,15 @@ impl AndroidEngine {
                 let scan = match scan_all_badge_drops(&sess).await {
                     Ok(s) => s,
                     Err(e) if e.contains("SESSION_EXPIRED") && !sess.refresh_token.is_empty() => {
-                        sess = refresh_web_cookies(&sess).await?;
-                        *self.web_session.lock().unwrap() = Some(sess.clone());
-                        scan_all_badge_drops(&sess).await?
+                        self.refresh_session_web_cookies(&mut sess).await;
+                        scan_all_badge_drops(&sess).await.map_err(|err| {
+                            // Never force-logout the CM session if CM is still healthy!
+                            if *self.cm_connected.lock().unwrap() {
+                                format!("Não foi possível ler insígnias web agora ({err}). Tente novamente em alguns segundos.")
+                            } else {
+                                err
+                            }
+                        })?
                     }
                     Err(e) => return Err(e),
                 };
@@ -478,9 +846,7 @@ impl AndroidEngine {
             }
 
             "stopCardFarm" => {
-                if let Some(t) = self.card_task.lock().unwrap().take() {
-                    let _ = t.stop_tx.send(true);
-                }
+                self.stop_all_farms();
                 Ok(serde_json::json!({ "ok": true }))
             }
 
@@ -539,48 +905,70 @@ impl AndroidEngine {
         }
         cm.play_games(&target_ids)?;
 
+        *self.active_farm_apps.lock().unwrap() = target_ids.clone();
+        self.farm_paused.store(false, Ordering::SeqCst);
+        let _ = self.pause_tx.send(false);
+
         let (stop_tx, mut stop_rx) = watch::channel(false);
+        let mut pause_rx = self.pause_tx.subscribe();
         *self.hours_task.lock().unwrap() = Some(RunningTask { stop_tx });
 
-        let state = Arc::clone(self);
         let req_count = target_ids.len();
+        let status_label = if desired_status == "invisible" { "Invisível" } else { "Online" };
+        // Show foreground notification IMMEDIATELY on farm start!
+        self.emit_notification(
+            true,
+            false,
+            &format!("Farm de Horas ({req_count} jogos)"),
+            &format!("00h 00m • {status_label}"),
+        );
+
+        let state = Arc::clone(self);
         tokio::spawn(async move {
-            let started = Instant::now();
+            let mut active_secs = 0u64;
             let stop_reason: String;
 
             loop {
-                let elapsed = started.elapsed().as_secs();
+                let paused = state.farm_paused.load(Ordering::SeqCst);
                 let blocked = *state.cm_blocked.lock().unwrap();
-                let daily_used = state.settings.lock().unwrap().farm_usage_seconds + elapsed as f64;
+                let daily_used = state.settings.lock().unwrap().farm_usage_seconds + active_secs as f64;
 
                 let snap = HoursFarmSnapshot {
                     active: true,
-                    elapsed_secs: elapsed,
-                    active_app_ids: if blocked { Vec::new() } else { target_ids.clone() },
+                    elapsed_secs: active_secs,
+                    active_app_ids: if blocked || paused { Vec::new() } else { target_ids.clone() },
                     selected_count: req_count,
-                    active_count: if blocked { 0 } else { req_count },
+                    active_count: if blocked || paused { 0 } else { req_count },
                     daily_used_secs: daily_used,
                     persona_status: desired_status.clone(),
                 };
                 *state.hours_snapshot.lock().unwrap() = snap.clone();
                 state.emit("hoursFarmUpdate", serde_json::to_value(snap).unwrap_or_default());
 
-                if elapsed % 5 == 0 {
-                    let h = elapsed / 3600;
-                    let m = (elapsed % 3600) / 60;
+                if !paused && active_secs % 5 == 0 {
+                    let h = active_secs / 3600;
+                    let m = (active_secs % 3600) / 60;
+                    let label = if blocked {
+                        "Pausado (outro dispositivo)"
+                    } else if desired_status == "invisible" {
+                        "Invisível"
+                    } else {
+                        "Online"
+                    };
                     state.emit_notification(
                         true,
+                        false,
                         &format!("Farm de Horas ({req_count} jogos)"),
-                        &format!("{h:02}h {m:02}m • {}", if blocked { "Pausado (outro PC)" } else { &desired_status }),
+                        &format!("{h:02}h {m:02}m • {label}"),
                     );
                 }
 
                 let cur_s = state.settings.lock().unwrap().clone();
-                if cur_s.farm_target_hours > 0.0 && elapsed as f64 >= cur_s.farm_target_hours * 3600.0 {
+                if cur_s.farm_target_hours > 0.0 && active_secs as f64 >= cur_s.farm_target_hours * 3600.0 {
                     stop_reason = "Meta da sessão atingida! Farm encerrado.".into();
                     break;
                 }
-                if cur_s.farm_usage_seconds + elapsed as f64 >= cur_s.farm_daily_limit_hours * 3600.0 {
+                if cur_s.farm_usage_seconds + active_secs as f64 >= cur_s.farm_daily_limit_hours * 3600.0 {
                     stop_reason = "Limite diário atingido! Farm encerrado.".into();
                     break;
                 }
@@ -590,7 +978,12 @@ impl AndroidEngine {
                 }
 
                 tokio::select! {
-                    _ = tokio::time::sleep(Duration::from_secs(1)) => {}
+                    _ = tokio::time::sleep(Duration::from_secs(1)) => {
+                        if !paused && !blocked {
+                            active_secs += 1;
+                        }
+                    }
+                    _ = pause_rx.changed() => {}
                     _ = stop_rx.changed() => {
                         if *stop_rx.borrow() {
                             stop_reason = "Farm de horas interrompido.".into();
@@ -601,11 +994,12 @@ impl AndroidEngine {
             }
 
             let _ = cm.play_games(&[]);
-            let elapsed_total = started.elapsed().as_secs_f64();
+            state.active_farm_apps.lock().unwrap().clear();
+            state.farm_paused.store(false, Ordering::SeqCst);
             let (restore, final_daily) = {
                 let mut s = state.settings.lock().unwrap();
                 ensure_usage_day(&mut s);
-                s.farm_usage_seconds += elapsed_total;
+                s.farm_usage_seconds += active_secs as f64;
                 save_settings(&state.data_dir, &s);
                 (s.restore_online_after_farm && desired_status == "invisible", s.farm_usage_seconds)
             };
@@ -625,7 +1019,7 @@ impl AndroidEngine {
             *state.hours_snapshot.lock().unwrap() = final_snap.clone();
             state.hours_task.lock().unwrap().take();
             state.emit("hoursFarmUpdate", serde_json::to_value(final_snap).unwrap_or_default());
-            state.emit_notification(false, "NextSAM", &stop_reason);
+            state.emit_notification(false, false, "NextSAM", &stop_reason);
             state.emit("toast", serde_json::json!({ "message": stop_reason }));
         });
 
@@ -644,7 +1038,7 @@ impl AndroidEngine {
             .unwrap()
             .clone()
             .ok_or_else(|| "Conecte uma conta Steam (Login + Steam Guard ou QR Code) para farmar cartas no Android.".to_string())?;
-        let session = self
+        let mut session = self
             .web_session
             .lock()
             .unwrap()
@@ -662,7 +1056,14 @@ impl AndroidEngine {
 
         let mut initial_games = self.badge_games.lock().unwrap().clone();
         if initial_games.is_empty() {
-            let scan = scan_all_badge_drops(&session).await?;
+            let scan = match scan_all_badge_drops(&session).await {
+                Ok(s) => s,
+                Err(e) if e.contains("SESSION_EXPIRED") && !session.refresh_token.is_empty() => {
+                    self.refresh_session_web_cookies(&mut session).await;
+                    scan_all_badge_drops(&session).await?
+                }
+                Err(e) => return Err(e),
+            };
             initial_games = scan.games;
             *self.badge_games.lock().unwrap() = initial_games.clone();
         }
@@ -678,9 +1079,21 @@ impl AndroidEngine {
         }
 
         let desired_status = settings.farm_persona_status.clone();
+        self.farm_paused.store(false, Ordering::SeqCst);
+        let _ = self.pause_tx.send(false);
         let (stop_tx, mut stop_rx) = watch::channel(false);
         let (check_now_tx, mut check_now_rx) = watch::channel(0u64);
+        let mut pause_rx = self.pause_tx.subscribe();
         *self.card_task.lock().unwrap() = Some(RunningCardTask { stop_tx, check_now_tx });
+
+        // Show notification IMMEDIATELY on card farm start!
+        let total_initial_cards: u32 = initial_games.iter().map(|g| g.drops_remaining).sum();
+        self.emit_notification(
+            true,
+            false,
+            "Farm de Cartas iniciado",
+            &format!("{total_initial_cards} cartas restantes • {eligible_count} jogo(s)"),
+        );
 
         let state = Arc::clone(self);
         tokio::spawn(async move {
@@ -701,9 +1114,20 @@ impl AndroidEngine {
                     break;
                 }
 
+                // Wait while user paused via notification
+                while state.farm_paused.load(Ordering::SeqCst) {
+                    tokio::select! {
+                        _ = pause_rx.changed() => {}
+                        _ = stop_rx.changed() => {
+                            stop_reason = "Farm de cartas interrompido.".into();
+                            break 'outer;
+                        }
+                    }
+                }
+
                 // Wait while another PC/Deck is playing
                 if *state.cm_blocked.lock().unwrap() {
-                    state.emit_notification(true, "NextSAM — Pausado", "Outro PC está jogando na conta...");
+                    state.emit_notification(true, true, "NextSAM — Pausado", "Outro PC está jogando na conta...");
                     tokio::select! {
                         _ = tokio::time::sleep(Duration::from_secs(10)) => continue,
                         _ = stop_rx.changed() => {
@@ -759,6 +1183,7 @@ impl AndroidEngine {
 
                 let target_ids: Vec<u32> = batch.iter().map(|g| g.app_id).collect();
                 let target_names: Vec<String> = batch.iter().map(|g| g.name.clone()).collect();
+                *state.active_farm_apps.lock().unwrap() = target_ids.clone();
 
                 if cm.play_games(&target_ids).is_err() {
                     stop_reason = "Conexão Steam CM perdida.".into();
@@ -773,13 +1198,31 @@ impl AndroidEngine {
                     state.push_card_log("info", format!("Farmando solo: {} ({} cartas • {:.1}h)", g.name, g.drops_remaining, g.playtime_hours));
                 }
 
-                let cycle_start = Instant::now();
-                while cycle_start.elapsed().as_secs() < check_secs {
+                // Immediately update notification with the game name!
+                let notif_title = if phase == "warming_batch" {
+                    format!("Aquecendo {} jogos", batch.len())
+                } else {
+                    batch[0].name.clone()
+                };
+                let (init_total, _) = {
+                    let bg = state.badge_games.lock().unwrap();
+                    (bg.iter().map(|g| g.drops_remaining).sum::<u32>(), bg.len())
+                };
+                state.emit_notification(
+                    true,
+                    false,
+                    &notif_title,
+                    &format!("{init_total} cartas restantes • +{cards_dropped_session} dropadas"),
+                );
+
+                let mut cycle_secs_active = 0u64;
+                while cycle_secs_active < check_secs {
                     if *state.cm_blocked.lock().unwrap() {
                         break;
                     }
+                    let paused = state.farm_paused.load(Ordering::SeqCst);
                     let elapsed = started.elapsed().as_secs();
-                    let rem = check_secs.saturating_sub(cycle_start.elapsed().as_secs());
+                    let rem = check_secs.saturating_sub(cycle_secs_active);
                     let (total_cards, games_rem) = {
                         let bg = state.badge_games.lock().unwrap();
                         (bg.iter().map(|g| g.drops_remaining).sum(), bg.iter().filter(|g| g.drops_remaining > 0).count())
@@ -787,8 +1230,8 @@ impl AndroidEngine {
 
                     let snap = CardFarmSnapshot {
                         active: true,
-                        phase: phase.into(),
-                        active_app_ids: target_ids.clone(),
+                        phase: if paused { "paused".into() } else { phase.into() },
+                        active_app_ids: if paused { Vec::new() } else { target_ids.clone() },
                         active_game_names: target_names.clone(),
                         elapsed_secs: elapsed,
                         next_check_in_secs: rem,
@@ -801,21 +1244,22 @@ impl AndroidEngine {
                     *state.card_snapshot.lock().unwrap() = snap.clone();
                     state.emit("cardFarmUpdate", serde_json::to_value(snap).unwrap_or_default());
 
-                    if elapsed % 5 == 0 {
-                        let title = if phase == "warming_batch" {
-                            format!("Aquecendo {} jogos", batch.len())
-                        } else {
-                            batch[0].name.clone()
-                        };
+                    if !paused && cycle_secs_active > 0 && cycle_secs_active % 10 == 0 {
                         state.emit_notification(
                             true,
-                            &title,
+                            false,
+                            &notif_title,
                             &format!("{total_cards} cartas restantes • +{cards_dropped_session} dropadas"),
                         );
                     }
 
                     tokio::select! {
-                        _ = tokio::time::sleep(Duration::from_secs(1)) => {}
+                        _ = tokio::time::sleep(Duration::from_secs(1)) => {
+                            if !paused {
+                                cycle_secs_active += 1;
+                            }
+                        }
+                        _ = pause_rx.changed() => {}
                         _ = stop_rx.changed() => {
                             if *stop_rx.borrow() {
                                 let _ = cm.play_games(&[]);
@@ -837,10 +1281,18 @@ impl AndroidEngine {
                 state.push_card_log("info", "Pulso de drop: verificando novas cartas na Steam...");
                 tokio::time::sleep(Duration::from_secs(4)).await;
 
-                let active_sess = state.web_session.lock().unwrap().clone().unwrap_or_else(|| session.clone());
+                let mut active_sess = state.web_session.lock().unwrap().clone().unwrap_or_else(|| session.clone());
                 if phase == "solo_drop" && batch.len() == 1 {
                     let g = &batch[0];
-                    if let Ok((new_drops, new_hours)) = check_single_game_drops(&active_sess, g.app_id).await {
+                    let res = match check_single_game_drops(&active_sess, g.app_id).await {
+                        Ok(r) => Ok(r),
+                        Err(e) if e.contains("SESSION_EXPIRED") => {
+                            state.refresh_session_web_cookies(&mut active_sess).await;
+                            check_single_game_drops(&active_sess, g.app_id).await
+                        }
+                        Err(e) => Err(e),
+                    };
+                    if let Ok((new_drops, new_hours)) = res {
                         let dropped = g.drops_remaining.saturating_sub(new_drops);
                         if dropped > 0 {
                             cards_dropped_session += dropped;
@@ -863,7 +1315,15 @@ impl AndroidEngine {
                     }
                 } else {
                     let prev: HashMap<u32, u32> = state.badge_games.lock().unwrap().iter().map(|g| (g.app_id, g.drops_remaining)).collect();
-                    if let Ok(scan) = scan_all_badge_drops(&active_sess).await {
+                    let res = match scan_all_badge_drops(&active_sess).await {
+                        Ok(r) => Ok(r),
+                        Err(e) if e.contains("SESSION_EXPIRED") => {
+                            state.refresh_session_web_cookies(&mut active_sess).await;
+                            scan_all_badge_drops(&active_sess).await
+                        }
+                        Err(e) => Err(e),
+                    };
+                    if let Ok(scan) = res {
                         let next_map: HashMap<u32, u32> = scan.games.iter().map(|g| (g.app_id, g.drops_remaining)).collect();
                         let mut got = 0u32;
                         for (id, old_d) in prev {
@@ -880,6 +1340,8 @@ impl AndroidEngine {
             }
 
             let _ = cm.play_games(&[]);
+            state.active_farm_apps.lock().unwrap().clear();
+            state.farm_paused.store(false, Ordering::SeqCst);
             if state.settings.lock().unwrap().restore_online_after_farm && desired_status == "invisible" {
                 let _ = cm.set_persona_state("online");
             }
@@ -903,7 +1365,7 @@ impl AndroidEngine {
             *state.card_snapshot.lock().unwrap() = final_snap.clone();
             state.card_task.lock().unwrap().take();
             state.emit("cardFarmUpdate", serde_json::to_value(final_snap).unwrap_or_default());
-            state.emit_notification(false, "NextSAM", &stop_reason);
+            state.emit_notification(false, false, "NextSAM", &stop_reason);
             state.emit("toast", serde_json::json!({ "message": stop_reason }));
         });
 

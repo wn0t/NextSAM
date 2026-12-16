@@ -17,11 +17,15 @@ import androidx.core.content.ContextCompat
 
 /**
  * Persistent ForegroundService (`specialUse`) + PARTIAL_WAKE_LOCK keeping the Rust Tokio
- * Steam3 WebSocket farm alive when the screen is off or the app is in the background.
+ * Steam3 WebSocket farm alive when the screen is off or the app is in the background,
+ * with interactive Pause / Continue + Stop notification buttons.
  */
 class NextSamService : Service() {
 
     private var wakeLock: PowerManager.WakeLock? = null
+    private var lastTitle: String = "NextSAM"
+    private var lastDetail: String = "Farm em andamento"
+    private var isPaused: Boolean = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -34,20 +38,42 @@ class NextSamService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP_FARM -> {
+                isPaused = false
                 RustBridge.nativeStopAll()
                 releaseWakeLock()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return START_NOT_STICKY
             }
+            ACTION_PAUSE_FARM -> {
+                isPaused = true
+                RustBridge.nativeSetPaused(true)
+                acquireWakeLock()
+                promoteToForeground(buildNotification("$lastTitle (Pausado)", "Toque em Continuar para retomar", true))
+                return START_STICKY
+            }
+            ACTION_RESUME_FARM -> {
+                isPaused = false
+                RustBridge.nativeSetPaused(false)
+                acquireWakeLock()
+                promoteToForeground(buildNotification(lastTitle, lastDetail, false))
+                return START_STICKY
+            }
             ACTION_UPDATE -> {
                 val active = intent.getBooleanExtra(EXTRA_ACTIVE, false)
+                val paused = intent.getBooleanExtra(EXTRA_PAUSED, false)
                 val title = intent.getStringExtra(EXTRA_TITLE) ?: "NextSAM"
                 val detail = intent.getStringExtra(EXTRA_DETAIL) ?: "Conectado à Steam"
                 if (active) {
+                    if (!paused) {
+                        lastTitle = title
+                        lastDetail = detail
+                    }
+                    isPaused = paused
                     acquireWakeLock()
-                    promoteToForeground(buildNotification(title, detail))
+                    promoteToForeground(buildNotification(title, detail, paused))
                 } else {
+                    isPaused = false
                     releaseWakeLock()
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
@@ -56,7 +82,7 @@ class NextSamService : Service() {
             }
             else -> {
                 acquireWakeLock()
-                promoteToForeground(buildNotification("NextSAM", "Farm em andamento em segundo plano"))
+                promoteToForeground(buildNotification(lastTitle, lastDetail, isPaused))
             }
         }
         return START_STICKY
@@ -79,7 +105,7 @@ class NextSamService : Service() {
         }
     }
 
-    private fun buildNotification(title: String, detail: String): Notification {
+    private fun buildNotification(title: String, detail: String, paused: Boolean): Notification {
         val openIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
@@ -87,6 +113,16 @@ class NextSamService : Service() {
             this,
             0,
             openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val toggleIntent = Intent(this, NextSamService::class.java).apply {
+            action = if (paused) ACTION_RESUME_FARM else ACTION_PAUSE_FARM
+        }
+        val togglePi = PendingIntent.getService(
+            this,
+            2,
+            toggleIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -100,15 +136,24 @@ class NextSamService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val toggleIcon = if (paused) android.R.drawable.ic_media_play else android.R.drawable.ic_media_pause
+        val toggleLabel = if (paused) "Continuar" else "Pausar"
+
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setContentTitle(title)
             .setContentText(detail)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(detail))
             .setContentIntent(openPi)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .addAction(android.R.drawable.ic_media_pause, "Parar Farm", stopPi)
+            .setSilent(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .addAction(toggleIcon, toggleLabel, togglePi)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Parar", stopPi)
             .build()
     }
 
@@ -117,10 +162,12 @@ class NextSamService : Service() {
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
             val ch = NotificationChannel(
                 CHANNEL_ID,
-                "NextSAM Farm em Segundo Plano",
-                NotificationManager.IMPORTANCE_LOW
+                "NextSAM Farm Ativo",
+                NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Mantém o farm de horas e cartas Steam ativo com a tela desligada"
+                description = "Exibe o status do farm de cartas/horas com botões Pausar, Continuar e Parar"
+                setSound(null, null)
+                enableVibration(false)
                 setShowBadge(false)
             }
             nm.createNotificationChannel(ch)
@@ -147,18 +194,28 @@ class NextSamService : Service() {
     }
 
     companion object {
-        private const val CHANNEL_ID = "nextsam_farm_channel"
+        private const val CHANNEL_ID = "nextsam_farm_live_v2"
         private const val NOTIFICATION_ID = 9101
         private const val ACTION_UPDATE = "com.nextsam.app.ACTION_UPDATE"
         private const val ACTION_STOP_FARM = "com.nextsam.app.ACTION_STOP_FARM"
+        private const val ACTION_PAUSE_FARM = "com.nextsam.app.ACTION_PAUSE_FARM"
+        private const val ACTION_RESUME_FARM = "com.nextsam.app.ACTION_RESUME_FARM"
         private const val EXTRA_ACTIVE = "active"
+        private const val EXTRA_PAUSED = "paused"
         private const val EXTRA_TITLE = "title"
         private const val EXTRA_DETAIL = "detail"
 
-        fun updateFromRust(context: Context, active: Boolean, title: String, detail: String) {
+        fun updateFromRust(
+            context: Context,
+            active: Boolean,
+            paused: Boolean,
+            title: String,
+            detail: String
+        ) {
             val intent = Intent(context, NextSamService::class.java).apply {
                 action = ACTION_UPDATE
                 putExtra(EXTRA_ACTIVE, active)
+                putExtra(EXTRA_PAUSED, paused)
                 putExtra(EXTRA_TITLE, title)
                 putExtra(EXTRA_DETAIL, detail)
             }

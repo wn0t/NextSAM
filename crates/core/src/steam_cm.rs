@@ -562,6 +562,77 @@ impl SteamCmSession {
         Ok(games)
     }
 
+    /// Calls `Authentication.GenerateAccessTokenForApp#1` over the authenticated Steam3 CM
+    /// connection — this is the official way SteamClient / IdleDaddy derives a valid
+    /// web-scoped JWT `access_token` for `steamcommunity.com` (`steamLoginSecure`) from a
+    /// `SteamClient` `refresh_token`.
+    pub async fn generate_access_token_for_app(
+        &self,
+        refresh_token: &str,
+        allow_renewal: bool,
+    ) -> Result<(String, Option<String>), String> {
+        let steam_id = self.steam_id();
+        if steam_id == 0 || refresh_token.is_empty() {
+            return Err("Sessão CM ou refresh_token ausente.".into());
+        }
+
+        let mut body = Vec::new();
+        pb::write_string(&mut body, 1, refresh_token);
+        pb::write_fixed64(&mut body, 2, steam_id);
+        pb::write_uint64(&mut body, 3, if allow_renewal { 1 } else { 0 });
+
+        let job_id = self.job_seq.fetch_add(1, Ordering::Relaxed);
+        let (tx, rx) = oneshot::channel();
+        self.pending_jobs.lock().await.insert(job_id, tx);
+
+        let pkt = build_proto_packet(
+            EMSG_SERVICE_METHOD_CALL_FROM_CLIENT,
+            steam_id,
+            self.session_id.load(Ordering::Relaxed),
+            Some(job_id),
+            Some("Authentication.GenerateAccessTokenForApp#1"),
+            &body,
+        );
+        self.tx
+            .send(pkt)
+            .map_err(|_| "Conexão CM desconectada.".to_string())?;
+
+        let (eresult, resp_bytes) = tokio::time::timeout(Duration::from_secs(15), rx)
+            .await
+            .map_err(|_| "Timeout ao gerar token Web via Steam CM.".to_string())?
+            .map_err(|_| "Conexão CM fechada ao gerar token Web.".to_string())?;
+
+        if eresult != 0 && eresult != 1 {
+            return Err(format!(
+                "Steam CM recusou GenerateAccessTokenForApp (EResult={eresult})."
+            ));
+        }
+
+        let mut access_token = String::new();
+        let mut new_refresh = String::new();
+        let mut r = PbReader::new(&resp_bytes);
+        while let Some((f, v)) = r.next_field() {
+            match (f, v) {
+                (1, PbField::Bytes(b)) => access_token = String::from_utf8_lossy(b).into_owned(),
+                (2, PbField::Bytes(b)) => new_refresh = String::from_utf8_lossy(b).into_owned(),
+                _ => {}
+            }
+        }
+
+        if access_token.is_empty() {
+            return Err("Steam CM não retornou access_token Web.".into());
+        }
+
+        Ok((
+            access_token,
+            if new_refresh.is_empty() {
+                None
+            } else {
+                Some(new_refresh)
+            },
+        ))
+    }
+
     pub async fn disconnect(&self) {
         let _ = self.play_games(&[]);
         if let Some(tx) = self.shutdown_tx.lock().await.take() {

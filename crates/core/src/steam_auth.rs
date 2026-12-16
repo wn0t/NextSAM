@@ -275,6 +275,7 @@ pub async fn begin_credentials_auth(
     pb::write_string(&mut req, 2, username);
     pb::write_string(&mut req, 3, &enc_pw_b64);
     pb::write_uint64(&mut req, 4, timestamp);
+    pb::write_bool(&mut req, 5, true); // remember_login
     pb::write_uint64(&mut req, 6, 1); // EAuthTokenPlatformType_SteamClient
     pb::write_uint64(&mut req, 7, 1); // ESessionPersistence_Persistent
     pb::write_string(&mut req, 8, "Community");
@@ -357,6 +358,7 @@ pub async fn begin_credentials_auth(
 }
 
 /// Submits a 5-char Steam Guard code (Email = 2, Mobile Authenticator = 3).
+/// Automatically retries with the alternate code type if Steam reports a mismatch.
 pub async fn submit_steam_guard_code(
     client_id_str: &str,
     steam_id64_str: &str,
@@ -370,43 +372,53 @@ pub async fn submit_steam_guard_code(
         return Err("Digite o código do Steam Guard.".into());
     }
 
-    let ctype: u64 = match code_type {
+    let primary_type: u64 = match code_type {
         "email_code" | "email" => 2,
         _ => 3, // DeviceCode (Steam Mobile Authenticator 2FA)
     };
-
-    let mut req = Vec::new();
-    pb::write_uint64(&mut req, 1, client_id);
-    pb::write_fixed64(&mut req, 2, steam_id);
-    pb::write_string(&mut req, 3, &clean_code);
-    pb::write_uint64(&mut req, 4, ctype);
-
-    let encoded = base64::engine::general_purpose::STANDARD.encode(req);
+    let secondary_type: u64 = if primary_type == 3 { 2 } else { 3 };
     let client = build_http_client()?;
 
-    let resp = client
-        .post("https://api.steampowered.com/IAuthenticationService/UpdateAuthSessionWithSteamGuardCode/v1?origin=https://steamcommunity.com")
-        .header(ORIGIN, "https://steamcommunity.com")
-        .header(REFERER, "https://steamcommunity.com/")
-        .form(&[("input_protobuf_encoded", encoded.as_str())])
-        .send()
-        .await
-        .map_err(|e| format!("Falha ao enviar código Steam Guard: {e}"))?;
+    let mut last_eresult = String::new();
+    for ctype in [primary_type, secondary_type] {
+        let mut req = Vec::new();
+        pb::write_uint64(&mut req, 1, client_id);
+        pb::write_fixed64(&mut req, 2, steam_id);
+        pb::write_string(&mut req, 3, &clean_code);
+        pb::write_uint64(&mut req, 4, ctype);
 
-    let eresult = resp
-        .headers()
-        .get("x-eresult")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("1")
-        .to_string();
+        let encoded = base64::engine::general_purpose::STANDARD.encode(req);
+        let resp = client
+            .post("https://api.steampowered.com/IAuthenticationService/UpdateAuthSessionWithSteamGuardCode/v1?origin=https://steamcommunity.com")
+            .header(ORIGIN, "https://steamcommunity.com")
+            .header(REFERER, "https://steamcommunity.com/")
+            .form(&[("input_protobuf_encoded", encoded.as_str())])
+            .send()
+            .await
+            .map_err(|e| format!("Falha ao enviar código Steam Guard: {e}"))?;
 
-    if !resp.status().is_success() || eresult != "1" {
-        return Err(match eresult.as_str() {
-            "65" | "88" => "Código Steam Guard incorreto. Tente novamente.".into(),
-            _ => format!("Steam recusou o código Steam Guard (eresult={eresult})."),
-        });
+        let eresult = resp
+            .headers()
+            .get("x-eresult")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("1")
+            .to_string();
+
+        if resp.status().is_success() && eresult == "1" {
+            return Ok(());
+        }
+        last_eresult = eresult.clone();
+        // Only retry alternate type on code-type mismatch / invalid code errors
+        if !matches!(eresult.as_str(), "65" | "88" | "8" | "15") {
+            break;
+        }
     }
-    Ok(())
+
+    Err(match last_eresult.as_str() {
+        "65" | "88" => "Código Steam Guard incorreto ou expirado. Tente novamente.".into(),
+        "42" => "Sessão de login expirou. Clique em Entrar novamente.".into(),
+        _ => format!("Steam recusou o código Steam Guard (eresult={last_eresult})."),
+    })
 }
 
 // =============================================================================
@@ -518,12 +530,19 @@ pub async fn refresh_web_cookies(session: &SteamWebSession) -> Result<SteamWebSe
     let encoded = base64::engine::general_purpose::STANDARD.encode(req);
 
     if let Ok(resp) = client
-        .post("https://api.steampowered.com/IAuthenticationService/GenerateAccessTokenForApp/v1")
+        .post("https://api.steampowered.com/IAuthenticationService/GenerateAccessTokenForApp/v1?origin=https://steamcommunity.com")
+        .header(ORIGIN, "https://steamcommunity.com")
+        .header(REFERER, "https://steamcommunity.com/")
         .form(&[("input_protobuf_encoded", encoded.as_str())])
         .send()
         .await
     {
-        if resp.status().is_success() {
+        let eresult = resp
+            .headers()
+            .get("x-eresult")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("1");
+        if resp.status().is_success() && eresult == "1" {
             if let Ok(bytes) = resp.bytes().await {
                 let mut new_access = String::new();
                 let mut new_refresh = String::new();
@@ -548,13 +567,18 @@ pub async fn refresh_web_cookies(session: &SteamWebSession) -> Result<SteamWebSe
         }
     }
 
-    // Fallback via finalizelogin
-    finalize_web_session(&client, &session.refresh_token, "", &session.account_name).await
+    // Fallback via finalizelogin only if we don't already have a valid cookie
+    if let Ok(finalized) = finalize_web_session(&client, &session.refresh_token, "", &session.account_name).await {
+        if !finalized.steam_login_secure.is_empty() {
+            return Ok(finalized);
+        }
+    }
+    Ok(session.clone())
 }
 
 /// Extracts `sub` (SteamID64) from a Steam JWT payload without external JWT deps.
 pub fn parse_steam_id_from_jwt(jwt: &str) -> Option<u64> {
-    let payload_b64 = jwt.split('.').nth(1)?;
+    let payload_b64 = jwt.split('.').nth(1)?.trim_end_matches('=');
     let decoded = base64::engine::general_purpose::URL_SAFE_NO_PAD
         .decode(payload_b64)
         .ok()?;
@@ -727,8 +751,17 @@ pub fn is_unauthenticated_html(final_url: &str, html: &str) -> bool {
     if lower_url.contains("/login/") || lower_url.contains("login.steampowered.com") {
         return true;
     }
-    html.contains("g_steamID = false")
-        || html.contains("action=\"https://steamcommunity.com/login")
+    if html.contains("g_steamID = false") {
+        return true;
+    }
+    // Positive proof of logged-in Steam Community session
+    if html.contains("g_steamID = \"7656")
+        || html.contains("id=\"account_pulldown\"")
+        || html.contains("class=\"user_avatar")
+    {
+        return false;
+    }
+    html.contains("action=\"https://steamcommunity.com/login")
         || html.contains("id=\"login_btn_signin\"")
 }
 

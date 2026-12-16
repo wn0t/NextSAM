@@ -53,6 +53,25 @@
     } else if (event === "badgeGamesUpdate") {
       state.badgeGames = payload || [];
       renderCardGamesList();
+    } else if (event === "authCompleted" && payload?.snapshot) {
+      stopQrPolling();
+      stopCredsPolling();
+      if ($("credPass")) $("credPass").value = "";
+      if ($("credGuardCode")) $("credGuardCode").value = "";
+      if ($("guardCodeBox")) $("guardCodeBox").classList.add("hidden");
+      applySnapshot(payload.snapshot);
+      if (IS_ANDROID) refreshAccounts();
+      showToast("Conectado à Steam com sucesso!");
+      scanCardDrops(false);
+    } else if (event === "qrUpdated" && payload?.qrSvg) {
+      if (state.qrSession && payload.clientId) state.qrSession.clientId = payload.clientId;
+      if ($("qrContainer")) $("qrContainer").innerHTML = payload.qrSvg;
+    } else if (event === "authExpired") {
+      stopQrPolling();
+      stopCredsPolling();
+      const msg = payload?.error || "Sessão de login expirou. Tente novamente.";
+      if ($("qrStatusText")) $("qrStatusText").textContent = msg;
+      if ($("credsStatusText")) $("credsStatusText").textContent = msg;
     } else if (event === "toast" && payload?.message) {
       showToast(payload.message);
     }
@@ -698,6 +717,25 @@
     syncPersonaSelectors(state.settings.farmPersonaStatus || "invisible");
     applyLanguageToDom();
     renderCardAuthView();
+
+    // Restore in-progress QR or Steam Guard auth if Android recreated the WebView while switching apps
+    if (!state.webAuth?.authenticated && data.pendingAuth) {
+      const p = data.pendingAuth;
+      if (p.kind === "qr" && p.qrSvg) {
+        state.qrSession = { clientId: p.clientId, requestId: p.requestId };
+        $("qrContainer").innerHTML = p.qrSvg;
+        $("qrStatusText").textContent = "Aguardando aprovação no app Steam Mobile...";
+      } else if (p.kind === "creds") {
+        state.credsSession = {
+          clientId: p.clientId,
+          requestId: p.requestId,
+          steamId64: p.steamId64,
+          codeType: p.codeType || "device_code",
+        };
+        $("guardCodeBox").classList.remove("hidden");
+        $("credsStatusText").textContent = "Digite o código do Steam Guard ou aprove no app Steam.";
+      }
+    }
   }
 
   async function bootstrap(isSync = false) {
@@ -1153,8 +1191,8 @@
             $("credsStatusText").textContent = poll.error || "Sessão expirou. Tente novamente.";
           }
         } catch (err) {
-          stopCredsPolling();
-          $("credsStatusText").textContent = err.message;
+          // Do NOT clear credsSession on transient network errors (e.g. switching to Steam app to copy code)
+          $("credsStatusText").textContent = "Aguardando código Steam Guard ou confirmação...";
         }
       };
 
@@ -1171,22 +1209,63 @@
   };
 
   $("submitGuardBtn").onclick = async () => {
-    if (!state.credsSession) return;
-    const code = $("credGuardCode").value.trim();
+    const code = $("credGuardCode").value.trim().toUpperCase();
     if (!code) {
       showToast("Digite o código do Steam Guard.");
       return;
     }
+    if (!state.credsSession && !IS_ANDROID) {
+      showToast("Sessão de login expirou. Clique em Entrar novamente.");
+      return;
+    }
     $("submitGuardBtn").disabled = true;
+    $("credsStatusText").textContent = "Enviando código Steam Guard...";
     try {
-      await rpc("submitSteamGuard", {
-        clientId: state.credsSession.clientId,
-        steamId64: state.credsSession.steamId64,
+      const res = await rpc("submitSteamGuard", {
+        clientId: state.credsSession?.clientId || "",
+        requestId: state.credsSession?.requestId || "",
+        steamId64: state.credsSession?.steamId64 || "",
         code,
-        codeType: state.credsSession.codeType,
+        codeType: state.credsSession?.codeType || "device_code",
       });
-      $("credsStatusText").textContent = "Código aceito! Concluindo login...";
+      if (res && res.status === "authenticated") {
+        stopCredsPolling();
+        $("credPass").value = "";
+        $("credGuardCode").value = "";
+        $("guardCodeBox").classList.add("hidden");
+        if (res.snapshot) {
+          applySnapshot(res.snapshot);
+        } else {
+          state.webAuth = { authenticated: true, steamId64: res.steamId64, accountName: res.accountName };
+          renderCardAuthView();
+        }
+        if (IS_ANDROID) await refreshAccounts();
+        showToast("Conectado à Steam com sucesso!");
+        scanCardDrops(false);
+      } else {
+        $("credsStatusText").textContent = "Código aceito! Concluindo login...";
+        // Immediately trigger a poll so the user doesn't wait for the next interval
+        if (state.credsSession) {
+          try {
+            const poll = await rpc("pollAuth", {
+              clientId: state.credsSession.clientId,
+              requestId: state.credsSession.requestId,
+            });
+            if (poll.status === "authenticated") {
+              stopCredsPolling();
+              $("credPass").value = "";
+              $("credGuardCode").value = "";
+              $("guardCodeBox").classList.add("hidden");
+              if (poll.snapshot) applySnapshot(poll.snapshot);
+              if (IS_ANDROID) await refreshAccounts();
+              showToast("Conectado à Steam com sucesso!");
+              scanCardDrops(false);
+            }
+          } catch (_) {}
+        }
+      }
     } catch (e) {
+      $("credsStatusText").textContent = e.message;
       showToast(e.message);
     } finally {
       $("submitGuardBtn").disabled = false;
@@ -1201,6 +1280,37 @@
     state.qrSession = null;
   }
 
+  async function pollQrOnce() {
+    if (!state.qrSession) return;
+    try {
+      const poll = await rpc("pollQrAuth", state.qrSession);
+      if (poll.status === "authenticated") {
+        stopQrPolling();
+        if (poll.snapshot) {
+          applySnapshot(poll.snapshot);
+        } else {
+          state.webAuth = {
+            authenticated: true,
+            steamId64: poll.steamId64,
+            accountName: poll.accountName,
+          };
+          renderCardAuthView();
+        }
+        if (IS_ANDROID) await refreshAccounts();
+        showToast("Conectado à Steam via QR Code!");
+        scanCardDrops(false);
+      } else if (poll.status === "updated" && poll.newQrSvg) {
+        if (poll.newClientId) state.qrSession.clientId = poll.newClientId;
+        $("qrContainer").innerHTML = poll.newQrSvg;
+      } else if (poll.status === "expired") {
+        stopQrPolling();
+        $("qrStatusText").textContent = poll.error || "QR Code expirou. Clique para gerar outro.";
+      }
+    } catch (_) {
+      // Ignore transient network pause when switching between Steam Mobile & NextSAM
+    }
+  }
+
   $("startQrBtn").onclick = async () => {
     stopQrPolling();
     $("startQrBtn").disabled = true;
@@ -1211,37 +1321,7 @@
       $("qrContainer").innerHTML = qr.qrSvg;
       $("qrStatusText").textContent = "Aguardando leitura no app Steam Mobile...";
 
-      state.qrTimer = setInterval(async () => {
-        if (!state.qrSession) return;
-        try {
-          const poll = await rpc("pollQrAuth", state.qrSession);
-          if (poll.status === "authenticated") {
-            stopQrPolling();
-            if (poll.snapshot) {
-              applySnapshot(poll.snapshot);
-            } else {
-              state.webAuth = {
-                authenticated: true,
-                steamId64: poll.steamId64,
-                accountName: poll.accountName,
-              };
-              renderCardAuthView();
-            }
-            if (IS_ANDROID) await refreshAccounts();
-            showToast("Conectado à Steam via QR Code!");
-            scanCardDrops(false);
-          } else if (poll.status === "updated" && poll.newQrSvg) {
-            if (poll.newClientId) state.qrSession.clientId = poll.newClientId;
-            $("qrContainer").innerHTML = poll.newQrSvg;
-          } else if (poll.status === "expired") {
-            stopQrPolling();
-            $("qrStatusText").textContent = poll.error || "QR Code expirou. Clique para gerar outro.";
-          }
-        } catch (err) {
-          stopQrPolling();
-          $("qrStatusText").textContent = err.message;
-        }
-      }, Math.max(3000, Math.round((qr.intervalSecs || 4) * 1000)));
+      state.qrTimer = setInterval(pollQrOnce, Math.max(3000, Math.round((qr.intervalSecs || 4) * 1000)));
     } catch (e) {
       $("qrStatusText").textContent = e.message;
       showToast(e.message);
@@ -1249,6 +1329,24 @@
       $("startQrBtn").disabled = false;
     }
   };
+
+  // When returning from the Steam Mobile app (QR/Guard), immediately check auth completion!
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState !== "visible") return;
+    if (state.qrSession) {
+      pollQrOnce();
+    } else if (IS_ANDROID && !state.webAuth?.authenticated) {
+      try {
+        const snap = await rpc("init");
+        if (snap && snap.webAuth?.authenticated) {
+          applySnapshot(snap);
+          await refreshAccounts();
+          showToast("Conectado à Steam com sucesso!");
+          scanCardDrops(false);
+        }
+      } catch (_) {}
+    }
+  });
 
   $("loginCookieBtn").onclick = async () => {
     const sls = $("cookieSls").value.trim();
@@ -1303,7 +1401,7 @@
       renderCardGamesList();
       renderCardFarmState();
     } catch (e) {
-      if (e.message.includes("SESSION_EXPIRED")) {
+      if (e.message.includes("SESSION_EXPIRED") && !(IS_ANDROID && state.connected)) {
         state.webAuth = { authenticated: false };
         renderCardAuthView();
       }
