@@ -220,9 +220,37 @@
                 </div>
               </div>
 
-              <div class="segmented" id="authMethodSeg" style="max-width: 380px; margin-top: 18px;">
-                <button class="seg-btn active" data-auth-tab="qr">QR Code Steam (Sem Senha)</button>
-                <button class="seg-btn" data-auth-tab="cookies">Cookies Manuais</button>
+              <div class="segmented" id="authMethodSeg" style="max-width: 480px; margin-top: 18px;">
+                <button class="seg-btn active" data-auth-tab="qr">QR Code Steam</button>
+                <button class="seg-btn" data-auth-tab="creds">Login + Guard</button>
+                <button class="seg-btn" data-auth-tab="cookies">Cookies</button>
+              </div>
+
+              <!-- Credentials + Steam Guard Panel (Best on Mobile / Single Device) -->
+              <div class="auth-panel hidden" id="authTabCreds">
+                <div class="cookie-form">
+                  <div class="form-group">
+                    <label>Usuário Steam <span class="req">*</span></label>
+                    <input type="text" class="text-input" id="credUser" placeholder="Nome de login da Steam" autocomplete="username" />
+                  </div>
+                  <div class="form-group">
+                    <label>Senha <span class="req">*</span></label>
+                    <input type="password" class="text-input" id="credPass" placeholder="Sua senha (criptografada com RSA da Steam)" autocomplete="current-password" />
+                  </div>
+                  <div class="hidden" id="guardCodeBox">
+                    <div class="form-group">
+                      <label id="guardCodeLabel">Código Steam Guard (2FA ou Email)</label>
+                      <div style="display:flex; gap:8px;">
+                        <input type="text" class="text-input" id="credGuardCode" placeholder="Ex: X7K9P" style="flex:1; text-transform:uppercase;" />
+                        <button class="btn btn-primary" id="submitGuardBtn">Enviar Código</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                    <button class="btn btn-primary" id="loginCredsBtn">Entrar na Steam</button>
+                    <span class="muted-sm" id="credsStatusText"></span>
+                  </div>
+                </div>
               </div>
 
               <!-- QR Panel -->
@@ -594,6 +622,16 @@
               </div>
             </div>
 
+            <div class="card pref-card hidden" id="androidBatteryCard">
+              <div class="pref-row">
+                <div>
+                  <div class="pref-title">Execução em Segundo Plano (Bateria Android)</div>
+                  <div class="muted-sm" id="batteryStatusDesc">Desative a otimização de bateria para o Android não pausar o farm com a tela desligada.</div>
+                </div>
+                <button class="btn btn-primary btn-sm" id="requestBatteryBtn">Permitir</button>
+              </div>
+            </div>
+
             <div class="card pref-card">
               <h3 class="card-title">Diagnóstico Steam</h3>
               <p class="muted-sm mono" id="prefDiagText" style="margin-top: 8px; white-space: pre-line;">Detectando...</p>
@@ -602,6 +640,30 @@
         </div>
       </section>
     </main>
+
+    <!-- ==================== MOBILE BOTTOM NAV (ANDROID / SMALL SCREENS) ==================== -->
+    <nav class="mobile-nav" id="mobileNav">
+      <button class="mob-btn active" data-page="cards">
+        <svg viewBox="0 0 24 24"><rect x="4" y="3" width="12" height="18" rx="2"/><path d="M16 7h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9"/></svg>
+        <span>Cartas</span>
+      </button>
+      <button class="mob-btn" data-page="farm">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+        <span>Horas</span>
+      </button>
+      <button class="mob-btn" data-page="accounts">
+        <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        <span>Contas</span>
+      </button>
+      <button class="mob-btn" data-page="clear">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+        <span>Limpar</span>
+      </button>
+      <button class="mob-btn" data-page="preferences">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        <span>Ajustes</span>
+      </button>
+    </nav>
   </div>
 
   <!-- ==================== MODAL: GAME SESSION PROMPT ==================== -->

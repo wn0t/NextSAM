@@ -14,6 +14,7 @@ use windows_sys::Win32::System::Threading::{
 use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
 use winreg::RegKey;
 
+pub use nextsam_core::models::GameEntry;
 use crate::steam_api::SteamClient;
 use crate::vdf::VdfValue;
 
@@ -27,18 +28,6 @@ pub struct InstalledApp {
     pub name: String,
     pub install_dir: String,
     pub full_path: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct GameEntry {
-    pub app_id: u32,
-    pub name: String,
-    pub playtime_minutes: i64,
-    pub last_played: i64,
-    pub installed: bool,
-    pub cover_url: String,
-    pub hero_url: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

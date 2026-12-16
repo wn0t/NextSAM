@@ -951,3 +951,139 @@ code {
   font-family: "Cascadia Mono", "Consolas", monospace;
   font-size: 11px;
 }
+
+/* ============================================================================
+   Responsive Mobile / Android Layout (100% OLED/Light visual parity)
+   ============================================================================ */
+.mobile-nav {
+  display: none;
+}
+
+[data-platform="android"] .win-controls,
+[data-platform="android"] .divider-v,
+[data-platform="android"] [data-page="library"],
+[data-platform="android"] [data-page="achievements"] {
+  display: none !important;
+}
+
+@media (max-width: 900px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr auto;
+    height: 100dvh;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .main-area {
+    padding: 0 14px 8px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    height: 62px;
+  }
+
+  .page-title {
+    font-size: 20px;
+  }
+
+  .steam-pill {
+    font-size: 10.5px;
+    padding: 4px 9px;
+  }
+
+  .farm-hero {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px;
+    gap: 14px;
+  }
+
+  .farm-hero-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .farm-hero-actions .btn {
+    flex: 1;
+  }
+
+  .stats-grid-4 {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .card-farm-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .controls-strip {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .control-col.right-actions {
+    margin-left: 0;
+  }
+
+  .account-card {
+    grid-template-columns: 44px 1fr;
+    gap: 10px;
+  }
+
+  .account-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+
+  .mobile-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    background: var(--bg-sidebar);
+    border-top: 1px solid var(--border);
+    padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px));
+    gap: 4px;
+  }
+
+  .mob-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 4px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .mob-btn svg {
+    width: 19px;
+    height: 19px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .mob-btn.active {
+    background: var(--bg-nav-active);
+    color: var(--accent);
+  }
+
+  .toast {
+    left: 14px;
+    right: 14px;
+    bottom: 76px;
+    max-width: none;
+  }
+}

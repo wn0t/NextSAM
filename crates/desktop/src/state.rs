@@ -3,61 +3,29 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use chrono::Local;
-use serde::{Deserialize, Serialize};
+use nextsam_core::card_farm::{check_single_game_drops, scan_all_badge_drops, BadgeDropGame};
+use nextsam_core::models::{
+    AppSettings, CardFarmSnapshot, FarmLogEntry, GameEntry, HoursFarmSnapshot, SteamWebSession,
+};
+use nextsam_core::steam_auth::{
+    begin_credentials_auth, begin_qr_auth, login_with_cookies, poll_auth_session,
+    submit_steam_guard_code,
+};
 use tokio::sync::watch;
 
 use crate::accounts::{create_desktop_shortcut, SteamAccount, SteamAccountService};
-use crate::card_farm::{check_single_game_drops, scan_all_badge_drops, BadgeDropGame};
 use crate::farm_manager::{
     apply_achievements_worker, clear_recent_activity_workers, collect_worker_pids,
     fetch_achievements_worker, fetch_global_rarity, start_farm_workers, FarmWorkerHandle,
 };
-use crate::settings::{load_settings, save_settings, AppSettings};
-use crate::steam_api::SteamClient;
-use crate::steam_auth::{
-    begin_qr_auth, clear_saved_session, load_saved_session, login_with_cookies, poll_qr_auth,
-    SteamWebSession,
+use crate::settings::{
+    clear_saved_session, load_saved_session, load_settings, save_session, save_settings,
 };
-use crate::steam_env::{set_steam_persona_status, GameEntry, SteamEnvironment};
+use crate::steam_api::SteamClient;
+use crate::steam_env::{set_steam_persona_status, SteamEnvironment};
 use crate::worker::AchievementChange;
 
 pub type EventSink = Arc<dyn Fn(&str, serde_json::Value) + Send + Sync>;
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct FarmLogEntry {
-    pub time: String,
-    pub level: String, // "info" | "success" | "warn" | "error"
-    pub message: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HoursFarmSnapshot {
-    pub active: bool,
-    pub elapsed_secs: u64,
-    pub active_app_ids: Vec<u32>,
-    pub selected_count: usize,
-    pub active_count: usize,
-    pub daily_used_secs: f64,
-    pub persona_status: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CardFarmSnapshot {
-    pub active: bool,
-    pub phase: String, // "idle" | "warming_batch" | "solo_drop" | "checking"
-    pub active_app_ids: Vec<u32>,
-    pub active_game_names: Vec<String>,
-    pub elapsed_secs: u64,
-    pub next_check_in_secs: u64,
-    pub cards_dropped_session: u32,
-    pub total_cards_remaining: u32,
-    pub games_remaining: usize,
-    pub persona_status: String,
-    pub logs: Vec<FarmLogEntry>,
-}
 
 struct RunningHoursFarm {
     stop_tx: watch::Sender<bool>,
@@ -227,6 +195,7 @@ impl AppState {
             let card_snap = state.card_snapshot.lock().unwrap().clone();
 
             serde_json::json!({
+                "platform": "desktop",
                 "connected": connected,
                 "connectionError": err_msg,
                 "env": env,
@@ -356,26 +325,52 @@ impl AppState {
                 Ok(serde_json::json!({ "ok": true }))
             }
 
-            // ===================== STEAM WEB AUTH (QR + COOKIES) =====================
+            // ===================== STEAM WEB AUTH (QR + CREDENTIALS + COOKIES) =====================
             "beginQrAuth" => {
-                let qr = begin_qr_auth().await?;
+                let qr = begin_qr_auth("NextSAM (Windows)").await?;
                 Ok(serde_json::to_value(qr).unwrap_or_default())
             }
 
-            "pollQrAuth" => {
+            "beginCredentialsAuth" => {
+                let user = params["username"].as_str().unwrap_or("");
+                let pass = params["password"].as_str().unwrap_or("");
+                let res = begin_credentials_auth(user, pass, "NextSAM (Windows)").await?;
+                Ok(serde_json::to_value(res).unwrap_or_default())
+            }
+
+            "submitSteamGuard" => {
+                let cid = params["clientId"].as_str().ok_or("clientId ausente")?;
+                let sid = params["steamId64"].as_str().ok_or("steamId64 ausente")?;
+                let code = params["code"].as_str().unwrap_or("");
+                let ctype = params["codeType"].as_str().unwrap_or("device_code");
+                submit_steam_guard_code(cid, sid, code, ctype).await?;
+                Ok(serde_json::json!({ "ok": true }))
+            }
+
+            "pollQrAuth" | "pollAuth" => {
                 let cid = params["clientId"].as_str().ok_or("clientId ausente")?;
                 let rid = params["requestId"].as_str().ok_or("requestId ausente")?;
-                let res = poll_qr_auth(cid, rid).await?;
-                if res.status == "authenticated" {
-                    *self.web_session.lock().unwrap() = load_saved_session();
+                let res = poll_auth_session(cid, rid).await?;
+                if let Some(ref sess) = res.session {
+                    save_session(sess)?;
+                    *self.web_session.lock().unwrap() = Some(sess.clone());
                 }
-                Ok(serde_json::to_value(res).unwrap_or_default())
+                Ok(serde_json::json!({
+                    "status": res.status,
+                    "newClientId": res.new_client_id,
+                    "newChallengeUrl": res.new_challenge_url,
+                    "newQrSvg": res.new_qr_svg,
+                    "steamId64": res.session.as_ref().map(|s| s.steam_id64.to_string()),
+                    "accountName": res.session.as_ref().map(|s| s.account_name.clone()),
+                    "error": res.error,
+                }))
             }
 
             "loginWithCookies" => {
                 let sls = params["steamLoginSecure"].as_str().unwrap_or("");
                 let sid = params["sessionId"].as_str().unwrap_or("");
                 let session = login_with_cookies(sls, sid).await?;
+                save_session(&session)?;
                 *self.web_session.lock().unwrap() = Some(session.clone());
                 Ok(serde_json::json!({
                     "ok": true,

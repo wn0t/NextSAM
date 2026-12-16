@@ -288,32 +288,4 @@ pub async fn clear_recent_activity_workers() -> usize {
     successes
 }
 
-pub async fn fetch_global_rarity(app_id: u32) -> std::collections::HashMap<String, f64> {
-    let mut map = std::collections::HashMap::new();
-    let Ok(client) = crate::steam_auth::build_http_client() else {
-        return map;
-    };
-    let url = format!(
-        "https://api.steampowered.com/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/?gameid={app_id}"
-    );
-    let Ok(resp) = client.get(&url).send().await else {
-        return map;
-    };
-    let Ok(json) = resp.json::<serde_json::Value>().await else {
-        return map;
-    };
-    if let Some(arr) = json["achievementpercentages"]["achievements"].as_array() {
-        for item in arr {
-            let Some(name) = item["name"].as_str() else {
-                continue;
-            };
-            let percent = item["percent"]
-                .as_f64()
-                .or_else(|| item["percent"].as_str().and_then(|s| s.parse::<f64>().ok()));
-            if let Some(p) = percent {
-                map.insert(name.to_lowercase(), p);
-            }
-        }
-    }
-    map
-}
+pub use nextsam_core::steam_auth::fetch_global_rarity;

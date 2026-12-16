@@ -1,12 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod accounts;
-mod card_farm;
 mod farm_manager;
 mod settings;
 mod state;
 mod steam_api;
-mod steam_auth;
 mod steam_env;
 mod vdf;
 mod worker;
@@ -25,10 +23,10 @@ use wry::{WebContext, WebViewBuilder};
 use crate::settings::data_dir;
 use crate::state::AppState;
 
-const HTML_INDEX: &str = include_str!("../ui/index.html");
-const CSS_STYLE: &str = include_str!("../ui/style.css");
-const JS_APP: &str = include_str!("../ui/app.js");
-const PNG_LOGO: &[u8] = include_bytes!("../assets/NextSAM-mark.png");
+const HTML_INDEX: &str = include_str!("../../../ui/index.html");
+const CSS_STYLE: &str = include_str!("../../../ui/style.css");
+const JS_APP: &str = include_str!("../../../ui/app.js");
+const PNG_LOGO: &[u8] = include_bytes!("../../../assets/NextSAM-mark.png");
 
 #[derive(Debug)]
 enum UserEvent {

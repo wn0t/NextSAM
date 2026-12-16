@@ -5,20 +5,34 @@
 (() => {
   "use strict";
 
-  // -------------------- RPC Bridge (JS <-> Rust wry IPC) --------------------
+  // -------------------- RPC Bridge (Desktop wry IPC OR Android JNI Bridge) --------------------
+  const IS_ANDROID = typeof window.NextSAMAndroid !== "undefined";
+  if (IS_ANDROID) {
+    document.documentElement.setAttribute("data-platform", "android");
+  }
+
   let reqSeq = 1;
   const pending = new Map();
+
+  function postRaw(payload) {
+    const str = JSON.stringify(payload);
+    if (IS_ANDROID) {
+      window.NextSAMAndroid.postMessage(str);
+    } else if (window.ipc) {
+      window.ipc.postMessage(str);
+    }
+  }
 
   function rpc(method, params = {}) {
     return new Promise((resolve, reject) => {
       const id = reqSeq++;
       pending.set(id, { resolve, reject });
-      window.ipc.postMessage(JSON.stringify({ id, method, params }));
+      postRaw({ id, method, params });
     });
   }
 
   function sendWindowCmd(cmd) {
-    window.ipc.postMessage(JSON.stringify({ method: cmd }));
+    if (!IS_ANDROID) postRaw({ method: cmd });
   }
 
   window.__nextsamResolve = (res) => {
@@ -89,6 +103,8 @@
     },
     qrTimer: null,
     qrSession: null,
+    credsSession: null,
+    credsTimer: null,
   };
 
   // -------------------- Helpers --------------------
@@ -194,8 +210,11 @@
   };
 
   function navigate(page) {
+    if (IS_ANDROID && (page === "library" || page === "achievements")) {
+      page = "cards";
+    }
     state.page = page;
-    document.querySelectorAll(".nav-item").forEach((b) => {
+    document.querySelectorAll(".nav-item, .mob-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.page === page);
     });
 
@@ -217,7 +236,7 @@
     if (page === "cards") renderCardAuthView();
   }
 
-  document.querySelectorAll(".nav-item[data-page]").forEach((btn) => {
+  document.querySelectorAll(".nav-item[data-page], .mob-btn[data-page]").forEach((btn) => {
     btn.addEventListener("click", () => navigate(btn.dataset.page));
   });
   $("userCardBtn").onclick = () => navigate("accounts");
@@ -274,35 +293,56 @@
   });
 
   // -------------------- Initial Bootstrap & Sync --------------------
+  function applySnapshot(data) {
+    state.connected = !!data.connected;
+    state.connectionError = data.connectionError || null;
+    state.env = data.env || null;
+    state.games = data.games || [];
+    if (!IS_ANDROID && data.accounts) state.accounts = data.accounts;
+    state.settings = { ...state.settings, ...(data.settings || {}) };
+    state.webAuth = data.webAuth || { authenticated: false };
+    state.badgeGames = data.badgeGames || [];
+    if (data.hoursFarm) state.hoursFarm = data.hoursFarm;
+    if (data.cardFarm) state.cardFarm = data.cardFarm;
+
+    applyTheme(state.settings.theme, false);
+    syncPersonaSelectors(state.settings.farmPersonaStatus || "invisible");
+    applySettingsToUI();
+    renderSteamStatus();
+    renderLibrary();
+    renderFarmPicker();
+    renderAccounts();
+    renderHoursFarmState();
+    renderCardAuthView();
+    renderCardFarmState();
+  }
+
   async function bootstrap(isSync = false) {
     $("syncBtn").disabled = true;
     try {
       const data = await rpc(isSync ? "sync" : "init");
-      state.connected = !!data.connected;
-      state.connectionError = data.connectionError || null;
-      state.env = data.env || null;
-      state.games = data.games || [];
-      state.accounts = data.accounts || [];
-      state.settings = { ...state.settings, ...(data.settings || {}) };
-      state.webAuth = data.webAuth || { authenticated: false };
-      state.badgeGames = data.badgeGames || [];
-      if (data.hoursFarm) state.hoursFarm = data.hoursFarm;
-      if (data.cardFarm) state.cardFarm = data.cardFarm;
+      applySnapshot(data);
 
-      applyTheme(state.settings.theme, false);
-      syncPersonaSelectors(state.settings.farmPersonaStatus || "invisible");
-      applySettingsToUI();
-      renderSteamStatus();
-      renderLibrary();
-      renderFarmPicker();
-      renderAccounts();
-      renderHoursFarmState();
-      renderCardAuthView();
-      renderCardFarmState();
+      if (IS_ANDROID) {
+        $("androidBatteryCard").classList.remove("hidden");
+        refreshBatteryStatus();
+        await refreshAccounts();
+        if (!isSync && !state.connected) {
+          // Auto-restore last active Keystore account on Android launch
+          try {
+            const auto = await rpc("autoConnectVault");
+            if (auto && auto.connected) {
+              applySnapshot(auto);
+              await refreshAccounts();
+              scanCardDrops(true);
+            }
+          } catch (_) {}
+        }
+        if (!isSync) navigate("cards");
+      }
 
       if (isSync) showToast("Biblioteca sincronizada com a Steam.");
 
-      // Auto-scan card drops silently on startup if already authenticated via DPAPI!
       if (!isSync && state.webAuth.authenticated && state.badgeGames.length === 0) {
         scanCardDrops(true);
       }
@@ -311,6 +351,29 @@
     } finally {
       $("syncBtn").disabled = false;
     }
+  }
+
+  async function refreshBatteryStatus() {
+    if (!IS_ANDROID) return;
+    try {
+      const res = await rpc("getBatteryStatus");
+      if (res.exempt) {
+        $("batteryStatusDesc").textContent = "Otimização de bateria já desativada! O farm pode rodar livremente em segundo plano.";
+        $("requestBatteryBtn").textContent = "Ativado";
+        $("requestBatteryBtn").disabled = true;
+      } else {
+        $("batteryStatusDesc").textContent = "Desative a otimização de bateria para o Android não encerrar o farm com a tela desligada.";
+        $("requestBatteryBtn").textContent = "Permitir";
+        $("requestBatteryBtn").disabled = false;
+      }
+    } catch (_) {}
+  }
+
+  if ($("requestBatteryBtn")) {
+    $("requestBatteryBtn").onclick = async () => {
+      await rpc("requestBatteryExemption");
+      setTimeout(refreshBatteryStatus, 1800);
+    };
   }
 
   $("syncBtn").onclick = () => bootstrap(true);
@@ -625,9 +688,128 @@
       const tab = b.dataset.authTab;
       document.querySelectorAll("#authMethodSeg .seg-btn").forEach((x) => x.classList.toggle("active", x === b));
       $("authTabQr").classList.toggle("hidden", tab !== "qr");
+      $("authTabCreds").classList.toggle("hidden", tab !== "creds");
       $("authTabCookies").classList.toggle("hidden", tab !== "cookies");
     };
   });
+
+  // Default to Login + Steam Guard on Android (single phone cannot scan its own screen!)
+  if (IS_ANDROID) {
+    const credsTabBtn = document.querySelector('#authMethodSeg .seg-btn[data-auth-tab="creds"]');
+    if (credsTabBtn) credsTabBtn.click();
+  }
+
+  function stopCredsPolling() {
+    if (state.credsTimer) {
+      clearInterval(state.credsTimer);
+      state.credsTimer = null;
+    }
+    state.credsSession = null;
+  }
+
+  $("loginCredsBtn").onclick = async () => {
+    stopCredsPolling();
+    const username = $("credUser").value.trim();
+    const password = $("credPass").value;
+    if (!username || !password) {
+      showToast("Informe usuário e senha da Steam.");
+      return;
+    }
+    $("loginCredsBtn").disabled = true;
+    $("credsStatusText").textContent = "Autenticando com RSA da Steam...";
+    $("guardCodeBox").classList.add("hidden");
+    try {
+      const res = await rpc("beginCredentialsAuth", { username, password });
+      state.credsSession = {
+        clientId: res.clientId,
+        requestId: res.requestId,
+        steamId64: res.steamId64,
+        codeType: res.confirmations?.includes("email_code") && !res.confirmations?.includes("device_code")
+          ? "email_code"
+          : "device_code",
+      };
+
+      const confs = res.confirmations || [];
+      if (confs.includes("device_confirmation")) {
+        $("credsStatusText").textContent = "Aprove a notificação no app Steam Guard (ou digite o código 2FA abaixo).";
+        $("guardCodeBox").classList.remove("hidden");
+      } else if (confs.includes("device_code")) {
+        $("credsStatusText").textContent = "Digite o código do Steam Guard Mobile.";
+        $("guardCodeLabel").textContent = "Código Steam Guard (App Mobile)";
+        $("guardCodeBox").classList.remove("hidden");
+      } else if (confs.includes("email_code")) {
+        $("credsStatusText").textContent = "Digite o código enviado para o seu e-mail.";
+        $("guardCodeLabel").textContent = "Código Steam Guard (E-mail)";
+        $("guardCodeBox").classList.remove("hidden");
+      } else {
+        $("credsStatusText").textContent = "Finalizando sessão...";
+      }
+
+      const pollOnce = async () => {
+        if (!state.credsSession) return;
+        try {
+          const poll = await rpc("pollAuth", {
+            clientId: state.credsSession.clientId,
+            requestId: state.credsSession.requestId,
+          });
+          if (poll.status === "authenticated") {
+            stopCredsPolling();
+            $("credPass").value = "";
+            $("credGuardCode").value = "";
+            $("guardCodeBox").classList.add("hidden");
+            if (poll.snapshot) {
+              applySnapshot(poll.snapshot);
+            } else {
+              state.webAuth = { authenticated: true, steamId64: poll.steamId64, accountName: poll.accountName };
+              renderCardAuthView();
+            }
+            if (IS_ANDROID) await refreshAccounts();
+            showToast("Conectado à Steam com sucesso!");
+            scanCardDrops(false);
+          } else if (poll.status === "expired") {
+            stopCredsPolling();
+            $("credsStatusText").textContent = poll.error || "Sessão expirou. Tente novamente.";
+          }
+        } catch (err) {
+          stopCredsPolling();
+          $("credsStatusText").textContent = err.message;
+        }
+      };
+
+      await pollOnce();
+      if (state.credsSession) {
+        state.credsTimer = setInterval(pollOnce, Math.max(3000, Math.round((res.intervalSecs || 4) * 1000)));
+      }
+    } catch (e) {
+      $("credsStatusText").textContent = e.message;
+      showToast(e.message);
+    } finally {
+      $("loginCredsBtn").disabled = false;
+    }
+  };
+
+  $("submitGuardBtn").onclick = async () => {
+    if (!state.credsSession) return;
+    const code = $("credGuardCode").value.trim();
+    if (!code) {
+      showToast("Digite o código do Steam Guard.");
+      return;
+    }
+    $("submitGuardBtn").disabled = true;
+    try {
+      await rpc("submitSteamGuard", {
+        clientId: state.credsSession.clientId,
+        steamId64: state.credsSession.steamId64,
+        code,
+        codeType: state.credsSession.codeType,
+      });
+      $("credsStatusText").textContent = "Código aceito! Concluindo login...";
+    } catch (e) {
+      showToast(e.message);
+    } finally {
+      $("submitGuardBtn").disabled = false;
+    }
+  };
 
   function stopQrPolling() {
     if (state.qrTimer) {
@@ -653,13 +835,18 @@
           const poll = await rpc("pollQrAuth", state.qrSession);
           if (poll.status === "authenticated") {
             stopQrPolling();
-            state.webAuth = {
-              authenticated: true,
-              steamId64: poll.steamId64,
-              accountName: poll.accountName,
-            };
-            showToast("Conectado à Steam Web via QR Code!");
-            renderCardAuthView();
+            if (poll.snapshot) {
+              applySnapshot(poll.snapshot);
+            } else {
+              state.webAuth = {
+                authenticated: true,
+                steamId64: poll.steamId64,
+                accountName: poll.accountName,
+              };
+              renderCardAuthView();
+            }
+            if (IS_ANDROID) await refreshAccounts();
+            showToast("Conectado à Steam via QR Code!");
             scanCardDrops(false);
           } else if (poll.status === "updated" && poll.newQrSvg) {
             if (poll.newClientId) state.qrSession.clientId = poll.newClientId;
@@ -1063,8 +1250,12 @@
           <div class="muted-sm" style="color:var(--dim);">${formatRelativeUnix(acc.timestamp)}</div>
         </div>
         <div class="account-actions">
-          <button class="btn btn-ghost btn-sm" data-shortcut-idx="${i}">Criar atalho</button>
-          <button class="btn ${acc.isActive ? "btn-ghost" : "btn-primary"} btn-sm" data-switch-idx="${i}" ${acc.isActive ? "disabled" : ""}>Trocar conta</button>
+          ${IS_ANDROID
+            ? `<button class="btn btn-ghost btn-sm danger-text" data-remove-idx="${i}">Remover</button>
+               <button class="btn ${acc.isActive && state.connected ? "btn-ghost" : "btn-primary"} btn-sm" data-switch-idx="${i}">${acc.isActive && state.connected ? "Conectada" : "Usar conta"}</button>`
+            : `<button class="btn btn-ghost btn-sm" data-shortcut-idx="${i}">Criar atalho</button>
+               <button class="btn ${acc.isActive ? "btn-ghost" : "btn-primary"} btn-sm" data-switch-idx="${i}" ${acc.isActive ? "disabled" : ""}>Trocar conta</button>`
+          }
         </div>
       </div>`
       )
@@ -1085,10 +1276,33 @@
       return;
     }
 
+    const rmBtn = e.target.closest("[data-remove-idx]");
+    if (rmBtn && IS_ANDROID) {
+      const acc = state.accounts[Number(rmBtn.dataset.removeIdx)];
+      if (!acc) return;
+      state.accounts = await rpc("removeVaultAccount", { steamId64: acc.steamId64 });
+      renderAccounts();
+      showToast(`Conta ${acc.displayName} removida do cofre.`);
+      return;
+    }
+
     const swBtn = e.target.closest("[data-switch-idx]");
     if (swBtn) {
       const acc = state.accounts[Number(swBtn.dataset.switchIdx)];
       if (!acc) return;
+      if (IS_ANDROID) {
+        showToast(`Conectando ${acc.displayName}...`);
+        try {
+          const snap = await rpc("switchAccount", { steamId64: acc.steamId64 });
+          applySnapshot(snap);
+          await refreshAccounts();
+          showToast(`Conta ativa: ${acc.displayName}!`);
+          scanCardDrops(true);
+        } catch (err) {
+          showToast(err.message);
+        }
+        return;
+      }
       const ok = await showConfirm(
         "Trocar de conta",
         `Entrar na Steam como "${acc.displayName}"?\n\nA Steam será encerrada e iniciada novamente automaticamente.`

@@ -5,18 +5,17 @@ use std::process::Command;
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rerun-if-changed=ui/index.html");
-    println!("cargo:rerun-if-changed=ui/style.css");
-    println!("cargo:rerun-if-changed=ui/app.js");
-    println!("cargo:rerun-if-changed=assets/NextSAM.ico");
+    println!("cargo:rerun-if-changed=../../ui/index.html");
+    println!("cargo:rerun-if-changed=../../ui/style.css");
+    println!("cargo:rerun-if-changed=../../ui/app.js");
+    println!("cargo:rerun-if-changed=../../assets/NextSAM.ico");
 
     let out_dir = match env::var("OUT_DIR") {
         Ok(d) => PathBuf::from(d),
         Err(_) => return,
     };
 
-    // 1. Embed Windows executable icon (.ico) using windres if available
-    let ico_path = Path::new("assets/NextSAM.ico");
+    let ico_path = Path::new("../../assets/NextSAM.ico");
     if ico_path.exists() {
         let rc_path = out_dir.join("nextsam_icon.rc");
         let res_obj = out_dir.join("nextsam_icon.o");
@@ -43,15 +42,11 @@ fn main() {
         }
     }
 
-    // 2. Copy WebView2Loader.dll next to NextSAM.exe on windows-gnu targets
-    if let Some(profile_dir) = out_dir.ancestors().nth(4) {
-        if let Some(dll) = find_webview2_loader(&profile_dir.join("build")) {
-            let _ = fs::copy(&dll, profile_dir.join("WebView2Loader.dll"));
-        }
-    }
-    if let Some(profile_dir) = out_dir.ancestors().nth(3) {
-        if let Some(dll) = find_webview2_loader(&profile_dir.join("build")) {
-            let _ = fs::copy(&dll, profile_dir.join("WebView2Loader.dll"));
+    for depth in [3usize, 4usize] {
+        if let Some(profile_dir) = out_dir.ancestors().nth(depth) {
+            if let Some(dll) = find_webview2_loader(&profile_dir.join("build")) {
+                let _ = fs::copy(&dll, profile_dir.join("WebView2Loader.dll"));
+            }
         }
     }
 }
@@ -62,7 +57,6 @@ fn find_webview2_loader(build_dir: &Path) -> Option<PathBuf> {
         let name = entry.file_name();
         let s = name.to_string_lossy();
         if s == "webview2-com-sys" {
-            // New Cargo layout: build/webview2-com-sys/<hash>/out/x64/WebView2Loader.dll
             if let Ok(sub) = fs::read_dir(entry.path()) {
                 for hash_dir in sub.flatten() {
                     let cand = hash_dir.path().join("out").join("x64").join("WebView2Loader.dll");
@@ -72,7 +66,6 @@ fn find_webview2_loader(build_dir: &Path) -> Option<PathBuf> {
                 }
             }
         } else if s.starts_with("webview2-com-sys-") {
-            // Classic Cargo layout: build/webview2-com-sys-<hash>/out/x64/WebView2Loader.dll
             let cand = entry.path().join("out").join("x64").join("WebView2Loader.dll");
             if cand.exists() {
                 return Some(cand);
