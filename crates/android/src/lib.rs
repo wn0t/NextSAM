@@ -27,6 +27,9 @@ fn call_kotlin_event(event: &str, payload_json: &str) {
                 "(Ljava/lang/String;Ljava/lang/String;)V",
                 &[JValue::Object(&j_ev), JValue::Object(&j_pl)],
             );
+            if matches!(env.exception_check(), Ok(true)) {
+                let _ = env.exception_clear();
+            }
         }
     }
 }
@@ -47,6 +50,9 @@ fn call_kotlin_response(req_id: i64, ok: bool, payload_json: &str) {
                     JValue::Object(&j_pl),
                 ],
             );
+            if matches!(env.exception_check(), Ok(true)) {
+                let _ = env.exception_clear();
+            }
         }
     }
 }
@@ -54,7 +60,7 @@ fn call_kotlin_response(req_id: i64, ok: bool, payload_json: &str) {
 #[no_mangle]
 pub extern "system" fn Java_com_nextsam_app_RustBridge_nativeInit(
     mut env: JNIEnv,
-    class: JClass,
+    _class: JClass,
     data_dir: JString,
 ) -> jboolean {
     let dir_str: String = match env.get_string(&data_dir) {
@@ -68,8 +74,14 @@ pub extern "system" fn Java_com_nextsam_app_RustBridge_nativeInit(
         }
     }
     if BRIDGE_CLASS.get().is_none() {
-        if let Ok(gref) = env.new_global_ref(class) {
-            let _ = BRIDGE_CLASS.set(gref);
+        // Always look up the genuine jclass explicitly so static JNI calls never receive an instance.
+        if let Ok(real_cls) = env.find_class("com/nextsam/app/RustBridge") {
+            if let Ok(gref) = env.new_global_ref(real_cls) {
+                let _ = BRIDGE_CLASS.set(gref);
+            }
+        }
+        if matches!(env.exception_check(), Ok(true)) {
+            let _ = env.exception_clear();
         }
     }
 

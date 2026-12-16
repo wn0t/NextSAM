@@ -6,15 +6,20 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
 
@@ -30,10 +35,11 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Pure OLED black system bars matching NextSAM's OLED theme
-        WindowCompat.setDecorFitsSystemWindows(window, true)
-        window.statusBarColor = Color.BLACK
-        window.navigationBarColor = Color.BLACK
+        // Android 15+ (Galaxy S23 One UI 7) safe edge-to-edge with pure OLED black backing
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        insetsController.isAppearanceLightStatusBars = false
+        insetsController.isAppearanceLightNavigationBars = false
 
         RustBridge.ensureInitialized(this)
 
@@ -49,6 +55,10 @@ class MainActivity : AppCompatActivity() {
             .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
 
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(Color.BLACK)
+        }
+
         webView = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
             settings.javaScriptEnabled = true
@@ -61,7 +71,6 @@ class MainActivity : AppCompatActivity() {
                     request: WebResourceRequest
                 ): WebResourceResponse? {
                     val uri = request.url
-                    // Map root paths (`/style.css`, `/app.js`, `/logo.png`) cleanly into `assets/www/`
                     if (uri.host == "appassets.androidplatform.net") {
                         val path = uri.path ?: "/"
                         val mapped = if (path.startsWith("/www/")) {
@@ -78,7 +87,24 @@ class MainActivity : AppCompatActivity() {
             addJavascriptInterface(AndroidJsBridge(), "NextSAMAndroid")
         }
 
-        setContentView(webView)
+        root.addView(
+            webView,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+
+        // Apply system bar & keyboard insets cleanly so UI never hides under S23 notch or gesture bar
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, windowInsets ->
+            val bars = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
+            )
+            v.updatePadding(left = bars.left, top = bars.top, right = bars.right, bottom = bars.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+
+        setContentView(root)
 
         RustBridge.onResponse = { id, ok, payloadJson ->
             val wrapper = JSONObject().apply {
@@ -136,10 +162,14 @@ class MainActivity : AppCompatActivity() {
                 val method = msg.optString("method", "")
                 val params = msg.optJSONObject("params") ?: JSONObject()
 
-                // Handle Android-native Keystore Multi-Account Vault & Battery APIs directly
                 when (method) {
                     "getAccounts" -> {
-                        val arr = AccountVault.listAccountsForUi(this@MainActivity)
+                        val arr = try {
+                            AccountVault.listAccountsForUi(this@MainActivity)
+                        } catch (t: Throwable) {
+                            Log.e("NextSAM", "listAccountsForUi failed", t)
+                            org.json.JSONArray()
+                        }
                         respond(id, true, arr.toString())
                         return
                     }
@@ -163,7 +193,12 @@ class MainActivity : AppCompatActivity() {
                         return
                     }
                     "autoConnectVault" -> {
-                        val session = AccountVault.getActiveSession(this@MainActivity)
+                        val session = try {
+                            AccountVault.getActiveSession(this@MainActivity)
+                        } catch (t: Throwable) {
+                            Log.e("NextSAM", "getActiveSession failed", t)
+                            null
+                        }
                         if (session == null) {
                             respond(id, true, JSONObject().put("connected", false).toString())
                             return
@@ -189,10 +224,9 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
-                // Forward everything else directly into Rust Tokio Engine via JNI!
                 RustBridge.nativeRpc(id, method, params.toString())
-            } catch (e: Exception) {
-                e.printStackTrace()
+            } catch (t: Throwable) {
+                Log.e("NextSAM", "postMessage failed", t)
             }
         }
 

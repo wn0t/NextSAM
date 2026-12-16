@@ -17,6 +17,7 @@ $env:PATH = "$Jdk\bin;$env:USERPROFILE\.cargo\bin;$Sdk\platform-tools;$env:PATH"
 Push-Location $Root
 try {
     Write-Host "==> 1/3 Compilando biblioteca nativa Rust (arm64-v8a + armeabi-v7a)..." -ForegroundColor Cyan
+    $env:RUSTFLAGS = "-C link-arg=-Wl,-z,max-page-size=16384"
     cargo ndk -t arm64-v8a -t armeabi-v7a -o android\app\src\main\jniLibs build -p nextsam-android --release
     if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar libnextsam_android.so com cargo-ndk." }
 

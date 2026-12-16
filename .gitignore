@@ -9,5 +9,7 @@ android/local.properties
 android/app/src/main/jniLibs/
 android/app/src/main/assets/www/
 AndroidVersion/
+NextSAM-gh-pages/
+/release/
 release/*.old*.exe
 release/*.prev.exe

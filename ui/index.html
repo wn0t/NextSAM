@@ -113,7 +113,7 @@
         <div class="topbar-right no-drag">
           <div class="steam-pill" id="steamStatusPill">
             <span class="dot dot-gray" id="steamDot"></span>
-            <span id="steamPillText">Conectando à Steam...</span>
+            <span id="steamPillText" data-i18n="steam.connecting">Conectando à Steam...</span>
           </div>
           <button class="btn btn-ghost btn-sm" id="syncBtn">
             <svg viewBox="0 0 24 24" class="ico-sm"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
@@ -121,9 +121,9 @@
           </button>
           <div class="divider-v"></div>
           <div class="win-controls">
-            <button class="win-btn" id="btnMin" title="Minimizar">&#x2013;</button>
-            <button class="win-btn" id="btnMax" title="Maximizar">&#x25A1;</button>
-            <button class="win-btn win-close" id="btnClose" title="Fechar">&#x2715;</button>
+            <button class="win-btn" id="btnMin" title="Minimize">&#x2013;</button>
+            <button class="win-btn" id="btnMax" title="Maximize">&#x25A1;</button>
+            <button class="win-btn win-close" id="btnClose" title="Close">&#x2715;</button>
           </div>
         </div>
       </header>
@@ -131,11 +131,10 @@
       <!-- ==================== PAGE: LIBRARY & ACHIEVEMENTS ==================== -->
       <section class="page active" id="page-library">
         <div class="library-grid" id="librarySplit">
-          <!-- Left: Library list -->
           <div class="panel library-panel" id="librarySidebarPanel">
             <div class="search-field">
               <svg viewBox="0 0 24 24" class="ico-sm"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <input type="text" id="libSearch" placeholder="Buscar na biblioteca..." autocomplete="off" />
+              <input type="text" id="libSearch" data-i18n-placeholder="lib.search" placeholder="Buscar na biblioteca..." autocomplete="off" />
             </div>
             <div class="lib-toolbar">
               <span class="muted-sm" id="libCountLabel">0 jogos</span>
@@ -144,14 +143,13 @@
             <div class="scroll-list" id="libList"></div>
           </div>
 
-          <!-- Right: Game detail & Achievements -->
           <div class="panel detail-panel">
             <div class="hero-banner" id="heroBanner">
               <div class="hero-bg" id="heroBg"></div>
               <div class="hero-fade"></div>
               <div class="hero-content">
                 <div class="hero-appid" id="heroAppId">APP ID —</div>
-                <h2 class="hero-title" id="heroTitle">Selecione um jogo</h2>
+                <h2 class="hero-title" id="heroTitle" data-i18n="hero.selectGame">Selecione um jogo</h2>
                 <div class="hero-metrics">
                   <div class="metric">
                     <span class="metric-val" id="heroPlaytime">0h</span>
@@ -175,30 +173,30 @@
               <div class="ach-toolbar-left">
                 <div class="search-field compact" style="width: 240px;">
                   <svg viewBox="0 0 24 24" class="ico-sm"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                  <input type="text" id="achSearch" placeholder="Filtrar conquistas..." autocomplete="off" />
+                  <input type="text" id="achSearch" data-i18n-placeholder="ach.search" placeholder="Filtrar conquistas..." autocomplete="off" />
                 </div>
                 <div class="segmented compact" id="achFilterSeg">
-                  <button class="seg-btn active" data-filter="all">Todas</button>
-                  <button class="seg-btn" data-filter="locked">Bloqueadas</button>
-                  <button class="seg-btn" data-filter="unlocked">Desbloqueadas</button>
+                  <button class="seg-btn active" data-filter="all" data-i18n="ach.filterAll">Todas</button>
+                  <button class="seg-btn" data-filter="locked" data-i18n="ach.filterLocked">Bloqueadas</button>
+                  <button class="seg-btn" data-filter="unlocked" data-i18n="ach.filterUnlocked">Desbloqueadas</button>
                 </div>
               </div>
               <div class="ach-toolbar-right">
-                <button class="btn btn-ghost btn-sm" id="lockAllBtn" disabled>Bloquear todas</button>
-                <button class="btn btn-ghost btn-sm accent-text" id="unlockAllBtn" disabled>✦ Desbloquear todas</button>
+                <button class="btn btn-ghost btn-sm" id="lockAllBtn" data-i18n="ach.lockAll" disabled>Bloquear todas</button>
+                <button class="btn btn-ghost btn-sm accent-text" id="unlockAllBtn" data-i18n="ach.unlockAll" disabled>✦ Desbloquear todas</button>
               </div>
             </div>
 
             <div class="scroll-list ach-list" id="achList">
-              <div class="empty-state" id="achEmpty">Clique em um jogo na biblioteca para gerenciar conquistas ou farmar horas.</div>
+              <div class="empty-state" id="achEmpty" data-i18n="ach.emptyPrompt">Clique em um jogo na biblioteca para gerenciar conquistas ou farmar horas.</div>
             </div>
 
             <div class="ach-footer">
               <div class="ach-summary">
                 <span class="dot dot-accent"></span>
-                <span id="achSummaryText">0 de 0 selecionadas</span>
+                <span id="achSummaryText">0 / 0</span>
               </div>
-              <button class="btn btn-primary" id="applyAchBtn" disabled>Aplicar alterações</button>
+              <button class="btn btn-primary" id="applyAchBtn" data-i18n="ach.apply" disabled>Aplicar alterações</button>
             </div>
           </div>
         </div>
@@ -208,46 +206,45 @@
       <section class="page" id="page-cards">
         <div class="page-scroll">
           <div class="page-inner">
-            <!-- Auth Gate (Shown when not logged into Steam Web) -->
             <div class="card auth-card" id="cardAuthGate">
               <div class="auth-header">
                 <div class="icon-circle accent">
                   <svg viewBox="0 0 24 24"><rect x="4" y="3" width="12" height="18" rx="2"/><path d="M16 7h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9"/></svg>
                 </div>
                 <div>
-                  <h2 class="section-title">Conectar Conta Web da Steam para Farm de Cartas</h2>
-                  <p class="muted-text">Para detectar exatamente quais jogos têm drops de cartas restantes e atualizar em tempo real, conecte sua sessão Web da Steam. Suas credenciais ficam criptografadas localmente via Windows DPAPI.</p>
+                  <h2 class="section-title" data-i18n="cards.authTitle">Conectar Conta Steam para Farm de Cartas</h2>
+                  <p class="muted-text" data-i18n="cards.authDesc">Conecte sua conta Steam para detectar todos os jogos com drops restantes e farmar automaticamente. Suas credenciais ficam criptografadas localmente.</p>
                 </div>
               </div>
 
               <div class="segmented" id="authMethodSeg" style="max-width: 480px; margin-top: 18px;">
-                <button class="seg-btn active" data-auth-tab="qr">QR Code Steam</button>
-                <button class="seg-btn" data-auth-tab="creds">Login + Guard</button>
-                <button class="seg-btn" data-auth-tab="cookies">Cookies</button>
+                <button class="seg-btn active" data-auth-tab="qr" data-i18n="cards.tabQr">QR Code Steam</button>
+                <button class="seg-btn" data-auth-tab="creds" data-i18n="cards.tabCreds">Login + Guard</button>
+                <button class="seg-btn" data-auth-tab="cookies" data-i18n="cards.tabCookies">Cookies</button>
               </div>
 
-              <!-- Credentials + Steam Guard Panel (Best on Mobile / Single Device) -->
+              <!-- Credentials + Steam Guard Panel -->
               <div class="auth-panel hidden" id="authTabCreds">
                 <div class="cookie-form">
                   <div class="form-group">
-                    <label>Usuário Steam <span class="req">*</span></label>
-                    <input type="text" class="text-input" id="credUser" placeholder="Nome de login da Steam" autocomplete="username" />
+                    <label><span data-i18n="auth.userLabel">Usuário Steam</span> <span class="req">*</span></label>
+                    <input type="text" class="text-input" id="credUser" data-i18n-placeholder="auth.userPlaceholder" placeholder="Nome de login da Steam" autocomplete="username" />
                   </div>
                   <div class="form-group">
-                    <label>Senha <span class="req">*</span></label>
-                    <input type="password" class="text-input" id="credPass" placeholder="Sua senha (criptografada com RSA da Steam)" autocomplete="current-password" />
+                    <label><span data-i18n="auth.passLabel">Senha</span> <span class="req">*</span></label>
+                    <input type="password" class="text-input" id="credPass" data-i18n-placeholder="auth.passPlaceholder" placeholder="Sua senha (criptografada com RSA da Steam)" autocomplete="current-password" />
                   </div>
                   <div class="hidden" id="guardCodeBox">
                     <div class="form-group">
-                      <label id="guardCodeLabel">Código Steam Guard (2FA ou Email)</label>
+                      <label id="guardCodeLabel" data-i18n="auth.guardLabel">Código Steam Guard (2FA ou Email)</label>
                       <div style="display:flex; gap:8px;">
                         <input type="text" class="text-input" id="credGuardCode" placeholder="Ex: X7K9P" style="flex:1; text-transform:uppercase;" />
-                        <button class="btn btn-primary" id="submitGuardBtn">Enviar Código</button>
+                        <button class="btn btn-primary" id="submitGuardBtn" data-i18n="auth.submitGuard">Enviar Código</button>
                       </div>
                     </div>
                   </div>
                   <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-                    <button class="btn btn-primary" id="loginCredsBtn">Entrar na Steam</button>
+                    <button class="btn btn-primary" id="loginCredsBtn" data-i18n="auth.signIn">Entrar na Steam</button>
                     <span class="muted-sm" id="credsStatusText"></span>
                   </div>
                 </div>
@@ -257,14 +254,14 @@
               <div class="auth-panel" id="authTabQr">
                 <div class="qr-layout">
                   <div class="qr-box" id="qrContainer">
-                    <div class="qr-placeholder">Clique em "Gerar QR Code"</div>
+                    <div class="qr-placeholder" data-i18n="cards.qrPlaceholder">Clique em "Gerar QR Code"</div>
                   </div>
                   <div class="qr-steps">
-                    <div class="step-row"><span class="step-num">1</span><span>Clique em <strong>Gerar QR Code</strong> abaixo.</span></div>
-                    <div class="step-row"><span class="step-num">2</span><span>Abra o aplicativo <strong>Steam Mobile</strong> no celular → aba <strong>Steam Guard</strong>.</span></div>
-                    <div class="step-row"><span class="step-num">3</span><span>Escaneie o código e aprove o login. O NextSAM detecta automaticamente!</span></div>
+                    <div class="step-row"><span class="step-num">1</span><span data-i18n="cards.qrStep1">Clique em Gerar QR Code abaixo.</span></div>
+                    <div class="step-row"><span class="step-num">2</span><span data-i18n="cards.qrStep2">Abra o app Steam Mobile no celular → aba Steam Guard.</span></div>
+                    <div class="step-row"><span class="step-num">3</span><span data-i18n="cards.qrStep3">Escaneie o código e aprove o login. O NextSAM detecta automaticamente!</span></div>
                     <div class="qr-actions">
-                      <button class="btn btn-primary" id="startQrBtn">Gerar QR Code</button>
+                      <button class="btn btn-primary" id="startQrBtn" data-i18n="cards.genQr">Gerar QR Code</button>
                       <span class="muted-sm" id="qrStatusText"></span>
                     </div>
                   </div>
@@ -279,12 +276,12 @@
                     <input type="password" class="text-input" id="cookieSls" placeholder="76561198...%7C%7CeyAidHlwI..." />
                   </div>
                   <div class="form-group">
-                    <label>sessionid <span class="muted-sm">(opcional — gerado se vazio)</span></label>
+                    <label>sessionid <span class="muted-sm" data-i18n="cards.cookieOptional">(opcional — gerado se vazio)</span></label>
                     <input type="text" class="text-input" id="cookieSid" placeholder="Ex: 8a1b2c3d4e5f..." />
                   </div>
-                  <p class="muted-sm">No navegador logado em <strong>steamcommunity.com</strong>, aperte <code>F12</code> → <strong>Application</strong> → <strong>Cookies</strong> → copie o valor de <code>steamLoginSecure</code>.</p>
+                  <p class="muted-sm" data-i18n="cards.cookieHelp">No navegador logado em steamcommunity.com, aperte F12 → Application → Cookies → copie o valor de steamLoginSecure.</p>
                   <div>
-                    <button class="btn btn-primary" id="loginCookieBtn">Validar e Conectar</button>
+                    <button class="btn btn-primary" id="loginCookieBtn" data-i18n="cards.validateCookies">Validar e Conectar</button>
                   </div>
                 </div>
               </div>
@@ -292,99 +289,93 @@
 
             <!-- Authenticated Card Farm Dashboard -->
             <div class="hidden" id="cardFarmDashboard">
-              <!-- Hero Card -->
               <div class="farm-hero card-farm-hero" id="cardHeroBox">
                 <div class="farm-hero-left">
                   <div class="play-badge" id="cardPlayBadge">
                     <svg viewBox="0 0 24 24" id="cardPlaySvg"><polygon points="6 4 20 12 6 20 6 4"/></svg>
                   </div>
                   <div>
-                    <div class="hero-eyebrow" id="cardPhaseEyebrow">PRONTO PARA FARMAR CARTAS</div>
-                    <h2 class="farm-hero-title" id="cardHeroTitle">Motor Inteligente de Drops</h2>
-                    <p class="muted-text" id="cardHeroDesc">Aquece jogos abaixo de 2h juntos e muda automaticamente para modo Solo (1 por vez) para drops rápidos com pulso limpo.</p>
+                    <div class="hero-eyebrow" id="cardPhaseEyebrow" data-i18n="cards.ready">PRONTO PARA FARMAR CARTAS</div>
+                    <h2 class="farm-hero-title" id="cardHeroTitle" data-i18n="cards.heroTitle">Motor Inteligente de Drops</h2>
+                    <p class="muted-text" id="cardHeroDesc" data-i18n="cards.heroDesc">Aquece jogos abaixo de 2h juntos e muda automaticamente para modo Solo (1 por vez) para drops rápidos com pulso limpo.</p>
                   </div>
                 </div>
                 <div class="farm-hero-actions">
-                  <button class="btn btn-ghost hidden" id="cardCheckNowBtn">Verificar Drops Agora</button>
-                  <button class="btn btn-primary" id="cardToggleBtn">Iniciar Farm de Cartas</button>
+                  <button class="btn btn-ghost hidden" id="cardCheckNowBtn" data-i18n="cards.checkNow">Verificar Drops Agora</button>
+                  <button class="btn btn-primary" id="cardToggleBtn" data-i18n="cards.start">Iniciar Farm de Cartas</button>
                 </div>
               </div>
 
-              <!-- Metrics Strip -->
               <div class="stats-grid-4">
                 <div class="stat-card">
-                  <div class="stat-label">Sessão Atual</div>
+                  <div class="stat-label" data-i18n="farm.session">Sessão Atual</div>
                   <div class="stat-value mono" id="cardTimerVal">00:00:00</div>
                 </div>
                 <div class="stat-card">
-                  <div class="stat-label">Próximo Pulso de Drop</div>
+                  <div class="stat-label" data-i18n="cards.nextPulse">Próximo Pulso de Drop</div>
                   <div class="stat-value mono" id="cardNextCheckVal">—</div>
                 </div>
                 <div class="stat-card">
-                  <div class="stat-label">Cartas Restantes</div>
+                  <div class="stat-label" data-i18n="cards.remaining">Cartas Restantes</div>
                   <div class="stat-value accent-text" id="cardRemainingVal">0</div>
                 </div>
                 <div class="stat-card">
-                  <div class="stat-label">Dropadas na Sessão</div>
+                  <div class="stat-label" data-i18n="cards.dropped">Dropadas na Sessão</div>
                   <div class="stat-value green-text" id="cardDroppedVal">+0</div>
                 </div>
               </div>
 
-              <!-- Controls Bar: Mode + Persona Status + Account Actions -->
               <div class="card controls-strip">
                 <div class="control-col">
-                  <div class="caps-label">STATUS AO FARMAR</div>
+                  <div class="caps-label" data-i18n="cards.statusWhileFarming">STATUS AO FARMAR</div>
                   <div class="segmented compact" id="cardPersonaSeg">
-                    <button class="seg-btn active" data-persona="invisible">Invisível</button>
-                    <button class="seg-btn" data-persona="online">Online</button>
-                    <button class="seg-btn" data-persona="keep">Manter</button>
+                    <button class="seg-btn active" data-persona="invisible" data-i18n="status.invisible">Invisível</button>
+                    <button class="seg-btn" data-persona="online" data-i18n="status.online">Online</button>
+                    <button class="seg-btn" data-persona="keep" data-i18n="status.keep">Manter</button>
                   </div>
                 </div>
 
                 <div class="control-col">
-                  <div class="caps-label">ALGORITMO DE DROP</div>
+                  <div class="caps-label" data-i18n="cards.algorithm">ALGORITMO DE DROP</div>
                   <div class="segmented compact" id="cardModeSeg">
-                    <button class="seg-btn active" data-mode="smart">Auto Inteligente</button>
-                    <button class="seg-btn" data-mode="solo">Solo Apenas</button>
-                    <button class="seg-btn" data-mode="batch_under_2h">Aquecer &lt;2h</button>
+                    <button class="seg-btn active" data-mode="smart" data-i18n="cards.modeSmart">Auto Inteligente</button>
+                    <button class="seg-btn" data-mode="solo" data-i18n="cards.modeSolo">Solo Apenas</button>
+                    <button class="seg-btn" data-mode="batch_under_2h" data-i18n="cards.modeBatch">Aquecer &lt;2h</button>
                   </div>
                 </div>
 
                 <div class="control-col right-actions">
                   <button class="btn btn-ghost btn-sm" id="rescanCardsBtn">
                     <svg viewBox="0 0 24 24" class="ico-xs"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-                    <span>Escanear Insígnias</span>
+                    <span data-i18n="cards.rescan">Escanear Insígnias</span>
                   </button>
-                  <button class="btn btn-ghost btn-sm danger-text" id="logoutWebBtn">Sair Web</button>
+                  <button class="btn btn-ghost btn-sm danger-text" id="logoutWebBtn" data-i18n="cards.logout">Sair Web</button>
                 </div>
               </div>
 
-              <!-- Active Games + Queue + Live Log -->
               <div class="card-farm-columns">
-                <!-- Eligible Games Queue -->
                 <div class="card">
                   <div class="card-head">
                     <div>
-                      <h3 class="card-title">Jogos com Cartas Disponíveis</h3>
-                      <p class="muted-sm" id="cardQueueSub">Escaneie suas insígnias para carregar a fila.</p>
+                      <h3 class="card-title" data-i18n="cards.queueTitle">Jogos com Cartas Disponíveis</h3>
+                      <p class="muted-sm" id="cardQueueSub" data-i18n="cards.queueEmpty">Escaneie suas insígnias para carregar a fila.</p>
                     </div>
-                    <span class="pill accent" id="cardGamesCountPill">0 jogos</span>
+                    <span class="pill accent" id="cardGamesCountPill">0</span>
                   </div>
                   <div class="scroll-list compact-scroll" id="cardGamesList">
-                    <div class="empty-state">Clique em "Escanear Insígnias" para detectar seus drops.</div>
+                    <div class="empty-state" data-i18n="cards.scanHint">Clique em "Escanear Insígnias" para detectar seus drops.</div>
                   </div>
                 </div>
 
-                <!-- Live Console -->
                 <div class="card log-card">
                   <div class="card-head">
                     <div>
-                      <h3 class="card-title">Atividade em Tempo Real</h3>
-                      <p class="muted-sm">Acompanhe pulsos, status e cartas dropadas.</p>
+                      <h3 class="card-title" data-i18n="cards.liveTitle">Atividade em Tempo Real</h3>
+                      <p class="muted-sm" data-i18n="cards.liveSub">Acompanhe pulsos, status e cartas dropadas.</p>
                     </div>
                   </div>
                   <div class="log-console" id="cardLogConsole">
-                    <div class="log-line muted-sm">Aguardando início do farm de cartas...</div>
+                    <div class="log-line muted-sm" data-i18n="cards.waiting">Aguardando início do farm de cartas...</div>
                   </div>
                 </div>
               </div>
@@ -403,72 +394,70 @@
                   <svg viewBox="0 0 24 24" id="hoursPlaySvg"><polygon points="6 4 20 12 6 20 6 4"/></svg>
                 </div>
                 <div>
-                  <div class="hero-eyebrow" id="hoursEyebrow">PRONTO PARA INICIAR</div>
-                  <h2 class="farm-hero-title" id="hoursTitle">Aumente seu tempo de jogo</h2>
-                  <p class="muted-text" id="hoursDesc">Selecione até 32 jogos e mantenha todos ativos em segundo plano com workers Rust de ~3 MB de RAM.</p>
+                  <div class="hero-eyebrow" id="hoursEyebrow" data-i18n="farm.ready">PRONTO PARA INICIAR</div>
+                  <h2 class="farm-hero-title" id="hoursTitle" data-i18n="farm.heroTitle">Aumente seu tempo de jogo</h2>
+                  <p class="muted-text" id="hoursDesc" data-i18n="farm.heroDesc">Selecione até 32 jogos e mantenha todos ativos em segundo plano com motor Rust ultraleve.</p>
                 </div>
               </div>
               <div class="farm-hero-actions">
-                <button class="btn btn-primary" id="hoursToggleBtn">Iniciar farm</button>
+                <button class="btn btn-primary" id="hoursToggleBtn" data-i18n="farm.start">Iniciar farm</button>
               </div>
             </div>
 
             <div class="stats-grid-4">
               <div class="stat-card">
-                <div class="stat-label">Sessão atual</div>
+                <div class="stat-label" data-i18n="farm.session">Sessão atual</div>
                 <div class="stat-value mono" id="hoursTimerVal">00:00:00</div>
               </div>
               <div class="stat-card">
-                <div class="stat-label">Meta da sessão</div>
-                <div class="stat-value" id="hoursGoalVal">2 horas</div>
+                <div class="stat-label" data-i18n="farm.goal">Meta da sessão</div>
+                <div class="stat-value" id="hoursGoalVal">2h</div>
               </div>
               <div class="stat-card">
-                <div class="stat-label">Limite diário</div>
-                <div class="stat-value" id="hoursLimitVal">8 horas</div>
+                <div class="stat-label" data-i18n="farm.dailyLimit">Limite diário</div>
+                <div class="stat-value" id="hoursLimitVal">8h</div>
               </div>
               <div class="stat-card">
-                <div class="stat-label">Jogos no farm</div>
+                <div class="stat-label" data-i18n="farm.gamesCount">Jogos no farm</div>
                 <div class="stat-value accent-text" id="hoursCountVal">0 / 32</div>
               </div>
             </div>
 
-            <!-- Persona Status & Safe Mode Strip -->
             <div class="card controls-strip">
               <div class="control-col">
-                <div class="caps-label">STATUS NA STEAM DURANTE O FARM</div>
+                <div class="caps-label" data-i18n="farm.statusWhileFarming">STATUS NA STEAM DURANTE O FARM</div>
                 <div class="segmented compact" id="hoursPersonaSeg">
-                  <button class="seg-btn active" data-persona="invisible">Invisível</button>
-                  <button class="seg-btn" data-persona="online">Online</button>
-                  <button class="seg-btn" data-persona="keep">Manter atual</button>
+                  <button class="seg-btn active" data-persona="invisible" data-i18n="status.invisible">Invisível</button>
+                  <button class="seg-btn" data-persona="online" data-i18n="status.online">Online</button>
+                  <button class="seg-btn" data-persona="keep" data-i18n="status.keepCurrent">Manter atual</button>
                 </div>
               </div>
               <div class="control-col">
                 <div class="safe-badge">
                   <span class="accent-text">✦</span>
                   <div>
-                    <div class="bold-sm" id="hoursSafeTitle">Modo seguro ativado</div>
-                    <div class="muted-sm" id="hoursSafeDesc">Pausa automaticamente se você abrir um dos jogos.</div>
+                    <div class="bold-sm" id="hoursSafeTitle" data-i18n="farm.safeOn">Modo seguro ativado</div>
+                    <div class="muted-sm" id="hoursSafeDesc" data-i18n="farm.safeDescOn">Pausa automaticamente se você abrir um dos jogos.</div>
                   </div>
                 </div>
               </div>
             </div>
 
-            <!-- Game Selector -->
             <div class="card" id="hoursSelectionCard">
               <div class="card-head">
                 <div>
-                  <h3 class="card-title">Jogos para farmar</h3>
-                  <p class="muted-sm">Escolha até 32 jogos da sua biblioteca para farmar simultaneamente.</p>
+                  <h3 class="card-title" data-i18n="farm.pickTitle">Jogos para farmar</h3>
+                  <p class="muted-sm" data-i18n="farm.pickDesc">Escolha até 32 jogos da sua biblioteca para farmar simultaneamente.</p>
                 </div>
                 <div class="head-actions">
-                  <button class="btn-subtle" id="pick32Btn">Escolher 32</button>
-                  <button class="btn-subtle" id="clearPickBtn">Limpar</button>
+                  <button class="btn-subtle" id="pick32Btn" data-i18n="farm.pick32">Escolher 32</button>
+                  <button class="btn-subtle" id="clearPickBtn" data-i18n="farm.clear">Limpar</button>
                   <span class="pill accent" id="hoursPickPill">0 / 32</span>
                 </div>
               </div>
               <div class="search-field" style="margin: 12px 0;">
                 <svg viewBox="0 0 24 24" class="ico-sm"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                <input type="text" id="farmSearch" placeholder="Buscar jogo..." autocomplete="off" />
+                <input type="text" id="farmSearch" data-i18n-placeholder="farm.search" placeholder="Buscar jogo..." autocomplete="off" />
               </div>
               <div class="scroll-list farm-games-scroll" id="farmGamesList"></div>
             </div>
@@ -482,18 +471,18 @@
           <div class="page-inner narrow">
             <div class="page-head-row">
               <div>
-                <h2 class="section-title">Contas Steam</h2>
-                <p class="muted-text" id="accountsSubtitle">Alterne entre contas com sessão salva sem digitar senha novamente.</p>
+                <h2 class="section-title" data-i18n="acc.title">Contas Steam</h2>
+                <p class="muted-text" id="accountsSubtitle" data-i18n="acc.subtitle">Alterne entre contas com sessão salva sem digitar senha novamente.</p>
               </div>
               <button class="btn btn-ghost btn-sm" id="refreshAccountsBtn">
                 <svg viewBox="0 0 24 24" class="ico-xs"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-                <span>Atualizar</span>
+                <span data-i18n="common.refresh">Atualizar</span>
               </button>
             </div>
             <div id="accountsList" class="accounts-stack"></div>
             <div class="card info-card">
-              <div class="bold-sm">✦ Como funciona</div>
-              <p class="muted-sm" style="margin-top: 6px;">A troca encerra a Steam com segurança, define a conta escolhida no Registro do Windows (<code>AutoLoginUser</code>) e inicia o cliente novamente. Você também pode criar atalhos na Área de Trabalho com o avatar da conta.</p>
+              <div class="bold-sm" data-i18n="acc.howTitle">✦ Como funciona</div>
+              <p class="muted-sm" style="margin-top: 6px;" data-i18n="acc.howDesc">Alterne rapidamente entre suas sessões salvas. No PC usa o registro da Steam + atalhos .lnk; no Android usa um cofre criptografado via Android Keystore.</p>
             </div>
           </div>
         </div>
@@ -507,23 +496,23 @@
               <div class="icon-circle accent">
                 <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
               </div>
-              <h2 class="section-title" style="margin-top: 16px;">Limpe sua atividade recente</h2>
-              <p class="muted-text" style="margin-top: 6px; max-width: 620px;">Remove os jogos exibidos na aba "Atividade Recente" do seu perfil público da Steam sem alterar conquistas, horas jogadas ou qualquer outro dado da conta.</p>
+              <h2 class="section-title" style="margin-top: 16px;" data-i18n="clear.title">Limpe sua atividade recente</h2>
+              <p class="muted-text" style="margin-top: 6px; max-width: 620px;" data-i18n="clear.desc">Remove os jogos exibidos na aba "Atividade Recente" do seu perfil público da Steam sem alterar conquistas, horas jogadas ou qualquer outro dado da conta.</p>
 
               <div class="steps-list">
-                <div class="step-row"><span class="step-num">1</span><span>Abre três sessões ocultas simultâneas na Steam (AppIDs 635240–635242).</span></div>
-                <div class="step-row"><span class="step-num">2</span><span>As sessões sobrescrevem os três jogos mais recentes da vitrine.</span></div>
-                <div class="step-row"><span class="step-num">3</span><span>Fecha de forma limpa após alguns segundos; o perfil atualiza em instantes.</span></div>
+                <div class="step-row"><span class="step-num">1</span><span data-i18n="clear.step1">Abre três sessões ocultas simultâneas na Steam (AppIDs 635240–635242).</span></div>
+                <div class="step-row"><span class="step-num">2</span><span data-i18n="clear.step2">As sessões sobrescrevem os três jogos mais recentes da vitrine.</span></div>
+                <div class="step-row"><span class="step-num">3</span><span data-i18n="clear.step3">Fecha de forma limpa após alguns segundos; o perfil atualiza em instantes.</span></div>
               </div>
 
               <div class="clear-actions">
-                <button class="btn btn-primary" id="clearActivityBtn">Limpar atividade recente</button>
+                <button class="btn btn-primary" id="clearActivityBtn" data-i18n="clear.button">Limpar atividade recente</button>
                 <span class="muted-sm" id="clearStatusText"></span>
               </div>
             </div>
             <div class="card info-card">
-              <div class="bold-sm">✦ Recomendado</div>
-              <p class="muted-sm" style="margin-top: 6px;">Feche qualquer jogo aberto antes de limpar a atividade. O cliente Steam precisa estar aberto e conectado.</p>
+              <div class="bold-sm" data-i18n="clear.recTitle">✦ Recomendado</div>
+              <p class="muted-sm" style="margin-top: 6px;" data-i18n="clear.recDesc">Feche qualquer jogo aberto antes de limpar a atividade. A sessão Steam precisa estar conectada.</p>
             </div>
           </div>
         </div>
@@ -536,8 +525,8 @@
             <div class="card pref-card">
               <div class="pref-row">
                 <div>
-                  <div class="pref-title">Idioma</div>
-                  <div class="muted-sm">Escolha o idioma da interface.</div>
+                  <div class="pref-title" data-i18n="pref.language">Idioma</div>
+                  <div class="muted-sm" data-i18n="pref.languageDesc">Escolha o idioma da interface.</div>
                 </div>
                 <div class="segmented compact" id="prefLangSeg">
                   <button class="seg-btn active" data-lang="pt-BR">Português</button>
@@ -547,26 +536,26 @@
             </div>
 
             <div class="card pref-card">
-              <h3 class="card-title">Status & Farm Automático</h3>
-              <p class="muted-sm" style="margin-top: 4px;">Defina limites, proteção e comportamento de status Online/Invisível.</p>
+              <h3 class="card-title" data-i18n="pref.farmSection">Status & Farm Automático</h3>
+              <p class="muted-sm" style="margin-top: 4px;" data-i18n="pref.farmSectionDesc">Defina limites, proteção e comportamento de status Online/Invisível.</p>
 
               <div class="pref-row mt-16">
                 <div>
-                  <div class="pref-title">Status padrão ao farmar</div>
-                  <div class="muted-sm">Aplicado automaticamente antes de iniciar farm de horas ou cartas.</div>
+                  <div class="pref-title" data-i18n="pref.defaultStatus">Status padrão ao farmar</div>
+                  <div class="muted-sm" data-i18n="pref.defaultStatusDesc">Aplicado automaticamente antes de iniciar farm de horas ou cartas.</div>
                 </div>
                 <div class="segmented compact" id="prefPersonaSeg">
-                  <button class="seg-btn active" data-persona="invisible">Invisível</button>
-                  <button class="seg-btn" data-persona="online">Online</button>
-                  <button class="seg-btn" data-persona="keep">Manter</button>
+                  <button class="seg-btn active" data-persona="invisible" data-i18n="status.invisible">Invisível</button>
+                  <button class="seg-btn" data-persona="online" data-i18n="status.online">Online</button>
+                  <button class="seg-btn" data-persona="keep" data-i18n="status.keep">Manter</button>
                 </div>
               </div>
               <div class="divider-h"></div>
 
               <div class="pref-row">
                 <div>
-                  <div class="pref-title">Restaurar para Online ao encerrar farm</div>
-                  <div class="muted-sm">Se iniciou em Invisível, volta automaticamente para Online quando parar.</div>
+                  <div class="pref-title" data-i18n="pref.restoreOnline">Restaurar para Online ao encerrar farm</div>
+                  <div class="muted-sm" data-i18n="pref.restoreOnlineDesc">Se iniciou em Invisível, volta automaticamente para Online quando parar.</div>
                 </div>
                 <label class="switch"><input type="checkbox" id="prefRestoreOnline" checked /><span class="slider"></span></label>
               </div>
@@ -574,8 +563,8 @@
 
               <div class="pref-row">
                 <div>
-                  <div class="pref-title">Meta da sessão de horas (h)</div>
-                  <div class="muted-sm">O farm de horas para automaticamente ao atingir a meta.</div>
+                  <div class="pref-title" data-i18n="pref.goal">Meta da sessão de horas (h)</div>
+                  <div class="muted-sm" data-i18n="pref.goalDesc">O farm de horas para automaticamente ao atingir a meta.</div>
                 </div>
                 <input type="number" step="0.5" min="0.1" max="24" class="num-input" id="prefTargetHours" value="2" />
               </div>
@@ -583,8 +572,8 @@
 
               <div class="pref-row">
                 <div>
-                  <div class="pref-title">Limite diário de horas (h)</div>
-                  <div class="muted-sm">Tempo máximo total de farm de horas permitido por dia.</div>
+                  <div class="pref-title" data-i18n="pref.daily">Limite diário de horas (h)</div>
+                  <div class="muted-sm" data-i18n="pref.dailyDesc">Tempo máximo total de farm de horas permitido por dia.</div>
                 </div>
                 <input type="number" step="0.5" min="0.5" max="24" class="num-input" id="prefDailyLimit" value="8" />
               </div>
@@ -592,8 +581,8 @@
 
               <div class="pref-row">
                 <div>
-                  <div class="pref-title">Intervalo de pulso do Farm de Cartas (min)</div>
-                  <div class="muted-sm">Tempo entre pausas limpas para a Steam processar e confirmar drops (recomendado: 10 min).</div>
+                  <div class="pref-title" data-i18n="pref.cardPulse">Intervalo de pulso do Farm de Cartas (min)</div>
+                  <div class="muted-sm" data-i18n="pref.cardPulseDesc">Tempo entre pausas limpas para a Steam processar e confirmar drops (recomendado: 10 min).</div>
                 </div>
                 <input type="number" step="1" min="3" max="30" class="num-input" id="prefCardCheckMin" value="10" />
               </div>
@@ -601,8 +590,8 @@
 
               <div class="pref-row">
                 <div>
-                  <div class="pref-title">Limite de aquecimento de cartas (horas)</div>
-                  <div class="muted-sm">Jogos abaixo desse tempo são aquecidos juntos; acima disso, farmam em Solo (padrão: 2h).</div>
+                  <div class="pref-title" data-i18n="pref.cardThreshold">Limite de aquecimento de cartas (horas)</div>
+                  <div class="muted-sm" data-i18n="pref.cardThresholdDesc">Jogos abaixo desse tempo são aquecidos juntos; acima disso, farmam em Solo (padrão: 2h).</div>
                 </div>
                 <input type="number" step="0.5" min="0.5" max="5" class="num-input" id="prefCardThreshold" value="2" />
               </div>
@@ -610,14 +599,14 @@
 
               <div class="pref-row">
                 <div>
-                  <div class="pref-title">Modo seguro (Safe Mode)</div>
-                  <div class="muted-sm">Pausa o farm instantaneamente se você abrir um dos jogos monitorados.</div>
+                  <div class="pref-title" data-i18n="pref.safe">Modo seguro (Safe Mode)</div>
+                  <div class="muted-sm" data-i18n="pref.safeDesc">Pausa o farm instantaneamente se você abrir um dos jogos monitorados.</div>
                 </div>
                 <label class="switch"><input type="checkbox" id="prefSafeMode" checked /><span class="slider"></span></label>
               </div>
 
               <div class="pref-actions">
-                <button class="btn btn-primary" id="savePrefsBtn">Salvar preferências</button>
+                <button class="btn btn-primary" id="savePrefsBtn" data-i18n="pref.save">Salvar preferências</button>
                 <span class="muted-sm" id="prefStatusText"></span>
               </div>
             </div>
@@ -625,15 +614,15 @@
             <div class="card pref-card hidden" id="androidBatteryCard">
               <div class="pref-row">
                 <div>
-                  <div class="pref-title">Execução em Segundo Plano (Bateria Android)</div>
-                  <div class="muted-sm" id="batteryStatusDesc">Desative a otimização de bateria para o Android não pausar o farm com a tela desligada.</div>
+                  <div class="pref-title" data-i18n="pref.batteryTitle">Execução em Segundo Plano (Bateria Android)</div>
+                  <div class="muted-sm" id="batteryStatusDesc" data-i18n="pref.batteryDesc">Desative a otimização de bateria para o Android não pausar o farm com a tela desligada.</div>
                 </div>
-                <button class="btn btn-primary btn-sm" id="requestBatteryBtn">Permitir</button>
+                <button class="btn btn-primary btn-sm" id="requestBatteryBtn" data-i18n="pref.batteryBtn">Permitir</button>
               </div>
             </div>
 
             <div class="card pref-card">
-              <h3 class="card-title">Diagnóstico Steam</h3>
+              <h3 class="card-title" data-i18n="pref.diagTitle">Diagnóstico Steam</h3>
               <p class="muted-sm mono" id="prefDiagText" style="margin-top: 8px; white-space: pre-line;">Detectando...</p>
             </div>
           </div>
@@ -641,27 +630,27 @@
       </section>
     </main>
 
-    <!-- ==================== MOBILE BOTTOM NAV (ANDROID / SMALL SCREENS) ==================== -->
+    <!-- ==================== MOBILE BOTTOM NAV ==================== -->
     <nav class="mobile-nav" id="mobileNav">
       <button class="mob-btn active" data-page="cards">
         <svg viewBox="0 0 24 24"><rect x="4" y="3" width="12" height="18" rx="2"/><path d="M16 7h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9"/></svg>
-        <span>Cartas</span>
+        <span data-i18n="mob.cards">Cartas</span>
       </button>
       <button class="mob-btn" data-page="farm">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
-        <span>Horas</span>
+        <span data-i18n="mob.farm">Horas</span>
       </button>
       <button class="mob-btn" data-page="accounts">
         <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-        <span>Contas</span>
+        <span data-i18n="mob.accounts">Contas</span>
       </button>
       <button class="mob-btn" data-page="clear">
         <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-        <span>Limpar</span>
+        <span data-i18n="mob.clear">Limpar</span>
       </button>
       <button class="mob-btn" data-page="preferences">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
-        <span>Ajustes</span>
+        <span data-i18n="mob.prefs">Ajustes</span>
       </button>
     </nav>
   </div>
@@ -669,13 +658,13 @@
   <!-- ==================== MODAL: GAME SESSION PROMPT ==================== -->
   <div class="modal-backdrop hidden" id="gamePromptModal">
     <div class="modal-card">
-      <div class="caps-label accent-text">SESSÃO DA STEAM</div>
+      <div class="caps-label accent-text" data-i18n="prompt.eyebrow">SESSÃO DA STEAM</div>
       <h3 class="modal-title" id="promptGameTitle">Abrir jogo?</h3>
-      <p class="muted-text" style="margin-top: 8px;">Escolha como deseja usar este jogo. Nenhuma sessão da Steam é aberta antes da sua confirmação.</p>
+      <p class="muted-text" style="margin-top: 8px;" data-i18n="prompt.desc">Escolha como deseja usar este jogo. Nenhuma sessão da Steam é aberta antes da sua confirmação.</p>
       <div class="modal-actions">
-        <button class="btn btn-primary" id="promptAchBtn">Gerenciar conquistas</button>
-        <button class="btn btn-ghost" id="promptFarmBtn">Adicionar ao farm de horas</button>
-        <button class="btn-subtle" id="promptCancelBtn">Cancelar</button>
+        <button class="btn btn-primary" id="promptAchBtn" data-i18n="prompt.ach">Gerenciar conquistas</button>
+        <button class="btn btn-ghost" id="promptFarmBtn" data-i18n="prompt.farm">Adicionar ao farm de horas</button>
+        <button class="btn-subtle" id="promptCancelBtn" data-i18n="common.cancel">Cancelar</button>
       </div>
     </div>
   </div>
@@ -686,8 +675,8 @@
       <h3 class="modal-title" id="confirmTitle">Confirmar</h3>
       <p class="muted-text" id="confirmBody" style="margin-top: 8px; white-space: pre-line;"></p>
       <div class="modal-actions">
-        <button class="btn btn-primary" id="confirmOkBtn">Confirmar</button>
-        <button class="btn btn-ghost" id="confirmCancelBtn">Cancelar</button>
+        <button class="btn btn-primary" id="confirmOkBtn" data-i18n="common.confirm">Confirmar</button>
+        <button class="btn btn-ghost" id="confirmCancelBtn" data-i18n="common.cancel">Cancelar</button>
       </div>
     </div>
   </div>

@@ -107,6 +107,395 @@
     credsTimer: null,
   };
 
+  // -------------------- Full Live Localization (PT-BR & EN-US) --------------------
+  const I18N = {
+    "pt-BR": {
+      "nav.library": "Biblioteca",
+      "nav.cards": "Farm de Cartas",
+      "nav.farm": "Farm de Horas",
+      "nav.achievements": "Conquistas",
+      "nav.accounts": "Contas",
+      "nav.clear": "Limpar Atividade",
+      "nav.appearance": "APARÊNCIA",
+      "nav.preferences": "Preferências",
+      "mob.cards": "Cartas",
+      "mob.farm": "Horas",
+      "mob.accounts": "Contas",
+      "mob.clear": "Limpar",
+      "mob.prefs": "Ajustes",
+      "sidebar.steamStatus": "STATUS NA STEAM",
+      "status.online": "Online",
+      "status.invisible": "Invisível",
+      "status.keep": "Manter",
+      "status.keepCurrent": "Manter atual",
+      "theme.light": "Claro",
+      "header.eyebrow": "NEXTSAM SUITE",
+      "header.library": "Minha biblioteca",
+      "header.cards": "Farm de Cartas",
+      "header.farm": "Farm de Horas",
+      "header.achievements": "Conquistas",
+      "header.accounts": "Contas Steam",
+      "header.clear": "Limpar Atividade",
+      "header.preferences": "Preferências",
+      "steam.connecting": "Conectando à Steam...",
+      "steam.connected": "Steam conectado",
+      "steam.disconnected": "Steam desconectado",
+      "common.sync": "Sincronizar",
+      "common.refresh": "Atualizar",
+      "common.cancel": "Cancelar",
+      "common.confirm": "Confirmar",
+      "lib.search": "Buscar na biblioteca...",
+      "lib.sort0": "Ordenar: recentes ▾",
+      "lib.sort1": "Ordenar: mais jogados ▾",
+      "lib.sort2": "Ordenar: nome ▾",
+      "lib.countOne": "1 jogo",
+      "lib.countMany": "{0} jogos",
+      "lib.installed": "Instalado",
+      "lib.neverPlayed": "Nunca jogado",
+      "lib.empty": "Nenhum jogo encontrado.",
+      "lib.openSteam": "Abra a Steam e clique em Sincronizar.",
+      "hero.selectGame": "Selecione um jogo",
+      "hero.playtime": "TEMPO DE JOGO",
+      "hero.achievements": "CONQUISTAS",
+      "hero.progress": "PROGRESSO",
+      "ach.search": "Filtrar conquistas...",
+      "ach.filterAll": "Todas",
+      "ach.filterLocked": "Bloqueadas",
+      "ach.filterUnlocked": "Desbloqueadas",
+      "ach.lockAll": "Bloquear todas",
+      "ach.unlockAll": "✦ Desbloquear todas",
+      "ach.emptyPrompt": "Clique em um jogo na biblioteca para gerenciar conquistas ou farmar horas.",
+      "ach.apply": "Aplicar alterações",
+      "ach.applying": "Aplicando...",
+      "ach.rarity": "RARIDADE",
+      "ach.none": "Este jogo não possui conquistas.",
+      "ach.noMatch": "Nenhuma conquista corresponde ao filtro.",
+      "ach.selected": "{0} de {1} selecionadas",
+      "ach.selectedMod": "{0} de {1} selecionadas ({2} pendente(s))",
+      "cards.authTitle": "Conectar Conta Steam para Farm de Cartas",
+      "cards.authDesc": "Conecte sua conta Steam para detectar todos os jogos com drops restantes e farmar automaticamente. Suas credenciais ficam criptografadas localmente.",
+      "cards.tabQr": "QR Code Steam",
+      "cards.tabCreds": "Login + Guard",
+      "cards.tabCookies": "Cookies",
+      "auth.userLabel": "Usuário Steam",
+      "auth.userPlaceholder": "Nome de login da Steam",
+      "auth.passLabel": "Senha",
+      "auth.passPlaceholder": "Sua senha (criptografada com RSA da Steam)",
+      "auth.guardLabel": "Código Steam Guard (2FA ou Email)",
+      "auth.submitGuard": "Enviar Código",
+      "auth.signIn": "Entrar na Steam",
+      "cards.qrPlaceholder": "Clique em \"Gerar QR Code\"",
+      "cards.qrStep1": "Clique em Gerar QR Code abaixo.",
+      "cards.qrStep2": "Abra o app Steam Mobile no celular → aba Steam Guard.",
+      "cards.qrStep3": "Escaneie o código e aprove o login. O NextSAM detecta automaticamente!",
+      "cards.genQr": "Gerar QR Code",
+      "cards.cookieOptional": "(opcional — gerado se vazio)",
+      "cards.cookieHelp": "No navegador logado em steamcommunity.com, aperte F12 → Application → Cookies → copie o valor de steamLoginSecure.",
+      "cards.validateCookies": "Validar e Conectar",
+      "cards.ready": "PRONTO PARA FARMAR CARTAS",
+      "cards.heroTitle": "Motor Inteligente de Drops",
+      "cards.heroDesc": "Aquece jogos abaixo de 2h juntos e muda automaticamente para modo Solo (1 por vez) para drops rápidos com pulso limpo.",
+      "cards.checkNow": "Verificar Drops Agora",
+      "cards.start": "Iniciar Farm de Cartas",
+      "cards.stop": "Parar Farm de Cartas",
+      "cards.nextPulse": "Próximo Pulso de Drop",
+      "cards.remaining": "Cartas Restantes",
+      "cards.dropped": "Dropadas na Sessão",
+      "cards.statusWhileFarming": "STATUS AO FARMAR",
+      "cards.algorithm": "ALGORITMO DE DROP",
+      "cards.modeSmart": "Auto Inteligente",
+      "cards.modeSolo": "Solo Apenas",
+      "cards.modeBatch": "Aquecer <2h",
+      "cards.rescan": "Escanear Insígnias",
+      "cards.logout": "Sair Web",
+      "cards.queueTitle": "Jogos com Cartas Disponíveis",
+      "cards.queueEmpty": "Escaneie suas insígnias para carregar a fila.",
+      "cards.scanHint": "Clique em \"Escanear Insígnias\" para detectar seus drops.",
+      "cards.liveTitle": "Atividade em Tempo Real",
+      "cards.liveSub": "Acompanhe pulsos, status e cartas dropadas.",
+      "cards.waiting": "Aguardando início do farm de cartas...",
+      "farm.ready": "PRONTO PARA INICIAR",
+      "farm.running": "FARM EM ANDAMENTO",
+      "farm.heroTitle": "Aumente seu tempo de jogo",
+      "farm.heroDesc": "Selecione até 32 jogos e mantenha todos ativos em segundo plano com motor Rust ultraleve.",
+      "farm.start": "Iniciar farm",
+      "farm.stop": "Parar farm",
+      "farm.session": "Sessão atual",
+      "farm.goal": "Meta da sessão",
+      "farm.dailyLimit": "Limite diário",
+      "farm.gamesCount": "Jogos no farm",
+      "farm.statusWhileFarming": "STATUS NA STEAM DURANTE O FARM",
+      "farm.safeOn": "Modo seguro ativado",
+      "farm.safeOff": "Modo seguro desativado",
+      "farm.safeDescOn": "Pausa automaticamente se você abrir um dos jogos.",
+      "farm.safeDescOff": "O farm continuará ativo mesmo com jogos abertos.",
+      "farm.pickTitle": "Jogos para farmar",
+      "farm.pickDesc": "Escolha até 32 jogos da sua biblioteca para farmar simultaneamente.",
+      "farm.pick32": "Escolher 32",
+      "farm.clear": "Limpar",
+      "farm.search": "Buscar jogo...",
+      "acc.title": "Contas Steam",
+      "acc.subtitle": "Alterne entre contas com sessão salva sem digitar senha novamente.",
+      "acc.howTitle": "✦ Como funciona",
+      "acc.howDesc": "Alterne rapidamente entre suas sessões salvas. No PC usa o registro da Steam + atalhos .lnk; no Android usa um cofre criptografado via Android Keystore.",
+      "acc.active": "Ativa",
+      "acc.shortcut": "Criar atalho",
+      "acc.switch": "Trocar conta",
+      "acc.use": "Usar conta",
+      "acc.connected": "Conectada",
+      "acc.remove": "Remover",
+      "clear.title": "Limpe sua atividade recente",
+      "clear.desc": "Remove os jogos exibidos na aba \"Atividade Recente\" do seu perfil público da Steam sem alterar conquistas, horas jogadas ou qualquer outro dado da conta.",
+      "clear.step1": "Abre três sessões ocultas simultâneas na Steam (AppIDs 635240–635242).",
+      "clear.step2": "As sessões sobrescrevem os três jogos mais recentes da vitrine.",
+      "clear.step3": "Fecha de forma limpa após alguns segundos; o perfil atualiza em instantes.",
+      "clear.button": "Limpar atividade recente",
+      "clear.recTitle": "✦ Recomendado",
+      "clear.recDesc": "Feche qualquer jogo aberto antes de limpar a atividade. A sessão Steam precisa estar conectada.",
+      "pref.language": "Idioma",
+      "pref.languageDesc": "Escolha o idioma da interface.",
+      "pref.farmSection": "Status & Farm Automático",
+      "pref.farmSectionDesc": "Defina limites, proteção e comportamento de status Online/Invisível.",
+      "pref.defaultStatus": "Status padrão ao farmar",
+      "pref.defaultStatusDesc": "Aplicado automaticamente antes de iniciar farm de horas ou cartas.",
+      "pref.restoreOnline": "Restaurar para Online ao encerrar farm",
+      "pref.restoreOnlineDesc": "Se iniciou em Invisível, volta automaticamente para Online quando parar.",
+      "pref.goal": "Meta da sessão de horas (h)",
+      "pref.goalDesc": "O farm de horas para automaticamente ao atingir a meta.",
+      "pref.daily": "Limite diário de horas (h)",
+      "pref.dailyDesc": "Tempo máximo total de farm de horas permitido por dia.",
+      "pref.cardPulse": "Intervalo de pulso do Farm de Cartas (min)",
+      "pref.cardPulseDesc": "Tempo entre pausas limpas para a Steam processar e confirmar drops (recomendado: 10 min).",
+      "pref.cardThreshold": "Limite de aquecimento de cartas (horas)",
+      "pref.cardThresholdDesc": "Jogos abaixo desse tempo são aquecidos juntos; acima disso, farmam em Solo (padrão: 2h).",
+      "pref.safe": "Modo seguro (Safe Mode)",
+      "pref.safeDesc": "Pausa o farm instantaneamente se você abrir um dos jogos monitorados.",
+      "pref.save": "Salvar preferências",
+      "pref.saved": "Preferências salvas!",
+      "pref.batteryTitle": "Execução em Segundo Plano (Bateria Android)",
+      "pref.batteryDesc": "Desative a otimização de bateria para o Android não pausar o farm com a tela desligada.",
+      "pref.batteryBtn": "Permitir",
+      "pref.batteryOn": "Ativado",
+      "pref.diagTitle": "Diagnóstico Steam",
+      "prompt.eyebrow": "SESSÃO DA STEAM",
+      "prompt.desc": "Escolha como deseja usar este jogo. Nenhuma sessão da Steam é aberta antes da sua confirmação.",
+      "prompt.ach": "Gerenciar conquistas",
+      "prompt.farm": "Adicionar ao farm de horas",
+      "toast.langSaved": "Idioma alterado para Português (Brasil).",
+      "toast.syncDone": "Biblioteca sincronizada com a Steam.",
+    },
+    "en-US": {
+      "nav.library": "Library",
+      "nav.cards": "Card Farm",
+      "nav.farm": "Hour Farm",
+      "nav.achievements": "Achievements",
+      "nav.accounts": "Accounts",
+      "nav.clear": "Clear Activity",
+      "nav.appearance": "APPEARANCE",
+      "nav.preferences": "Preferences",
+      "mob.cards": "Cards",
+      "mob.farm": "Hours",
+      "mob.accounts": "Accounts",
+      "mob.clear": "Clear",
+      "mob.prefs": "Settings",
+      "sidebar.steamStatus": "STEAM STATUS",
+      "status.online": "Online",
+      "status.invisible": "Invisible",
+      "status.keep": "Keep",
+      "status.keepCurrent": "Keep current",
+      "theme.light": "Light",
+      "header.eyebrow": "NEXTSAM SUITE",
+      "header.library": "My Library",
+      "header.cards": "Card Farm",
+      "header.farm": "Hour Farm",
+      "header.achievements": "Achievements",
+      "header.accounts": "Steam Accounts",
+      "header.clear": "Clear Activity",
+      "header.preferences": "Preferences",
+      "steam.connecting": "Connecting to Steam...",
+      "steam.connected": "Steam connected",
+      "steam.disconnected": "Steam disconnected",
+      "common.sync": "Sync",
+      "common.refresh": "Refresh",
+      "common.cancel": "Cancel",
+      "common.confirm": "Confirm",
+      "lib.search": "Search library...",
+      "lib.sort0": "Sort: recent ▾",
+      "lib.sort1": "Sort: playtime ▾",
+      "lib.sort2": "Sort: name ▾",
+      "lib.countOne": "1 game",
+      "lib.countMany": "{0} games",
+      "lib.installed": "Installed",
+      "lib.neverPlayed": "Never played",
+      "lib.empty": "No games found.",
+      "lib.openSteam": "Open Steam and click Sync.",
+      "hero.selectGame": "Select a game",
+      "hero.playtime": "PLAYTIME",
+      "hero.achievements": "ACHIEVEMENTS",
+      "hero.progress": "PROGRESS",
+      "ach.search": "Filter achievements...",
+      "ach.filterAll": "All",
+      "ach.filterLocked": "Locked",
+      "ach.filterUnlocked": "Unlocked",
+      "ach.lockAll": "Lock all",
+      "ach.unlockAll": "✦ Unlock all",
+      "ach.emptyPrompt": "Click a game in your library to manage achievements or farm hours.",
+      "ach.apply": "Apply changes",
+      "ach.applying": "Applying...",
+      "ach.rarity": "RARITY",
+      "ach.none": "This game has no achievements.",
+      "ach.noMatch": "No achievements match your filter.",
+      "ach.selected": "{0} of {1} selected",
+      "ach.selectedMod": "{0} of {1} selected ({2} pending)",
+      "cards.authTitle": "Connect Steam Account for Card Farming",
+      "cards.authDesc": "Connect your Steam account to detect all games with remaining card drops and farm automatically. Credentials are encrypted locally.",
+      "cards.tabQr": "Steam QR Code",
+      "cards.tabCreds": "Login + Guard",
+      "cards.tabCookies": "Cookies",
+      "auth.userLabel": "Steam Username",
+      "auth.userPlaceholder": "Your Steam login name",
+      "auth.passLabel": "Password",
+      "auth.passPlaceholder": "Your password (encrypted with Steam RSA)",
+      "auth.guardLabel": "Steam Guard Code (2FA or Email)",
+      "auth.submitGuard": "Submit Code",
+      "auth.signIn": "Sign in to Steam",
+      "cards.qrPlaceholder": "Click \"Generate QR Code\"",
+      "cards.qrStep1": "Click Generate QR Code below.",
+      "cards.qrStep2": "Open the Steam Mobile app → Steam Guard tab.",
+      "cards.qrStep3": "Scan the code and approve sign-in. NextSAM detects it automatically!",
+      "cards.genQr": "Generate QR Code",
+      "cards.cookieOptional": "(optional — auto-generated if blank)",
+      "cards.cookieHelp": "In your browser signed in at steamcommunity.com, press F12 → Application → Cookies → copy the steamLoginSecure value.",
+      "cards.validateCookies": "Validate & Connect",
+      "cards.ready": "READY TO FARM CARDS",
+      "cards.heroTitle": "Smart Card Drop Engine",
+      "cards.heroDesc": "Warms games under 2h together in parallel, then switches to Solo mode (1 at a time) for maximum drop speed with clean pulses.",
+      "cards.checkNow": "Check Drops Now",
+      "cards.start": "Start Card Farm",
+      "cards.stop": "Stop Card Farm",
+      "cards.nextPulse": "Next Drop Pulse",
+      "cards.remaining": "Cards Remaining",
+      "cards.dropped": "Dropped This Session",
+      "cards.statusWhileFarming": "STEAM STATUS WHILE FARMING",
+      "cards.algorithm": "DROP ALGORITHM",
+      "cards.modeSmart": "Smart Auto",
+      "cards.modeSolo": "Solo Only",
+      "cards.modeBatch": "Warm <2h",
+      "cards.rescan": "Scan Badges",
+      "cards.logout": "Sign Out",
+      "cards.queueTitle": "Games with Card Drops",
+      "cards.queueEmpty": "Scan your badges to load the queue.",
+      "cards.scanHint": "Click \"Scan Badges\" to detect remaining drops.",
+      "cards.liveTitle": "Live Activity",
+      "cards.liveSub": "Track drop pulses, status changes and dropped cards.",
+      "cards.waiting": "Waiting for card farm to start...",
+      "farm.ready": "READY TO START",
+      "farm.running": "FARMING IN PROGRESS",
+      "farm.heroTitle": "Boost your playtime",
+      "farm.heroDesc": "Pick up to 32 games and keep them all idling in the background with our ultra-light Rust engine.",
+      "farm.start": "Start farm",
+      "farm.stop": "Stop farm",
+      "farm.session": "Current session",
+      "farm.goal": "Session goal",
+      "farm.dailyLimit": "Daily limit",
+      "farm.gamesCount": "Games idling",
+      "farm.statusWhileFarming": "STEAM STATUS WHILE FARMING",
+      "farm.safeOn": "Safe mode enabled",
+      "farm.safeOff": "Safe mode disabled",
+      "farm.safeDescOn": "Automatically pauses if you launch one of the selected games.",
+      "farm.safeDescOff": "Farming stays active even while games are open.",
+      "farm.pickTitle": "Games to farm",
+      "farm.pickDesc": "Pick up to 32 games from your library to idle simultaneously.",
+      "farm.pick32": "Pick 32",
+      "farm.clear": "Clear",
+      "farm.search": "Search game...",
+      "acc.title": "Steam Accounts",
+      "acc.subtitle": "Switch between saved Steam accounts without re-entering your password.",
+      "acc.howTitle": "✦ How it works",
+      "acc.howDesc": "Switch seamlessly between saved sessions. On PC uses Steam Registry + .lnk shortcuts; on Android uses an Android Keystore encrypted vault.",
+      "acc.active": "Active",
+      "acc.shortcut": "Create shortcut",
+      "acc.switch": "Switch account",
+      "acc.use": "Use account",
+      "acc.connected": "Connected",
+      "acc.remove": "Remove",
+      "clear.title": "Clear recent activity",
+      "clear.desc": "Removes the 3 games shown under \"Recent Activity\" on your public Steam profile without touching achievements or playtime.",
+      "clear.step1": "Opens three hidden Steam sessions simultaneously (AppIDs 635240–635242).",
+      "clear.step2": "These sessions push your three recent games off the profile showcase.",
+      "clear.step3": "Closes cleanly after a few seconds; your profile updates shortly after.",
+      "clear.button": "Clear recent activity",
+      "clear.recTitle": "✦ Recommended",
+      "clear.recDesc": "Close any running game before clearing activity. Your Steam session must be connected.",
+      "pref.language": "Language",
+      "pref.languageDesc": "Choose the interface language.",
+      "pref.farmSection": "Status & Auto Farm",
+      "pref.farmSectionDesc": "Configure session limits, Safe Mode and Online/Invisible behavior.",
+      "pref.defaultStatus": "Default status while farming",
+      "pref.defaultStatusDesc": "Applied automatically before starting hour or card farming.",
+      "pref.restoreOnline": "Restore to Online when farming stops",
+      "pref.restoreOnlineDesc": "If started Invisible, automatically switches back to Online on stop.",
+      "pref.goal": "Hour session goal (h)",
+      "pref.goalDesc": "Hour farm stops automatically when the goal is reached.",
+      "pref.daily": "Daily hour limit (h)",
+      "pref.dailyDesc": "Maximum total hour farming time allowed per day.",
+      "pref.cardPulse": "Card Farm pulse interval (min)",
+      "pref.cardPulseDesc": "Time between clean pauses so Steam flushes card drops (recommended: 10 min).",
+      "pref.cardThreshold": "Card warm-up threshold (hours)",
+      "pref.cardThresholdDesc": "Games under this playtime warm up together; above it they farm Solo (default: 2h).",
+      "pref.safe": "Safe Mode",
+      "pref.safeDesc": "Immediately pauses farming if you open one of the watched games.",
+      "pref.save": "Save preferences",
+      "pref.saved": "Preferences saved!",
+      "pref.batteryTitle": "Background Execution (Android Battery)",
+      "pref.batteryDesc": "Disable battery optimization so Android does not stop farming with the screen off.",
+      "pref.batteryBtn": "Allow",
+      "pref.batteryOn": "Enabled",
+      "pref.diagTitle": "Steam Diagnostics",
+      "prompt.eyebrow": "STEAM SESSION",
+      "prompt.desc": "Choose how you want to use this game. No Steam session is started until you confirm.",
+      "prompt.ach": "Manage achievements",
+      "prompt.farm": "Add to hour farm",
+      "toast.langSaved": "Language switched to English.",
+      "toast.syncDone": "Library synced with Steam.",
+    },
+  };
+
+  function currentLang() {
+    return state.settings.language === "en-US" ? "en-US" : "pt-BR";
+  }
+
+  function t(key, ...args) {
+    const dict = I18N[currentLang()] || I18N["pt-BR"];
+    let text = dict[key] ?? I18N["pt-BR"][key] ?? key;
+    args.forEach((a, i) => {
+      text = text.replace(`{${i}}`, String(a));
+    });
+    return text;
+  }
+
+  function applyLanguageToDom() {
+    document.documentElement.lang = currentLang();
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const k = el.getAttribute("data-i18n");
+      if (k) el.textContent = t(k);
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      const k = el.getAttribute("data-i18n-placeholder");
+      if (k) el.setAttribute("placeholder", t(k));
+    });
+    $("pageTitle").textContent = t(`header.${state.page}`);
+    renderSteamStatus();
+    renderLibrary();
+    renderAchievements();
+    updateAchHeroStats();
+    renderFarmPicker();
+    renderHoursFarmState();
+    renderCardFarmState();
+    renderAccounts();
+    applySettingsToUI();
+  }
+
   // -------------------- Helpers --------------------
   const $ = (id) => document.getElementById(id);
 
@@ -127,7 +516,7 @@
   }
 
   function formatPlaytime(mins) {
-    if (!mins || mins <= 0) return "Nunca jogado";
+    if (!mins || mins <= 0) return t("lib.neverPlayed");
     if (mins < 60) return `${mins} min`;
     return `${(mins / 60).toFixed(1)}h`;
   }
@@ -229,7 +618,7 @@
       if (target) target.classList.add("active");
     }
 
-    $("pageTitle").textContent = pageTitles[page] || "NextSAM";
+    $("pageTitle").textContent = t(`header.${page}`);
 
     if (page === "accounts") refreshAccounts();
     if (page === "farm") renderFarmPicker();
@@ -307,14 +696,8 @@
 
     applyTheme(state.settings.theme, false);
     syncPersonaSelectors(state.settings.farmPersonaStatus || "invisible");
-    applySettingsToUI();
-    renderSteamStatus();
-    renderLibrary();
-    renderFarmPicker();
-    renderAccounts();
-    renderHoursFarmState();
+    applyLanguageToDom();
     renderCardAuthView();
-    renderCardFarmState();
   }
 
   async function bootstrap(isSync = false) {
@@ -381,9 +764,9 @@
   function renderSteamStatus() {
     const ok = state.connected;
     $("steamDot").className = `dot ${ok ? "dot-green" : "dot-danger"}`;
-    $("steamPillText").textContent = ok ? "Steam conectado" : "Steam desconectado";
+    $("steamPillText").textContent = ok ? t("steam.connected") : t("steam.disconnected");
     $("sidebarStatusDot").className = `dot ${ok ? "dot-green" : "dot-gray"}`;
-    $("sidebarStatusText").textContent = ok ? "Online" : "Offline";
+    $("sidebarStatusText").textContent = ok ? t("status.online") : "Offline";
 
     if (state.env) {
       const name = state.env.personaName || "Jogador";
@@ -425,16 +808,15 @@
 
   function renderLibrary() {
     const list = getFilteredGames($("libSearch").value, state.sortMode);
-    $("libCountLabel").textContent = list.length === 1 ? "1 jogo" : `${list.length} jogos`;
-    $("libSortBtn").textContent = sortLabels[state.sortMode];
+    $("libCountLabel").textContent = list.length === 1 ? t("lib.countOne") : t("lib.countMany", list.length);
+    $("libSortBtn").textContent = t(`lib.sort${state.sortMode}`);
 
     const container = $("libList");
     if (list.length === 0) {
-      container.innerHTML = `<div class="empty-state">${state.connected ? "Nenhum jogo encontrado." : "Abra a Steam e clique em Sincronizar."}</div>`;
+      container.innerHTML = `<div class="empty-state">${state.connected ? t("lib.empty") : t("lib.openSteam")}</div>`;
       return;
     }
 
-    // Fast document fragment rendering (capped smoothly at 400 visible rows for instant 60fps; search narrows any library)
     const slice = list.slice(0, 400);
     const selId = state.selectedGame?.appId;
     const html = slice
@@ -447,7 +829,7 @@
           <div class="game-name">${escapeHtml(g.name)}</div>
           <div class="game-sub">
             <span>${formatPlaytime(g.playtimeMinutes)}</span>
-            ${g.installed ? `<span class="accent-text">Instalado</span>` : ""}
+            ${g.installed ? `<span class="accent-text">${t("lib.installed")}</span>` : ""}
           </div>
         </div>
       </button>`
@@ -546,8 +928,8 @@
     const modified = state.achievements.filter((a) => a.achieved !== a.originalAchieved).length;
     $("achSummaryText").textContent =
       modified > 0
-        ? `${unlocked} de ${total} selecionadas (${modified} alteração(ões) pendente(s))`
-        : `${unlocked} de ${total} selecionadas`;
+        ? t("ach.selectedMod", unlocked, total, modified)
+        : t("ach.selected", unlocked, total);
     $("unlockAllBtn").disabled = total === 0;
     $("lockAllBtn").disabled = total === 0;
     $("applyAchBtn").disabled = modified === 0;
@@ -1049,22 +1431,22 @@
       ? `<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>`
       : `<polygon points="6 4 20 12 6 20 6 4"/>`;
 
-    $("cardToggleBtn").textContent = active ? "Parar Farm de Cartas" : "Iniciar Farm de Cartas";
+    $("cardToggleBtn").textContent = active ? t("cards.stop") : t("cards.start");
     $("cardToggleBtn").className = active ? "btn btn-danger" : "btn btn-primary";
     $("cardCheckNowBtn").classList.toggle("hidden", !active);
 
     const phaseText = {
-      idle: ["PRONTO PARA FARMAR CARTAS", "Motor Inteligente de Drops"],
+      idle: [t("cards.ready"), t("cards.heroTitle")],
       warming_batch: [
-        `AQUECENDO ${cf.activeAppIds?.length || 0} JOGOS (< ${state.settings.cardThresholdHours}H)`,
-        `Aquecendo em lote (${cf.personaStatus === "invisible" ? "Invisível" : cf.personaStatus === "online" ? "Online" : "Status atual"})`,
+        `BATCH < ${state.settings.cardThresholdHours}H (${cf.activeAppIds?.length || 0})`,
+        `${t("cards.modeBatch")} (${cf.personaStatus === "invisible" ? t("status.invisible") : cf.personaStatus === "online" ? t("status.online") : t("status.keep")})`,
       ],
       solo_drop: [
-        "MODO SOLO — MÁXIMA VELOCIDADE DE DROP",
-        cf.activeGameNames?.[0] || "Farmando jogo...",
+        t("cards.modeSolo").toUpperCase(),
+        cf.activeGameNames?.[0] || "...",
       ],
-      checking: ["PULSO DE DROP ATIVO", "Verificando novas cartas na Steam..."],
-    }[cf.phase || "idle"] || ["FARM DE CARTAS", "Ativo"];
+      checking: [t("cards.checkNow").toUpperCase(), "..."],
+    }[cf.phase || "idle"] || [t("nav.cards"), "..."];
 
     $("cardPhaseEyebrow").textContent = phaseText[0];
     $("cardHeroTitle").textContent = phaseText[1];
@@ -1195,11 +1577,11 @@
       ? `<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>`
       : `<polygon points="6 4 20 12 6 20 6 4"/>`;
 
-    $("hoursEyebrow").textContent = active ? "FARM EM ANDAMENTO" : "PRONTO PARA INICIAR";
+    $("hoursEyebrow").textContent = active ? t("farm.running") : t("farm.ready");
     $("hoursTitle").textContent = active
-      ? `Farmando ${hf.activeCount} jogo(s) (${hf.personaStatus === "invisible" ? "Invisível" : hf.personaStatus === "online" ? "Online" : "Status atual"})`
-      : "Aumente seu tempo de jogo";
-    $("hoursToggleBtn").textContent = active ? "Parar farm" : "Iniciar farm";
+      ? `${t("nav.farm")} (${hf.activeCount} • ${hf.personaStatus === "invisible" ? t("status.invisible") : hf.personaStatus === "online" ? t("status.online") : t("status.keep")})`
+      : t("farm.heroTitle");
+    $("hoursToggleBtn").textContent = active ? t("farm.stop") : t("farm.start");
     $("hoursToggleBtn").className = active ? "btn btn-danger" : "btn btn-primary";
     $("hoursTimerVal").textContent = formatDuration(hf.elapsedSecs);
     $("hoursSelectionCard").style.opacity = active ? "0.6" : "1";
@@ -1352,12 +1734,10 @@
     $("prefCardCheckMin").value = s.cardCheckMinutes || 10;
     $("prefCardThreshold").value = s.cardThresholdHours || 2;
 
-    $("hoursGoalVal").textContent = `${s.farmTargetHours} ${s.farmTargetHours === 1 ? "hora" : "horas"}`;
-    $("hoursLimitVal").textContent = `${s.farmDailyLimitHours} ${s.farmDailyLimitHours === 1 ? "hora" : "horas"}`;
-    $("hoursSafeTitle").textContent = s.safeMode ? "Modo seguro ativado" : "Modo seguro desativado";
-    $("hoursSafeDesc").textContent = s.safeMode
-      ? "Pausa automaticamente se você abrir um dos jogos."
-      : "O farm continuará ativo mesmo com jogos abertos.";
+    $("hoursGoalVal").textContent = `${s.farmTargetHours}h`;
+    $("hoursLimitVal").textContent = `${s.farmDailyLimitHours}h`;
+    $("hoursSafeTitle").textContent = s.safeMode ? t("farm.safeOn") : t("farm.safeOff");
+    $("hoursSafeDesc").textContent = s.safeMode ? t("farm.safeDescOn") : t("farm.safeDescOff");
 
     document.querySelectorAll("#cardModeSeg .seg-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.mode === (s.cardFarmMode || "smart"));
@@ -1371,8 +1751,9 @@
     b.onclick = () => {
       state.settings.language = b.dataset.lang;
       document.querySelectorAll("#prefLangSeg .seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      applyLanguageToDom();
       rpc("saveSettings", state.settings).catch(() => {});
-      showToast("Preferência de idioma salva.");
+      showToast(t("toast.langSaved"));
     };
   });
 

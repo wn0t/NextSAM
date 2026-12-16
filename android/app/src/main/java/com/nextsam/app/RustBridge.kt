@@ -3,9 +3,12 @@ package com.nextsam.app
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import org.json.JSONObject
 
 object RustBridge {
+    private const val TAG = "NextSAM.RustBridge"
+
     init {
         System.loadLibrary("nextsam_android")
     }
@@ -27,20 +30,33 @@ object RustBridge {
         if (!initialized) {
             synchronized(this) {
                 if (!initialized) {
-                    initialized = nativeInit(context.applicationContext.filesDir.absolutePath)
+                    try {
+                        initialized = nativeInit(context.applicationContext.filesDir.absolutePath)
+                    } catch (t: Throwable) {
+                        Log.e(TAG, "nativeInit failed", t)
+                    }
                 }
             }
         }
     }
 
+    @JvmStatic
     external fun nativeInit(dataDir: String): Boolean
+
+    @JvmStatic
     external fun nativeRpc(reqId: Long, method: String, paramsJson: String)
+
+    @JvmStatic
     external fun nativeStopAll()
 
     @JvmStatic
     fun onNativeResponse(reqId: Long, ok: Boolean, payloadJson: String) {
         mainHandler.post {
-            onResponse?.invoke(reqId, ok, payloadJson)
+            try {
+                onResponse?.invoke(reqId, ok, payloadJson)
+            } catch (t: Throwable) {
+                Log.e(TAG, "onNativeResponse dispatch error", t)
+            }
         }
     }
 
@@ -56,20 +72,26 @@ object RustBridge {
                         val title = obj.optString("title", "NextSAM")
                         val detail = obj.optString("detail", "")
                         NextSamService.updateFromRust(ctx, active, title, detail)
-                    } catch (_: Exception) {
+                    } catch (t: Throwable) {
+                        Log.e(TAG, "notificationUpdate failed", t)
                     }
                 }
                 "vaultSaveAccount" -> {
                     try {
                         AccountVault.saveSessionJson(ctx, payloadJson)
-                    } catch (_: Exception) {
+                    } catch (t: Throwable) {
+                        Log.e(TAG, "vaultSaveAccount failed", t)
                     }
                 }
             }
         }
 
         mainHandler.post {
-            onEvent?.invoke(event, payloadJson)
+            try {
+                onEvent?.invoke(event, payloadJson)
+            } catch (t: Throwable) {
+                Log.e(TAG, "onNativeEvent dispatch error", t)
+            }
         }
     }
 }
