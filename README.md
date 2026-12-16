@@ -1,6 +1,6 @@
 # NextSAM — Suíte Moderna e Multiplataforma de Utilitários para Steam (Windows & Android)
 
-🌐 **Idioma:** [English](./README.md) | **Português (Brasil)**
+🌐 **Idioma:** [English](./README-english.md) | **Português (Brasil)**
 
 Uma reescrita arquitetural completa em **Rust** e evolução visual/funcional inspirada no clássico **Steam Achievement Manager (SAM)** de [gibbed](https://github.com/gibbed/SteamAchievementManager). Alimentado por um **core compartilhado em Rust (`crates/core`)** de alta performance, o **NextSAM** roda nativamente tanto no **Windows (Desktop)** quanto no **Android (APK)** com consumo mínimo de memória e bateria, reunindo gerenciamento de conquistas, **farm de horas multi-jogos (até 32 títulos simultâneos)**, **farm inteligente de cartas**, **controle de status (Online / Invisível / Offline)**, **alternador rápido de contas Steam**, **limpador de atividade recente em um clique** e uma **interface inspirada na Apple com dois temas (OLED Dark & Clean Light)**.
 
