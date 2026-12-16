@@ -1,54 +1,68 @@
-# NextSAM — Suíte Moderna e Completa de Utilitários para Steam
+# NextSAM — Suíte Moderna e Multiplataforma de Utilitários para Steam (Windows & Android)
 
 🌐 **Idioma:** [English](./README.md) | **Português (Brasil)**
 
-Um fork de nova geração e uma evolução visual e funcional completa do clássico **Steam Achievement Manager (SAM)** criado por [gibbed](https://github.com/gibbed/SteamAchievementManager). Desenvolvido em **C# (.NET)** sobre a base do `NextSAM.API` / Steamworks, o **NextSAM** combina o gerenciamento de conquistas com um **farm de horas em segundo plano para até 32 jogos simultâneos**, um **alternador rápido de contas Steam com atalhos personalizados na área de trabalho**, um **limpador de atividade recente em um clique** e uma **interface inspirada na Apple com dois temas (OLED Dark & Clean Light)**.
+Uma reescrita arquitetural completa em **Rust** e evolução visual/funcional inspirada no clássico **Steam Achievement Manager (SAM)** de [gibbed](https://github.com/gibbed/SteamAchievementManager). Alimentado por um **core compartilhado em Rust (`crates/core`)** de alta performance, o **NextSAM** roda nativamente tanto no **Windows (Desktop)** quanto no **Android (APK)** com consumo mínimo de memória e bateria, reunindo gerenciamento de conquistas, **farm de horas multi-jogos (até 32 títulos simultâneos)**, **farm inteligente de cartas**, **controle de status (Online / Invisível / Offline)**, **alternador rápido de contas Steam**, **limpador de atividade recente em um clique** e uma **interface inspirada na Apple com dois temas (OLED Dark & Clean Light)**.
 
 ![Licença](https://img.shields.io/badge/licença-Zlib-0A84FF?style=flat-square)
-![Plataforma](https://img.shields.io/badge/plataforma-Windows-18181B?style=flat-square)
-![Fork](https://img.shields.io/badge/fork_de-gibbed%2FSteamAchievementManager-18181B?style=flat-square)
+![Feito em Rust](https://img.shields.io/badge/feito_em-Rust-DEA584?style=flat-square&logo=rust)
+![Plataformas](https://img.shields.io/badge/plataformas-Windows%20%7C%20Android-18181B?style=flat-square)
+![Inspirado Em](https://img.shields.io/badge/inspirado_em-gibbed%2FSAM%20%26%20UpdogFarmer-18181B?style=flat-square)
 
 ---
 
-## 🔥 NextSAM vs. Steam Achievement Manager Clássico
+## 🔥 Matriz de Paridade de Recursos (PC vs. Android APK)
 
-Enquanto o *Steam Achievement Manager* original foca apenas em desbloquear ou bloquear conquistas e estatísticas por meio de uma interface WinForms antiga, o **NextSAM** expande o código original (`NextSAM.API`, `NextSAM.Game`, `NextSAM.Picker`) para uma suíte completa de utilitários para desktop:
+Reconstruído do zero em **Rust** com um motor de protocolo compartilhado (`crates/core`), o **NextSAM** leva os recursos do desktop para o celular respeitando as particularidades de cada plataforma:
 
-| Recurso | SAM Clássico | NextSAM |
-| :--- | :---: | :---: |
-| **Desbloquear / Bloquear Conquistas e Ações em Massa** | ✅ | ✅ |
-| **Interface Moderna (Temas OLED Dark & Clean Light)** | ❌ | ✅ |
-| **Farm de Horas Multi-Jogos (Até 32 Jogos Simultâneos)** | ❌ | ✅ |
-| **Metas de Sessão, Limites Diários e Pausa Automática (Safe Mode)** | ❌ | ✅ |
-| **Alternador Rápido de Contas Steam (Troca Local sem Senha)** | ❌ | ✅ |
-| **Atalhos na Área de Trabalho com Avatar (`.lnk` + CLI `--switch`)** | ❌ | ✅ |
-| **Limpador de Atividade Recente em Um Clique (Multi-Processos)** | ❌ | ✅ |
-| **Detecção Automática da Conta Steam e Diretório de Instalação** | ❌ | ✅ |
+| Recurso | SAM Clássico | Desktop (Windows) | Android (APK) | Observação Técnica |
+| :--- | :---: | :---: | :---: | :--- |
+| **Farm de Cartas (Auto Inteligente / Solo / `<2h`)** | ❌ | ✅ | ✅ | Mesmo motor em `crates/core`; no Android usa `CMsgClientGamesPlayed` via WebSocket CM |
+| **Hour Booster (até 32 jogos simultâneos)** | ❌ | ✅ | ✅ | Via 1 pacote `CMsgClientGamesPlayed` no Android (zero processos filhos, consumo mínimo de bateria) |
+| **Status Online / Invisível / Offline** | ❌ | ✅ | ✅ | No Android via `CMsgClientChangeStatus` direto no CM (`EPersonaState`) |
+| **Modo Seguro (pausa se jogar em outro PC)** | ❌ | ✅ | ✅ | No Android via `ClientPlayingSessionState` / `LoggedInElsewhere` com retomada em backoff |
+| **Login QR Code + Credenciais / Steam Guard** | ❌ | ✅ | ✅ | Suporta login por usuário/senha + Steam Guard e leitura de QR Code |
+| **Multi-Contas (Troca Rápida)** | ❌ | ✅ *(`loginusers.vdf`)* | ✅ *(Keystore AES-GCM)* | Lista de sessões/refresh tokens salvos no dispositivo; troca com 1 toque |
+| **Gerenciador de Conquistas (SAM)** | ✅ | ✅ *(Desbloquear / Bloquear)* | 👁️ *Somente leitura / Oculto* | Escrita de conquistas depende da `steamclient.dll` local no Windows (a Valve bloqueia escrita via Web API) |
+| **Limpar Atividade Recente** | ❌ | ✅ | ✅ | Envia AppIDs `635240`, `635241`, `635242` por `4s` via `CMsgClientGamesPlayed` |
+| **Segundo Plano (`ForegroundService` + `WakeLock`)** | — | — | ✅ | Serviço `specialUse` com notificação persistente (jogos ativos, cartas restantes, timer + botões Pausar/Parar) |
 
 ---
 
 ## ✨ Principais Recursos
 
-### 🔄 Alternador Rápido de Contas & Atalhos na Área de Trabalho *(Novo)*
-* **Troca Instantânea de Conta:** Lê as contas locais salvas no `loginusers.vdf`, atualiza o Registro do Windows (`AutoLoginUser`) e reinicia a Steam automaticamente sem exigir senha ou código do Steam Guard para sessões já conectadas.
-* **Atalhos Personalizados com Avatar:** Cria um atalho `.lnk` diretamente na sua Área de Trabalho usando o avatar em cache da conta convertido para `.ico`, permitindo alternar de conta com um único clique via linha de comando (`NextSAM.exe --switch <NomeDaConta>`).
+### 🦀 Arquitetura Compartilhada em Rust (`crates/core`)
+* **Rápido e Ultraleve:** Escrito 100% em Rust com rede assíncrona (`tokio`), enviando pacotes Protobuf leves direto nos servidores CM da Steam sem abrir processos filhos pesados.
+* **Experiência Unificada:** Tanto o executável do Windows quanto o APK do Android compartilham a mesma lógica central e a interface moderna nos temas **OLED Dark** e **Clean Light**.
 
 ### ⏱️ Farm de Horas Inteligente Multi-Jogos (Até 32 Jogos)
-* **Idling Paralelo:** Selecione até **32 jogos** da sua biblioteca para farmar horas simultaneamente em segundo plano com consumo quase nulo de recursos — sem precisar abrir ou sequer ter os jogos instalados.
+* **Idling Paralelo:** Selecione até **32 jogos** da sua biblioteca para farmar horas simultaneamente em segundo plano — sem precisar baixar ou abrir os jogos no PC, e rodando via um único pacote `CMsgClientGamesPlayed` no Android.
 * **Metas de Sessão e Limites Diários:** Defina metas personalizadas por sessão (ex.: `2 horas`) e limites máximos diários (ex.: `8 horas`) acompanhados por um cronômetro em tempo real.
-* **Proteção Safe Mode:** Detecta automaticamente quando você inicia um jogo real na Steam e pausa o farm em segundo plano na hora para evitar conflitos de sessão.
+* **Proteção Modo Seguro:** Monitora `ClientPlayingSessionState` / `LoggedInElsewhere` para pausar o farm na hora caso você abra um jogo em outro dispositivo, retomando automaticamente com *backoff* ao encerrar.
 
-### 🧹 Limpador de Atividade Recente em Um Clique
+### 🃏 Farm Inteligente de Cartas *(Auto Inteligente / Solo / `<2h`)*
+* **Modos Flexíveis de Drop:** Prioriza automaticamente jogos com cartas restantes usando as estratégias **Auto Inteligente**, **Solo** ou **limite `<2h`**.
+* **Controle de Status na Steam:** Alterne sua visibilidade entre **Online**, **Invisível** ou **Offline** (`CMsgClientChangeStatus`) diretamente pelo app enquanto farma.
+
+### 🧹 Limpador de Atividade Recente em Um Clique *(Windows & Android)*
 * **Limpeza da Vitrine do Perfil:** Remove os 3 jogos exibidos na seção *"Atividade recente"* do seu perfil público da Steam sem alterar o tempo total de jogo, conquistas desbloqueadas ou status da conta.
-* **Orquestração Multi-Processos:** Inicia três sessões ocultas isoladas (`AppIDs 635240, 635241, 635242`) simultaneamente para sobrescrever o histórico recente e as encerra de forma limpa segundos depois.
+* **Sobrescrita em 4 Segundos:** Simula temporariamente os AppIDs `635240`, `635241` e `635242` por 4 segundos via `CMsgClientGamesPlayed` para limpar o histórico recente de forma instantânea.
+
+### 🔄 Alternador Rápido de Contas & Cofre Seguro de Tokens
+* **No Windows:** Lê as contas locais do `loginusers.vdf`, atualiza o Registro do Windows (`AutoLoginUser`), reinicia a Steam sem pedir senha ou código e cria atalhos `.lnk` personalizados na Área de Trabalho com o avatar de cada conta (`NextSAM.exe --switch <NomeDaConta>`).
+* **No Android:** Armazena múltiplas sessões e *refresh tokens* criptografados via **Android Keystore (AES-GCM)**, permitindo trocar de conta com 1 toque e autenticar via **QR Code** ou **Credenciais + Steam Guard**.
+
+### 🏆 Gerenciador de Conquistas & Sincronização
+* **Leitura e Escrita Completa no Windows:** Navegue pelas conquistas com porcentagem global de raridade, alterne individualmente ou use **Unlock All** + **Apply Changes** via integração local com o Steamworks.
+* **UX Transparente no Android:** Como a Valve restringe a modificação de conquistas à `steamclient.dll` local no Windows (bloqueando escrita via Web API), o editor é ocultado graciosamente no Android para evitar falsas promessas.
+
+### 📱 Execução em Segundo Plano no Android
+* **Estabilidade Máxima:** Roda como um `ForegroundService` (`specialUse`) com `WakeLock` e solicitação amigável para ignorar otimização de bateria.
+* **Notificação Persistente Interativa:** Exibe os jogos ativos, cartas restantes e timer da sessão em tempo real, com botões rápidos para **Pausar** ou **Parar** o farm.
 
 ### 🎨 Sistema Duplo de Temas (OLED Dark & Clean Light)
-* **Preto OLED Puro (`#000000`):** Projetado para setups com alto contraste e baixo cansaço visual, com bordas finas e tipografia inspirada no macOS.
-* **Clean Light (`#F5F5F7`):** Modo claro limpo estilo macOS, alternável a qualquer momento pelo rodapé da barra lateral.
-
-### 🏆 Gerenciador Moderno de Conquistas & Sincronização
-* **Controle Individual ou em Massa:** Navegue pelas conquistas com descrições e porcentagem global de raridade, alterne uma a uma ou use **Unlock All** + **Apply Changes**.
-* **Detecção Automática e Busca Rápida:** Detecta automaticamente seu perfil ativo da Steam e o diretório de instalação (`C:\Program Files (x86)\Steam`), com filtro e ordenação instantâneos da biblioteca.
+* **Preto OLED Puro (`#000000`):** Projetado para alto contraste e economia de bateria em telas AMOLED e monitores desktop, com bordas finas e tipografia inspirada na Apple.
+* **Clean Light (`#F5F5F7`):** Modo claro limpo estilo macOS/iOS, alternável a qualquer momento pelo app.
 
 ---
 
@@ -66,36 +80,49 @@ Enquanto o *Steam Achievement Manager* original foca apenas em desbloquear ou bl
 
 ## 🙏 Créditos e Agradecimentos
 
-* **Projeto Original:** Este repositório é um fork do [**SteamAchievementManager**](https://github.com/gibbed/SteamAchievementManager) criado por **Rick ([@gibbed](https://github.com/gibbed))**. Toda a base de integração com o Steamworks (`NextSAM.API`, originalmente `SAM.API`) deve sua existência ao seu trabalho pioneiro.
-* **NextSAM:** Redesign de interface (UI/UX), farm de horas multi-jogos, limpador de atividade recente e alternador de contas desenvolvidos por **[@wn0t](https://github.com/wn0t)**.
+* **Inspiração Original:** Inspirado no [**SteamAchievementManager**](https://github.com/gibbed/SteamAchievementManager) criado por **Rick ([@gibbed](https://github.com/gibbed))** para gerenciamento de conquistas no desktop, e no [**UpdogFarmer**](https://github.com/LossyDragon/UpdogFarmer) criado por **[@LossyDragon](https://github.com/LossyDragon)** para os conceitos de farm de cartas e horas em segundo plano no Android.
+* **NextSAM (Reescrita em Rust & Versão Mobile):** Arquitetura completa em Rust, motor compartilhado `crates/core`, redesign de UI/UX, farm de horas multi-jogos, limpador de atividade recente e alternador multi-contas desenvolvidos por **[@wn0t](https://github.com/wn0t)**.
 
 ---
 
 ## ⚠️ Aviso Legal
 
-Este software é um utilitário independente de código aberto fornecido para fins educacionais e de gerenciamento pessoal de conta. O **NextSAM** não é afiliado nem endossado pela Valve Corporation ou pela Steam. Use com responsabilidade e evite executar ferramentas de terceiros baseadas no Steamworks enquanto estiver jogando títulos protegidos por sistemas anti-cheat ativos (como o VAC).
+Este software é um utilitário independente de código aberto fornecido para fins educacionais e de gerenciamento pessoal de conta. O **NextSAM** não é afiliado nem endossado pela Valve Corporation ou pela Steam. Use com responsabilidade e evite executar ferramentas de terceiros enquanto estiver jogando títulos protegidos por sistemas anti-cheat ativos (como o VAC).
 
 ---
 
 ## 📦 Download e Compilação (Build)
 
-### Versão Pronta para Uso (Recomendado)
-Se você não quiser compilar o projeto manualmente, pacotes `.zip` prontos estão disponíveis diretamente na aba [**Releases**](../../releases):
-1. Acesse [**Releases**](../../releases) e baixe o arquivo `NextSAM-vX.X.X.zip` mais recente.
-2. Extraia todos os arquivos para uma pasta dedicada (mantenha a `NextSAM.API.dll` e todas as dependências juntas).
-3. Certifique-se de que o **Cliente Steam** esteja aberto e conectado na sua conta, e execute o `NextSAM.exe`.
+### Binários Prontos para Uso (Recomendado)
+Pacotes pré-compilados para **Windows (`.zip` / `.exe`)** e **Android (`.apk`)** estão disponíveis diretamente na aba [**Releases**](../../releases):
+1. Acesse [**Releases**](../../releases) e baixe a versão mais recente para sua plataforma:
+   * **Windows:** Baixe o `NextSAM-windows-x64.zip`, extraia os arquivos, certifique-se de que o **Cliente Steam** esteja aberto e execute o `NextSAM.exe`.
+   * **Android:** Baixe o `NextSAM-android.apk`, instale no aparelho, faça login via **QR Code** ou **Steam Guard** e aceite a exceção de otimização de bateria para manter o farm ativo em segundo plano.
 
-### Compilando a partir do Código-Fonte
-Para compilar o **NextSAM** manualmente no Windows:
+### Compilando a partir do Código-Fonte (Workspace Rust)
 
 1. **Pré-requisitos:**
-   * **Windows 10 / 11**
-   * **.NET SDK / Visual Studio 2022** (com a carga de trabalho *Desenvolvimento para desktop com .NET* instalada)
-   * **Git**
+   * **Toolchain Rust** (`rustup`, `cargo` stable)
+   * **Para Windows Desktop:** Windows 10/11 + MSVC Build Tools
+   * **Para Android APK:** Android SDK, Android NDK, `cargo-ndk` e targets Android no Rust (`aarch64-linux-android`, `armv7-linux-androideabi`)
 
-2. **Clonar e Compilar via Terminal:**
+2. **Clonar o Repositório:**
    ```bash
-   git clone [https://github.com/wn0t/NextSAM.git](https://github.com/wn0t/NextSAM.git)
+   git clone https://github.com/wn0t/NextSAM.git
    cd NextSAM
-   dotnet restore NextSAM.sln
-   dotnet build NextSAM.sln -c Release
+   ```
+
+3. **Compilar para Windows (Release):**
+   ```bash
+   cargo build --release
+   ```
+
+4. **Compilar Core Nativo e APK Android:**
+   ```bash
+   # Compila o core compartilhado em Rust para as arquiteturas Android
+   cargo ndk -t arm64-v8a -t armeabi-v7a -o ./android/app/src/main/jniLibs build --release
+
+   # Gera o APK Android via Gradle
+   cd android
+   ./gradlew assembleRelease
+   ```

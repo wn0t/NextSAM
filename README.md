@@ -1,54 +1,68 @@
-# NextSAM — Modern All-in-One Steam Utility Suite
+# NextSAM — Modern Cross-Platform Steam Utility Suite (Windows & Android)
 
 🌐 **Language:** **English** | [Português (Brasil)](./README.pt-BR.md)
 
-A next-generation fork and complete visual/functional evolution of the classic **Steam Achievement Manager (SAM)** by [gibbed](https://github.com/gibbed/SteamAchievementManager). Built in **C# (.NET)** on top of `NextSAM.API` / Steamworks, **NextSAM** combines achievement management with a **multi-game background hour booster (up to 32 titles)**, a **fast Steam Account Switcher with custom desktop shortcuts**, a **one-click Recent Activity Cleaner**, and an **Apple-inspired dual-theme UI (OLED Dark & Clean Light)**.
+A complete architectural rewrite in **Rust** and visual/functional evolution inspired by the classic **Steam Achievement Manager (SAM)** by [gibbed](https://github.com/gibbed/SteamAchievementManager). Powered by a high-performance **shared Rust core (`crates/core`)**, **NextSAM** runs natively on both **Windows (Desktop)** and **Android (APK)** with near-zero memory and battery overhead, combining achievement management, a **multi-game background hour booster (up to 32 titles)**, a **smart Trading Card Farmer**, **Persona Status control (Online / Invisible / Offline)**, a **fast Steam Account Switcher**, a **one-click Recent Activity Cleaner**, and an **Apple-inspired dual-theme UI (OLED Dark & Clean Light)**.
 
 ![License](https://img.shields.io/badge/license-Zlib-0A84FF?style=flat-square)
-![Platform](https://img.shields.io/badge/platform-Windows-18181B?style=flat-square)
-![Fork](https://img.shields.io/badge/fork_of-gibbed%2FSteamAchievementManager-18181B?style=flat-square)
+![Written in Rust](https://img.shields.io/badge/written_in-Rust-DEA584?style=flat-square&logo=rust)
+![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Android-18181B?style=flat-square)
+![Inspired By](https://img.shields.io/badge/inspired_by-gibbed%2FSAM%20%26%20UpdogFarmer-18181B?style=flat-square)
 
 ---
 
-## 🔥 NextSAM vs. Classic Steam Achievement Manager
+## 🔥 Feature Parity Matrix (Windows vs. Android APK)
 
-While the original *Steam Achievement Manager* focuses solely on unlocking/locking achievements and stats through a legacy WinForms interface, **NextSAM** expands the original codebase (`NextSAM.API`, `NextSAM.Game`, `NextSAM.Picker`) into a complete desktop utility suite:
+Rebuilt from the ground up in **Rust** with a shared protocol engine (`crates/core`), **NextSAM** brings desktop-grade features to mobile while respecting platform boundaries:
 
-| Feature | Classic SAM | NextSAM |
-| :--- | :---: | :---: |
-| **Achievement Unlock / Lock & Bulk Actions** | ✅ | ✅ |
-| **Modern UI (OLED Dark & Clean Light Themes)** | ❌ | ✅ |
-| **Multi-Game Hour Booster (Up to 32 Simultaneous Games)** | ❌ | ✅ |
-| **Session Targets, Daily Caps & Safe Mode Auto-Pause** | ❌ | ✅ |
-| **Fast Steam Account Switcher (Passwordless Local Switching)** | ❌ | ✅ |
-| **Custom Avatar Desktop Shortcuts (`.lnk` + CLI `--switch`)** | ❌ | ✅ |
-| **One-Click Recent Activity Cleaner (Multi-Process Orchestrator)** | ❌ | ✅ |
-| **Automatic Steam Account & Install Path Detection** | ❌ | ✅ |
+| Feature | Classic SAM | Desktop (Windows) | Android (APK) | Technical Notes |
+| :--- | :---: | :---: | :---: | :--- |
+| **Card Farmer (Smart Auto / Solo / `<2h`)** | ❌ | ✅ | ✅ | Shared `crates/core` engine; uses `CMsgClientGamesPlayed` over CM WebSocket on Android |
+| **Hour Booster (Up to 32 Simultaneous Games)** | ❌ | ✅ | ✅ | Single `CMsgClientGamesPlayed` packet on Android (zero child processes, minimal battery drain) |
+| **Persona Status (Online / Invisible / Offline)** | ❌ | ✅ | ✅ | Direct `CMsgClientChangeStatus` (`EPersonaState`) over Steam CM on Android |
+| **Safe Mode (Auto-Pause on Remote Play)** | ❌ | ✅ | ✅ | Listens to `ClientPlayingSessionState` / `LoggedInElsewhere` with exponential backoff resume |
+| **QR Code + Credentials / Steam Guard Login** | ❌ | ✅ | ✅ | Supports username/password + Steam Guard and QR Code scanning |
+| **Fast Account Switcher (Multi-Account)** | ❌ | ✅ *(`loginusers.vdf`)* | ✅ *(Keystore AES-GCM)* | Encrypted session/refresh tokens saved locally on Android for one-tap switching |
+| **Achievement Manager (SAM)** | ✅ | ✅ *(Unlock / Lock)* | 👁️ *Read-Only / Hidden* | Achievement writes require local `steamclient.dll` on Windows (Valve blocks Web API writes) |
+| **One-Click Recent Activity Cleaner** | ❌ | ✅ | ✅ | Sends AppIDs `635240`, `635241`, `635242` for `4s` via `CMsgClientGamesPlayed` |
+| **Background Execution (`ForegroundService`)** | — | — | ✅ | `specialUse` service with `WakeLock`, battery exemption prompt & live notification controls |
 
 ---
 
 ## ✨ Key Features
 
-### 🔄 Fast Account Switcher & Desktop Shortcuts *(New)*
-* **Instant Account Switching:** Reads local accounts from `loginusers.vdf`, updates the Windows Registry (`AutoLoginUser`), and restarts Steam seamlessly without requiring password re-entry or Steam Guard codes for saved sessions.
-* **Custom Avatar Desktop Shortcuts:** Generates a `.lnk` shortcut directly on your Desktop using each account's cached Steam avatar converted to `.ico`, letting you switch accounts in one click via headless CLI (`NextSAM.exe --switch <AccountName>`).
+### 🦀 Shared Rust Core Architecture (`crates/core`)
+* **Blazing Fast & Ultra-Light:** Built completely in Rust with async networking (`tokio`), sending lightweight Steam CM protobuf packets instead of spawning heavy background processes.
+* **Unified Experience:** Both the Windows desktop executable and the Android APK share the same core logic and sleek **OLED Dark / Clean Light** interface design.
 
 ### ⏱️ Multi-Game Smart Hour Booster (Up to 32 Games)
-* **Parallel Idling:** Select up to **32 games** from your library to idle simultaneously in the background with near-zero system overhead—no need to launch or even install the games.
+* **Parallel Idling:** Select up to **32 games** from your library to idle simultaneously in the background—no need to install or launch games on PC, and runs via a single `CMsgClientGamesPlayed` packet on Android.
 * **Session & Daily Guardrails:** Set custom session goals (e.g., `2 hours`) and maximum daily limits (e.g., `8 hours`) tracked by a live session timer.
-* **Safe Mode Protection:** Automatically detects when you launch a real game on Steam and pauses background farming immediately to prevent session conflicts.
+* **Safe Mode Protection:** Monitors `ClientPlayingSessionState` / `LoggedInElsewhere` to pause idling immediately when you play on another device, resuming automatically with smart backoff once you finish.
 
-### 🧹 One-Click Recent Activity Cleaner
+### 🃏 Smart Trading Card Farmer *(Smart Auto / Solo / `<2h`)*
+* **Flexible Farming Modes:** Automatically prioritizes games with remaining card drops using **Smart Auto**, **Solo**, or **`<2h` threshold** strategies.
+* **Persona Status Control:** Switch your Steam presence between **Online**, **Invisible**, or **Offline** (`CMsgClientChangeStatus`) directly from the app while farming.
+
+### 🧹 One-Click Recent Activity Cleaner *(Windows & Android)*
 * **Clean Profile Showcase:** Removes the 3 titles displayed under the *"Recent Activity"* section on your public Steam profile without altering total playtime, unlocked achievements, or account standing.
-* **Multi-Process Orchestration:** Spawns three isolated hidden sessions (`AppIDs 635240, 635241, 635242`) simultaneously to overwrite recent session history and cleanly terminates them seconds later.
+* **4-Second AppID Overwrite:** Temporarily idles placeholder AppIDs (`635240`, `635241`, `635242`) for 4 seconds via `CMsgClientGamesPlayed` to clear the showcase cleanly.
+
+### 🔄 Fast Account Switcher & Secure Token Vault
+* **On Windows:** Reads local accounts from `loginusers.vdf`, updates the Windows Registry (`AutoLoginUser`), restarts Steam seamlessly without password prompts, and creates custom `.lnk` Desktop shortcuts with each account's avatar (`NextSAM.exe --switch <AccountName>`).
+* **On Android:** Stores multiple session/refresh tokens encrypted with **Android Keystore (AES-GCM)**, allowing instant one-tap account switching and login via **QR Code** or **Steam Guard**.
+
+### 🏆 Achievement Manager & Library Sync
+* **Windows Full Read/Write:** Browse achievements with global unlock rarity percentages, toggle individual switches, or use **Unlock All** + **Apply Changes** via local Steamworks IPC.
+* **Android Clean UX:** Because Valve restricts achievement modifications to local `steamclient.dll` sessions on desktop, the Android app gracefully hides the achievement editor to keep the interface clean and honest.
+
+### 📱 Android Background Service & Controls
+* **Uninterrupted Idling:** Runs as an Android `specialUse` `ForegroundService` backed by a `WakeLock` and battery optimization exemption request.
+* **Interactive Notification:** Displays active games, remaining card drops, and live session timer with quick **Pause / Stop** action buttons right from the notification shade.
 
 ### 🎨 Dual Theme System (OLED Dark & Clean Light)
-* **True OLED Black (`#000000`):** Designed for high-contrast, low-glare desktop setups with subtle hairline borders and Apple-inspired typography.
-* **Clean Light (`#F5F5F7`):** Crisp macOS-style light mode toggleable anytime directly from the sidebar footer.
-
-### 🏆 Modern Achievement Manager & Library Sync
-* **Granular & Bulk Controls:** Browse achievements with descriptions and global unlock rarity percentages, toggle individual switches, or use **Unlock All** + **Apply Changes**.
-* **Auto-Detection & Live Search:** Automatically detects your active Steam profile and installation path (`C:\Program Files (x86)\Steam`), with instant library filtering and sorting.
+* **True OLED Black (`#000000`):** Designed for high-contrast, low-glare desktop and mobile AMOLED screens with subtle hairline borders and Apple-inspired typography.
+* **Clean Light (`#F5F5F7`):** Crisp macOS/iOS-style light mode toggleable anytime directly from the app.
 
 ---
 
@@ -66,36 +80,49 @@ While the original *Steam Achievement Manager* focuses solely on unlocking/locki
 
 ## 🙏 Credits & Acknowledgments
 
-* **Original Project:** This repository is a fork of [**SteamAchievementManager**](https://github.com/gibbed/SteamAchievementManager) created by **Rick ([@gibbed](https://github.com/gibbed))**. All core Steamworks interop foundations (`NextSAM.API`, originally `SAM.API`) owe their existence to his pioneering reverse-engineering work.
-* **NextSAM:** UI/UX redesign, multi-game hour booster, recent activity cleaner, and account switcher developed by **[@wn0t](https://github.com/wn0t)**.
+* **Original Inspiration:** Inspired by [**SteamAchievementManager**](https://github.com/gibbed/SteamAchievementManager) by **Rick ([@gibbed](https://github.com/gibbed))** for desktop achievement management, and [**UpdogFarmer**](https://github.com/LossyDragon/UpdogFarmer) by **[@LossyDragon](https://github.com/LossyDragon)** for Android background card/hour farming concepts.
+* **NextSAM (Rust Rewrite & Mobile Port):** Complete Rust architecture, shared `crates/core` engine, UI/UX redesign, multi-game hour booster, recent activity cleaner, and multi-account switcher developed by **[@wn0t](https://github.com/wn0t)**.
 
 ---
 
 ## ⚠️ Disclaimer
 
-This software is an independent open-source utility provided for educational and personal account-management purposes. **NextSAM** is not affiliated with or endorsed by Valve Corporation or Steam. Use responsibly and avoid running third-party Steamworks tools while playing games protected by active anti-cheat systems (such as VAC).
+This software is an independent open-source utility provided for educational and personal account-management purposes. **NextSAM** is not affiliated with or endorsed by Valve Corporation or Steam. Use responsibly and avoid running third-party Steam tools while playing games protected by active anti-cheat systems (such as VAC).
 
 ---
 
 ## 📦 Download & Building from Source
 
-### Ready-to-Use Binary (Recommended)
-If you don't want to compile the project manually, pre-built `.zip` packages are available directly on the [**Releases**](../../releases) page:
-1. Go to [**Releases**](../../releases) and download the latest `NextSAM-vX.X.X.zip` archive.
-2. Extract all files into a dedicated folder (keep `NextSAM.API.dll` and all dependencies together).
-3. Make sure the **Steam Client** is running and logged in, then launch `NextSAM.exe`.
+### Ready-to-Use Binaries (Recommended)
+Pre-built packages for both **Windows (`.zip` / `.exe`)** and **Android (`.apk`)** are available directly on the [**Releases**](../../releases) page:
+1. Go to [**Releases**](../../releases) and download the latest release for your platform:
+   * **Windows:** Download `NextSAM-windows-x64.zip`, extract it, ensure the **Steam Client** is running, and launch `NextSAM.exe`.
+   * **Android:** Download `NextSAM-android.apk`, install it on your device, sign in via **QR Code** or **Steam Guard**, and grant battery optimization exemption for uninterrupted background farming.
 
-### Building from Source
-To compile **NextSAM** yourself on Windows:
+### Building from Source (Rust Workspace)
 
 1. **Prerequisites:**
-   * **Windows 10 / 11**
-   * **.NET SDK / Visual Studio 2022** (with `.NET desktop development` workload installed)
-   * **Git**
+   * **Rust Toolchain** (`rustup`, `cargo` stable)
+   * **For Windows Desktop:** Windows 10/11 + MSVC Build Tools
+   * **For Android APK:** Android SDK, Android NDK, `cargo-ndk`, and Android Rust targets (`aarch64-linux-android`, `armv7-linux-androideabi`)
 
-2. **Clone and Build via CLI:**
+2. **Clone the Repository:**
    ```bash
-   git clone [https://github.com/wn0t/NextSAM.git](https://github.com/wn0t/NextSAM.git)
+   git clone https://github.com/wn0t/NextSAM.git
    cd NextSAM
-   dotnet restore NextSAM.sln
-   dotnet build NextSAM.sln -c Release
+   ```
+
+3. **Build for Windows (Release):**
+   ```bash
+   cargo build --release
+   ```
+
+4. **Build Android Native Core & APK:**
+   ```bash
+   # Compile the shared Rust core for Android architectures
+   cargo ndk -t arm64-v8a -t armeabi-v7a -o ./android/app/src/main/jniLibs build --release
+
+   # Build the Android APK via Gradle
+   cd android
+   ./gradlew assembleRelease
+   ```

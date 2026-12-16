@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/desktop",
+    "crates/android",
+]
+
+[workspace.package]
+version = "9.1.0"
+edition = "2021"
+license = "Zlib"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
