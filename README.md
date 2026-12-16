@@ -1,6 +1,6 @@
 # NextSAM — Modern Cross-Platform Steam Utility Suite (Windows & Android)
 
-🌐 **Language:** **English** | [Português (Brasil)](./README.pt-BR.md)
+🌐 **Language:** **English** | [Português (Brasil)](./README.en.md)
 
 A complete architectural rewrite in **Rust** and visual/functional evolution inspired by the classic **Steam Achievement Manager (SAM)** by [gibbed](https://github.com/gibbed/SteamAchievementManager). Powered by a high-performance **shared Rust core (`crates/core`)**, **NextSAM** runs natively on both **Windows (Desktop)** and **Android (APK)** with near-zero memory and battery overhead, combining achievement management, a **multi-game background hour booster (up to 32 titles)**, a **smart Trading Card Farmer**, **Persona Status control (Online / Invisible / Offline)**, a **fast Steam Account Switcher**, a **one-click Recent Activity Cleaner**, and an **Apple-inspired dual-theme UI (OLED Dark & Clean Light)**.
 
