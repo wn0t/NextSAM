@@ -111,6 +111,10 @@
           <h1 class="page-title" id="pageTitle" data-i18n="header.library">Minha biblioteca</h1>
         </div>
         <div class="topbar-right no-drag">
+          <button class="mobile-profile-chip" id="mobileProfileBtn" title="Conta Steam">
+            <div class="avatar-ring avatar-sm" id="mobileAvatar"><span>?</span></div>
+            <span class="mobile-profile-name" id="mobileUserName">Jogador</span>
+          </button>
           <div class="steam-pill" id="steamStatusPill">
             <span class="dot dot-gray" id="steamDot"></span>
             <span id="steamPillText" data-i18n="steam.connecting">Conectando à Steam...</span>
@@ -127,6 +131,15 @@
           </div>
         </div>
       </header>
+
+      <!-- Android Battery Optimization Banner (auto-hides once exempted) -->
+      <div class="battery-banner hidden" id="androidBatteryBanner">
+        <div class="battery-banner-info">
+          <span class="dot dot-amber"></span>
+          <span data-i18n="battery.banner">Permita rodar fora da otimização de energia para o farm não pausar em 2º plano.</span>
+        </div>
+        <button class="btn btn-primary btn-sm" id="bannerBatteryBtn" data-i18n="battery.allowBtn">Permitir</button>
+      </div>
 
       <!-- ==================== PAGE: LIBRARY & ACHIEVEMENTS ==================== -->
       <section class="page active" id="page-library">
@@ -437,8 +450,47 @@
                   <span class="accent-text">✦</span>
                   <div>
                     <div class="bold-sm" id="hoursSafeTitle" data-i18n="farm.safeOn">Modo seguro ativado</div>
-                    <div class="muted-sm" id="hoursSafeDesc" data-i18n="farm.safeDescOn">Pausa automaticamente se você abrir um dos jogos.</div>
+                    <div class="muted-sm" id="hoursSafeDesc" data-i18n="farm.safeDescOn">Limites diário e de sessão ativos.</div>
                   </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Custom Non-Steam Game & Sleep Timer Row -->
+            <div class="extras-grid-2">
+              <div class="card compact-card">
+                <div class="pref-row">
+                  <div>
+                    <div class="caps-label" data-i18n="farm.customLabel">CAMUFLAGEM (JOGO NÃO-STEAM)</div>
+                    <div class="pref-title" data-i18n="farm.customTitle">Nome de jogo customizado</div>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="customGameToggle" /><span class="slider"></span></label>
+                </div>
+                <div class="custom-game-row mt-10">
+                  <input type="text" class="text-input" id="customGameInput" data-i18n-placeholder="farm.customPlaceholder" placeholder="Ex.: Assistindo Filme / NextSAM" maxlength="80" autocomplete="off" />
+                </div>
+                <div class="muted-sm mt-6" data-i18n="farm.customHint">Exibe este nome personalizado no seu perfil Steam durante o idle.</div>
+              </div>
+
+              <div class="card compact-card">
+                <div class="pref-row">
+                  <div>
+                    <div class="caps-label" data-i18n="farm.sleepLabel">AGENDAMENTO · SLEEP TIMER</div>
+                    <div class="pref-title" data-i18n="farm.sleepTitle">Parada automática</div>
+                  </div>
+                  <span class="pill accent hidden" id="sleepTimerPill">00:00:00</span>
+                </div>
+                <div class="sleep-presets mt-10" id="sleepPresets">
+                  <button class="btn-subtle sleep-btn active" data-sleep-min="0" data-i18n="farm.sleepOff">Off</button>
+                  <button class="btn-subtle sleep-btn" data-sleep-min="60">1h</button>
+                  <button class="btn-subtle sleep-btn" data-sleep-min="120">2h</button>
+                  <button class="btn-subtle sleep-btn" data-sleep-min="240">4h</button>
+                  <button class="btn-subtle sleep-btn" data-sleep-min="480">8h</button>
+                </div>
+                <div class="sleep-custom-row mt-8">
+                  <input type="number" min="1" max="1440" class="num-input sm-input" id="sleepCustomMin" placeholder="min" />
+                  <button class="btn btn-ghost btn-sm" id="sleepCustomApplyBtn" data-i18n="farm.sleepSet">Definir</button>
+                  <button class="btn-subtle danger-text hidden" id="sleepCancelBtn" data-i18n="common.cancel">Cancelar</button>
                 </div>
               </div>
             </div>
@@ -599,10 +651,19 @@
 
               <div class="pref-row">
                 <div>
-                  <div class="pref-title" data-i18n="pref.safe">Modo seguro (Safe Mode)</div>
-                  <div class="muted-sm" data-i18n="pref.safeDesc">Pausa o farm instantaneamente se você abrir um dos jogos monitorados.</div>
+                  <div class="pref-title" data-i18n="pref.safe">Modo seguro (Limites de Tempo)</div>
+                  <div class="muted-sm" data-i18n="pref.safeDesc">Quando desligado, libera o Farm Infinito sem limite de sessão ou pausa diária.</div>
                 </div>
                 <label class="switch"><input type="checkbox" id="prefSafeMode" checked /><span class="slider"></span></label>
+              </div>
+              <div class="divider-h"></div>
+
+              <div class="pref-row">
+                <div>
+                  <div class="pref-title" data-i18n="pref.autoPause">Pausar e retomar automaticamente ao jogar</div>
+                  <div class="muted-sm" data-i18n="pref.autoPauseDesc">Independente do Modo Seguro: pausa o farm ao detectar um jogo aberto no PC e retoma sozinho ao fechar.</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="prefAutoPauseResume" checked /><span class="slider"></span></label>
               </div>
 
               <div class="pref-actions">
@@ -632,6 +693,10 @@
 
     <!-- ==================== MOBILE BOTTOM NAV ==================== -->
     <nav class="mobile-nav" id="mobileNav">
+      <button class="mob-btn" data-page="library">
+        <svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        <span data-i18n="mob.achievements">Conquistas</span>
+      </button>
       <button class="mob-btn active" data-page="cards">
         <svg viewBox="0 0 24 24"><rect x="4" y="3" width="12" height="18" rx="2"/><path d="M16 7h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9"/></svg>
         <span data-i18n="mob.cards">Cartas</span>

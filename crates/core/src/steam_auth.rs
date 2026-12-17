@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use base64::Engine;
@@ -9,7 +10,7 @@ use rsa::pkcs1v15::Pkcs1v15Encrypt;
 use rsa::{BigUint, RsaPublicKey};
 use serde::{Deserialize, Serialize};
 
-use crate::models::SteamWebSession;
+use crate::models::{SteamProfileSummary, SteamWebSession};
 use crate::pb::{self, PbField, PbReader};
 
 pub const BROWSER_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -677,6 +678,8 @@ pub async fn finalize_web_session(
         session_id,
         steam_login_secure: final_cookie,
         refresh_token: refresh_token.to_string(),
+        avatar_hash: String::new(),
+        avatar_url: String::new(),
     })
 }
 
@@ -726,6 +729,8 @@ pub async fn login_with_cookies(
         session_id,
         steam_login_secure: clean_sls,
         refresh_token: String::new(),
+        avatar_hash: String::new(),
+        avatar_url: String::new(),
     };
 
     let client = build_http_client()?;
@@ -785,6 +790,111 @@ pub async fn fetch_global_rarity(app_id: u32) -> HashMap<String, f64> {
         }
     }
     map
+}
+
+fn extract_xml_tag(xml: &str, tag: &str) -> Option<String> {
+    let open = format!("<{tag}>");
+    let close = format!("</{tag}>");
+    let start = xml.find(&open)? + open.len();
+    let end = xml[start..].find(&close)? + start;
+    let mut raw = xml[start..end].trim().to_string();
+    if let Some(inner) = raw.strip_prefix("<![CDATA[").and_then(|s| s.strip_suffix("]]>")) {
+        raw = inner.to_string();
+    }
+    let clean = raw
+        .replace("&amp;", "&")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">");
+    if clean.is_empty() {
+        None
+    } else {
+        Some(clean)
+    }
+}
+
+/// Fetches Steam profile persona name & avatar URL via Steam Community XML summary
+/// (requires no Web API key, works even for private game lists).
+pub async fn fetch_profile_summary(
+    steam_id64: u64,
+    session: Option<&SteamWebSession>,
+) -> Option<SteamProfileSummary> {
+    if steam_id64 == 0 {
+        return None;
+    }
+    let client = build_http_client().ok()?;
+    let url = format!("https://steamcommunity.com/profiles/{steam_id64}/?xml=1");
+    let mut req = client.get(&url);
+    if let Some(s) = session {
+        if !s.steam_login_secure.is_empty() {
+            req = req.header(COOKIE, s.cookie_header());
+        }
+    }
+    let resp = req.send().await.ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let xml = resp.text().await.ok()?;
+    let persona_name = extract_xml_tag(&xml, "steamID").unwrap_or_default();
+    let avatar_url = extract_xml_tag(&xml, "avatarFull")
+        .or_else(|| extract_xml_tag(&xml, "avatarMedium"))
+        .unwrap_or_default();
+    if persona_name.is_empty() && avatar_url.is_empty() {
+        return None;
+    }
+    Some(SteamProfileSummary {
+        persona_name,
+        avatar_url,
+    })
+}
+
+/// Downloads a Steam avatar image to `<cache_dir>/avatars/<steam_id64>.jpg` and returns it as a
+/// `data:image/jpeg;base64,...` URI. Falls back cleanly to disk cache if offline.
+pub async fn fetch_or_load_avatar_data_url(
+    cache_dir: &Path,
+    steam_id64: u64,
+    avatar_url: Option<&str>,
+) -> Option<String> {
+    if steam_id64 == 0 {
+        return None;
+    }
+    let avatars_dir = cache_dir.join("avatars");
+    let _ = std::fs::create_dir_all(&avatars_dir);
+    let file_path = avatars_dir.join(format!("{steam_id64}.jpg"));
+
+    if let Some(url) = avatar_url {
+        if url.starts_with("http") {
+            if let Ok(client) = build_http_client() {
+                if let Ok(resp) = client.get(url).send().await {
+                    if resp.status().is_success() {
+                        if let Ok(bytes) = resp.bytes().await {
+                            if bytes.len() > 64 && bytes.len() < 1_000_000 {
+                                let _ = std::fs::write(&file_path, &bytes);
+                                let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+                                return Some(format!("data:image/jpeg;base64,{b64}"));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    load_cached_avatar_data_url(cache_dir, steam_id64)
+}
+
+pub fn load_cached_avatar_data_url(cache_dir: &Path, steam_id64: u64) -> Option<String> {
+    if steam_id64 == 0 {
+        return None;
+    }
+    let file_path = cache_dir.join("avatars").join(format!("{steam_id64}.jpg"));
+    let bytes = std::fs::read(file_path).ok()?;
+    if bytes.is_empty() {
+        return None;
+    }
+    let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+    Some(format!("data:image/jpeg;base64,{b64}"))
 }
 
 #[cfg(test)]

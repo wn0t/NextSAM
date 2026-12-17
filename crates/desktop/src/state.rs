@@ -11,7 +11,8 @@ use nextsam_core::steam_auth::{
     begin_credentials_auth, begin_qr_auth, login_with_cookies, poll_auth_session,
     submit_steam_guard_code,
 };
-use tokio::sync::watch;
+use nextsam_core::steam_cm::{CmEvent, SteamCmSession};
+use tokio::sync::{mpsc, watch};
 
 use crate::accounts::{create_desktop_shortcut, SteamAccount, SteamAccountService};
 use crate::farm_manager::{
@@ -49,6 +50,7 @@ pub struct AppState {
     pub card_snapshot: Mutex<CardFarmSnapshot>,
     hours_handle: Mutex<Option<RunningHoursFarm>>,
     card_handle: Mutex<Option<RunningCardFarm>>,
+    sleep_deadline: Mutex<Option<Instant>>,
     pub sink: Mutex<Option<EventSink>>,
 }
 
@@ -60,6 +62,7 @@ impl AppState {
         let web_session = load_saved_session();
         let persona = settings.farm_persona_status.clone();
         let daily_used = settings.farm_usage_seconds;
+        let infinite = !settings.safe_mode;
 
         Arc::new(Self {
             settings: Mutex::new(settings),
@@ -78,6 +81,11 @@ impl AppState {
                 active_count: 0,
                 daily_used_secs: daily_used,
                 persona_status: persona.clone(),
+                paused: false,
+                pause_reason: None,
+                sleep_timer_remaining_secs: None,
+                infinite_mode: infinite,
+                custom_game_name: None,
             }),
             card_snapshot: Mutex::new(CardFarmSnapshot {
                 active: false,
@@ -91,11 +99,39 @@ impl AppState {
                 games_remaining: 0,
                 persona_status: persona,
                 logs: Vec::new(),
+                paused: false,
+                pause_reason: None,
+                sleep_timer_remaining_secs: None,
             }),
             hours_handle: Mutex::new(None),
             card_handle: Mutex::new(None),
+            sleep_deadline: Mutex::new(None),
             sink: Mutex::new(None),
         })
+    }
+
+    fn sleep_remaining_secs(&self) -> Option<u64> {
+        let dl = (*self.sleep_deadline.lock().unwrap())?;
+        Some(dl.saturating_duration_since(Instant::now()).as_secs())
+    }
+
+    fn sleep_expired(&self) -> bool {
+        if let Some(dl) = *self.sleep_deadline.lock().unwrap() {
+            Instant::now() >= dl
+        } else {
+            false
+        }
+    }
+
+    fn current_account_key(&self) -> String {
+        let sid = self.env.lock().unwrap().steam_id64;
+        if sid > 0 {
+            sid.to_string()
+        } else if let Some(s) = self.web_session.lock().unwrap().as_ref() {
+            s.steam_id64.to_string()
+        } else {
+            "default".to_string()
+        }
     }
 
     pub fn set_sink(&self, sink: EventSink) {
@@ -310,17 +346,57 @@ impl AppState {
             }
 
             // ===================== HOURS FARM =====================
+            "saveHoursSelection" => {
+                let app_ids: Vec<u32> = serde_json::from_value::<Vec<u32>>(params["appIds"].clone())
+                    .unwrap_or_default()
+                    .into_iter()
+                    .take(32)
+                    .collect();
+                let key = self.current_account_key();
+                let mut s = self.settings.lock().unwrap();
+                s.saved_hours_apps.insert(key, app_ids.clone());
+                save_settings(&s);
+                Ok(serde_json::json!({ "ok": true, "appIds": app_ids }))
+            }
+
+            "setSleepTimer" => {
+                let minutes = params["minutes"].as_u64().unwrap_or(0);
+                if minutes == 0 {
+                    *self.sleep_deadline.lock().unwrap() = None;
+                } else {
+                    let secs = (minutes.min(1440)) * 60;
+                    *self.sleep_deadline.lock().unwrap() =
+                        Some(Instant::now() + Duration::from_secs(secs));
+                }
+                let rem = self.sleep_remaining_secs();
+                {
+                    let mut hs = self.hours_snapshot.lock().unwrap();
+                    hs.sleep_timer_remaining_secs = rem;
+                    let out = hs.clone();
+                    drop(hs);
+                    self.emit("hoursFarmUpdate", serde_json::to_value(out).unwrap_or_default());
+                }
+                {
+                    let mut cs = self.card_snapshot.lock().unwrap();
+                    cs.sleep_timer_remaining_secs = rem;
+                    let out = cs.clone();
+                    drop(cs);
+                    self.emit("cardFarmUpdate", serde_json::to_value(out).unwrap_or_default());
+                }
+                Ok(serde_json::json!({ "ok": true, "remainingSecs": rem }))
+            }
+
             "startHoursFarm" => {
                 let app_ids: Vec<u32> = serde_json::from_value(params["appIds"].clone())
-                    .map_err(|_| "Lista de jogos inválida.".to_string())?;
-                if app_ids.is_empty() {
-                    return Err("Selecione pelo menos um jogo para farmar.".into());
-                }
+                    .unwrap_or_default();
                 let persona_override = params["personaStatus"].as_str().map(|s| s.to_string());
-                self.start_hours_farm(app_ids, persona_override).await
+                let custom_enabled = params["customGameEnabled"].as_bool();
+                let custom_name = params["customGameName"].as_str().map(|s| s.to_string());
+                self.start_hours_farm(app_ids, persona_override, custom_enabled, custom_name).await
             }
 
             "stopHoursFarm" => {
+                *self.sleep_deadline.lock().unwrap() = None;
                 self.stop_hours_farm();
                 Ok(serde_json::json!({ "ok": true }))
             }
@@ -441,118 +517,244 @@ impl AppState {
         self: &Arc<Self>,
         app_ids: Vec<u32>,
         persona_override: Option<String>,
+        custom_enabled_override: Option<bool>,
+        custom_name_override: Option<String>,
     ) -> Result<serde_json::Value, String> {
         self.stop_all_farms();
+
+        let account_key = self.current_account_key();
+        let target_ids: Vec<u32> = app_ids.into_iter().take(32).collect();
 
         let (settings, env) = {
             let mut s = self.settings.lock().unwrap();
             ensure_usage_day(&mut s);
             if let Some(ref p) = persona_override {
                 s.farm_persona_status = p.clone();
-                save_settings(&s);
             }
+            if let Some(en) = custom_enabled_override {
+                s.custom_game_enabled = en;
+            }
+            if let Some(ref nm) = custom_name_override {
+                s.custom_game_name = nm.trim().to_string();
+            }
+            if !target_ids.is_empty() {
+                s.saved_hours_apps.insert(account_key, target_ids.clone());
+            }
+            save_settings(&s);
             (s.clone(), self.env.lock().unwrap().clone())
         };
 
-        let remaining_daily = settings.farm_daily_limit_hours * 3600.0 - settings.farm_usage_seconds;
-        if remaining_daily <= 0.0 {
-            return Err("Limite diário de farm atingido. Ele zera novamente amanhã.".into());
+        let active_custom_name = if settings.custom_game_enabled && !settings.custom_game_name.trim().is_empty() {
+            Some(settings.custom_game_name.trim().to_string())
+        } else {
+            None
+        };
+
+        if target_ids.is_empty() && active_custom_name.is_none() {
+            return Err("Selecione pelo menos um jogo ou ative um Nome de Jogo Customizado.".into());
         }
 
-        let target_ids: Vec<u32> = app_ids.into_iter().take(32).collect();
+        // Item 2: Only enforce daily/session limits when Safe Mode is ENABLED!
+        if settings.safe_mode {
+            let remaining_daily = settings.farm_daily_limit_hours * 3600.0 - settings.farm_usage_seconds;
+            if remaining_daily <= 0.0 {
+                return Err("Limite diário do Modo Seguro atingido. Desative o Modo Seguro para farm infinito.".into());
+            }
+        }
 
-        if settings.safe_mode && env.is_any_real_game_running(&target_ids, &HashSet::new()) {
-            return Err("Modo seguro: feche os jogos selecionados antes de iniciar o farm.".into());
+        if settings.auto_pause_resume && !target_ids.is_empty() && env.is_any_real_game_running(&target_ids, &HashSet::new()) {
+            return Err("Auto-Pause ativo: feche o jogo aberto antes de iniciar o farm.".into());
         }
 
         // Apply Online / Invisible status BEFORE spawning game workers!
         let desired_status = settings.farm_persona_status.clone();
         if desired_status == "invisible" || desired_status == "online" {
             let _ = set_steam_persona_status(env.install_path.as_deref(), &desired_status);
-            // Wait briefly so Steam applies Invisible BEFORE any friend sees "In-Game"!
             tokio::time::sleep(Duration::from_millis(900)).await;
         }
 
-        let workers = start_farm_workers(&target_ids).await;
-        if workers.is_empty() {
+        // Item 4: Optional Non-Steam Custom Game via Steam3 CM WebSocket (if web session has refresh_token)
+        let mut custom_cm: Option<Arc<SteamCmSession>> = None;
+        if let Some(ref cname) = active_custom_name {
+            let sess_opt = self.web_session.lock().unwrap().clone();
+            if let Some(sess) = sess_opt {
+                if !sess.refresh_token.is_empty() {
+                    let (ev_tx, _ev_rx) = mpsc::unbounded_channel::<CmEvent>();
+                    if let Ok((cm, _, _)) = SteamCmSession::connect_and_logon(
+                        &sess.account_name,
+                        &sess.refresh_token,
+                        ev_tx,
+                    )
+                    .await
+                    {
+                        if desired_status == "invisible" || desired_status == "online" {
+                            let _ = cm.set_persona_state(&desired_status);
+                        }
+                        let _ = cm.play_games_with_custom(&[], Some(cname));
+                        custom_cm = Some(cm);
+                    }
+                }
+            }
+            if custom_cm.is_none() && target_ids.is_empty() {
+                return Err("Para usar Nome de Jogo Customizado no PC, faça login na aba Cartas (QR Code ou Steam Guard) primeiro.".into());
+            }
+        }
+
+        let workers = if !target_ids.is_empty() {
+            start_farm_workers(&target_ids).await
+        } else {
+            Vec::new()
+        };
+        if workers.is_empty() && custom_cm.is_none() {
             return Err("Não foi possível iniciar o farm. Verifique se a Steam está aberta e conectada.".into());
         }
 
         let active_ids: Vec<u32> = workers.iter().map(|w| w.app_id).collect();
-        let selected_count = target_ids.len();
-        let active_count = active_ids.len();
+        let selected_count = target_ids.len().max(if custom_cm.is_some() { 1 } else { 0 });
+        let active_count = active_ids.len().max(if custom_cm.is_some() { 1 } else { 0 });
 
         let (stop_tx, mut stop_rx) = watch::channel(false);
         *self.hours_handle.lock().unwrap() = Some(RunningHoursFarm { stop_tx });
 
         let state = Arc::clone(self);
+        let saved_target_ids = target_ids.clone();
+        let saved_custom_name = active_custom_name.clone();
         tokio::spawn(async move {
             let mut workers = workers;
-            let started = Instant::now();
-            let mut last_safe_check = Instant::now();
+            let mut active_secs = 0u64;
+            let mut last_game_check = Instant::now();
+            let mut paused_by_game = false;
+            let mut game_closed_since: Option<Instant> = None;
             let stop_reason: String;
 
             loop {
-                let elapsed = started.elapsed().as_secs();
-
-                // Prune exited workers
-                workers.retain_mut(|w| w.is_running());
+                if !paused_by_game {
+                    workers.retain_mut(|w| w.is_running());
+                }
                 let cur_ids: Vec<u32> = workers.iter().map(|w| w.app_id).collect();
+                let cur_settings = state.settings.lock().unwrap().clone();
+                let infinite_mode = !cur_settings.safe_mode;
 
-                let daily_used = {
-                    let s = state.settings.lock().unwrap();
-                    s.farm_usage_seconds + elapsed as f64
+                let daily_used = cur_settings.farm_usage_seconds + active_secs as f64;
+                let sleep_rem = state.sleep_remaining_secs();
+
+                let pause_reason = if paused_by_game {
+                    if let Some(since) = game_closed_since {
+                        let wait_left = 12u64.saturating_sub(since.elapsed().as_secs());
+                        Some(format!("Jogo fechado — retomando em {wait_left}s..."))
+                    } else {
+                        Some("Pausado automaticamente enquanto você joga no PC".into())
+                    }
+                } else {
+                    None
                 };
 
                 let snap = HoursFarmSnapshot {
                     active: true,
-                    elapsed_secs: elapsed,
-                    active_app_ids: cur_ids.clone(),
+                    elapsed_secs: active_secs,
+                    active_app_ids: if paused_by_game { Vec::new() } else { cur_ids.clone() },
                     selected_count,
-                    active_count: cur_ids.len(),
+                    active_count: if paused_by_game {
+                        0
+                    } else {
+                        cur_ids.len().max(if custom_cm.is_some() { 1 } else { 0 })
+                    },
                     daily_used_secs: daily_used,
                     persona_status: desired_status.clone(),
+                    paused: paused_by_game,
+                    pause_reason,
+                    sleep_timer_remaining_secs: sleep_rem,
+                    infinite_mode,
+                    custom_game_name: if custom_cm.is_some() {
+                        saved_custom_name.clone()
+                    } else {
+                        None
+                    },
                 };
                 *state.hours_snapshot.lock().unwrap() = snap.clone();
                 state.emit("hoursFarmUpdate", serde_json::to_value(snap).unwrap_or_default());
 
-                if workers.is_empty() {
+                if !paused_by_game && workers.is_empty() && custom_cm.is_none() {
                     stop_reason = "Todas as sessões de farm foram encerradas.".into();
                     break;
                 }
 
-                let cur_settings = state.settings.lock().unwrap().clone();
-                if cur_settings.farm_target_hours > 0.0
-                    && elapsed as f64 >= cur_settings.farm_target_hours * 3600.0
-                {
-                    stop_reason = "Meta da sessão atingida! Farm encerrado.".into();
-                    break;
-                }
-                if cur_settings.farm_usage_seconds + elapsed as f64
-                    >= cur_settings.farm_daily_limit_hours * 3600.0
-                {
-                    stop_reason = "Limite diário de farm atingido! Farm encerrado.".into();
+                // Item 8: Sleep Timer works even with Safe Mode OFF!
+                if state.sleep_expired() {
+                    *state.sleep_deadline.lock().unwrap() = None;
+                    stop_reason = "Sleep Timer concluído! Farm encerrado automaticamente.".into();
                     break;
                 }
 
-                if cur_settings.safe_mode && last_safe_check.elapsed() >= Duration::from_secs(5) {
-                    last_safe_check = Instant::now();
+                // Item 2: Session & daily limits ONLY apply when Safe Mode is ON!
+                if cur_settings.safe_mode {
+                    if cur_settings.farm_target_hours > 0.0
+                        && active_secs as f64 >= cur_settings.farm_target_hours * 3600.0
+                    {
+                        stop_reason = "Meta da sessão atingida! Farm encerrado.".into();
+                        break;
+                    }
+                    if cur_settings.farm_usage_seconds + active_secs as f64
+                        >= cur_settings.farm_daily_limit_hours * 3600.0
+                    {
+                        stop_reason = "Limite diário de farm atingido! Farm encerrado.".into();
+                        break;
+                    }
+                }
+
+                // Item 3: Independent Auto-Pause & Auto-Resume monitor (works even with Safe Mode OFF!)
+                if cur_settings.auto_pause_resume && !saved_target_ids.is_empty() && last_game_check.elapsed() >= Duration::from_secs(5) {
+                    last_game_check = Instant::now();
                     let pids = collect_worker_pids(&workers);
                     let env_clone = state.env.lock().unwrap().clone();
-                    let ids_clone = cur_ids.clone();
+                    let ids_clone = saved_target_ids.clone();
                     let running = tokio::task::spawn_blocking(move || {
                         env_clone.is_any_real_game_running(&ids_clone, &pids)
                     })
                     .await
                     .unwrap_or(false);
-                    if running {
-                        stop_reason = "Modo seguro: farm pausado porque você abriu um dos jogos.".into();
-                        break;
+
+                    if running && !paused_by_game {
+                        paused_by_game = true;
+                        game_closed_since = None;
+                        for mut w in workers.drain(..) {
+                            w.stop_gracefully();
+                        }
+                        if let Some(ref cm) = custom_cm {
+                            let _ = cm.play_games(&[]);
+                        }
+                        state.emit(
+                            "toast",
+                            serde_json::json!({ "message": "Jogo detectado no PC — farm pausado (retomará ao fechar)." }),
+                        );
+                    } else if !running && paused_by_game {
+                        let since = *game_closed_since.get_or_insert_with(Instant::now);
+                        if since.elapsed() >= Duration::from_secs(12) {
+                            let restarted = start_farm_workers(&saved_target_ids).await;
+                            if !restarted.is_empty() {
+                                workers = restarted;
+                                if let (Some(ref cm), Some(ref cname)) = (&custom_cm, &saved_custom_name) {
+                                    let _ = cm.play_games_with_custom(&[], Some(cname));
+                                }
+                                paused_by_game = false;
+                                game_closed_since = None;
+                                state.emit(
+                                    "toast",
+                                    serde_json::json!({ "message": "Jogo fechado — Hour Booster retomado automaticamente!" }),
+                                );
+                            }
+                        }
+                    } else if running && paused_by_game {
+                        game_closed_since = None;
                     }
                 }
 
                 tokio::select! {
-                    _ = tokio::time::sleep(Duration::from_secs(1)) => {}
+                    _ = tokio::time::sleep(Duration::from_secs(1)) => {
+                        if !paused_by_game {
+                            active_secs += 1;
+                        }
+                    }
                     _ = stop_rx.changed() => {
                         if *stop_rx.borrow() {
                             stop_reason = "Farm de horas interrompido.".into();
@@ -562,23 +764,27 @@ impl AppState {
                 }
             }
 
-            // Stop all workers cleanly
-            let elapsed_total = started.elapsed().as_secs_f64();
+            // Stop all workers & optional custom CM cleanly
             for mut w in workers {
                 w.stop_gracefully();
             }
+            if let Some(cm) = custom_cm {
+                cm.disconnect().await;
+            }
+            *state.sleep_deadline.lock().unwrap() = None;
 
             // Persist daily usage
-            let (restore_online, install_path, final_daily) = {
+            let (restore_online, install_path, final_daily, final_inf) = {
                 let mut s = state.settings.lock().unwrap();
                 ensure_usage_day(&mut s);
-                s.farm_usage_seconds += elapsed_total;
+                s.farm_usage_seconds += active_secs as f64;
                 save_settings(&s);
                 let install = state.env.lock().unwrap().install_path.clone();
                 (
                     s.restore_online_after_farm && desired_status == "invisible",
                     install,
                     s.farm_usage_seconds,
+                    !s.safe_mode,
                 )
             };
 
@@ -594,6 +800,11 @@ impl AppState {
                 active_count: 0,
                 daily_used_secs: final_daily,
                 persona_status: desired_status,
+                paused: false,
+                pause_reason: None,
+                sleep_timer_remaining_secs: None,
+                infinite_mode: final_inf,
+                custom_game_name: None,
             };
             *state.hours_snapshot.lock().unwrap() = final_snap.clone();
             state.hours_handle.lock().unwrap().take();
@@ -827,12 +1038,25 @@ impl AppState {
                         games_remaining: games_rem,
                         persona_status: desired_status.clone(),
                         logs: state.card_logs.lock().unwrap().clone(),
+                        paused: false,
+                        pause_reason: None,
+                        sleep_timer_remaining_secs: state.sleep_remaining_secs(),
                     };
                     *state.card_snapshot.lock().unwrap() = snap.clone();
                     state.emit("cardFarmUpdate", serde_json::to_value(snap).unwrap_or_default());
 
-                    // SafeMode check every 5s
-                    if cur_settings.safe_mode && last_safe_check.elapsed() >= Duration::from_secs(5) {
+                    if state.sleep_expired() {
+                        *state.sleep_deadline.lock().unwrap() = None;
+                        for mut w in workers {
+                            w.stop_gracefully();
+                        }
+                        stop_reason = "Sleep Timer concluído! Farm de cartas encerrado.".into();
+                        state.push_card_log("info", stop_reason.clone());
+                        break 'outer;
+                    }
+
+                    // Independent Auto-Pause check every 5s
+                    if cur_settings.auto_pause_resume && last_safe_check.elapsed() >= Duration::from_secs(5) {
                         last_safe_check = Instant::now();
                         let pids = collect_worker_pids(&workers);
                         let env_clone = state.env.lock().unwrap().clone();
@@ -1030,6 +1254,9 @@ impl AppState {
                 games_remaining: games_rem,
                 persona_status: desired_status,
                 logs: state.card_logs.lock().unwrap().clone(),
+                paused: false,
+                pause_reason: None,
+                sleep_timer_remaining_secs: None,
             };
             *state.card_snapshot.lock().unwrap() = final_snap.clone();
             state.card_handle.lock().unwrap().take();

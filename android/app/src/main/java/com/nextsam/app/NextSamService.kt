@@ -9,6 +9,10 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -18,11 +22,12 @@ import androidx.core.content.ContextCompat
 /**
  * Persistent ForegroundService (`specialUse`) + PARTIAL_WAKE_LOCK keeping the Rust Tokio
  * Steam3 WebSocket farm alive when the screen is off or the app is in the background,
- * with interactive Pause / Continue + Stop notification buttons.
+ * with interactive Pause / Continue + Stop notification buttons and live network monitoring.
  */
 class NextSamService : Service() {
 
     private var wakeLock: PowerManager.WakeLock? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var lastTitle: String = "NextSAM"
     private var lastDetail: String = "Farm em andamento"
     private var isPaused: Boolean = false
@@ -33,6 +38,7 @@ class NextSamService : Service() {
         super.onCreate()
         RustBridge.ensureInitialized(this)
         ensureChannel()
+        registerNetworkMonitor()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -89,8 +95,38 @@ class NextSamService : Service() {
     }
 
     override fun onDestroy() {
+        unregisterNetworkMonitor()
         releaseWakeLock()
         super.onDestroy()
+    }
+
+    private fun registerNetworkMonitor() {
+        try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+            val req = NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .build()
+            val cb = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    try {
+                        RustBridge.nativeOnNetworkAvailable()
+                    } catch (_: Throwable) {
+                    }
+                }
+            }
+            cm.registerNetworkCallback(req, cb)
+            networkCallback = cb
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun unregisterNetworkMonitor() {
+        try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            networkCallback?.let { cm?.unregisterNetworkCallback(it) }
+        } catch (_: Throwable) {
+        }
+        networkCallback = null
     }
 
     private fun promoteToForeground(notification: Notification) {

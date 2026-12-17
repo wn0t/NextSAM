@@ -147,6 +147,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (::webView.isInitialized) {
+            val exempt = BatteryCompat.isIgnoringBatteryOptimizations(this)
+            val payload = JSONObject().put("exempt", exempt).toString()
+            evalJs("window.__nextsamEvent && window.__nextsamEvent('batteryStatusChanged', $payload);")
+        }
+    }
+
     override fun onDestroy() {
         RustBridge.onResponse = null
         RustBridge.onEvent = null

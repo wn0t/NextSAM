@@ -9,7 +9,8 @@ use futures_util::{SinkExt, StreamExt};
 use tokio::sync::{mpsc, oneshot, Mutex};
 use tokio_tungstenite::tungstenite::Message;
 
-use crate::models::GameEntry;
+use crate::binary_vdf::{parse_achievements_schema, SchemaAchievement};
+use crate::models::{CmAchievementChange, CmAchievementItem, GameEntry};
 use crate::pb::{self, PbField, PbReader};
 use crate::steam_auth::{build_http_client, ensure_rustls_provider};
 
@@ -23,7 +24,12 @@ const EMSG_CLIENT_CHANGE_STATUS: u32 = 716;
 const EMSG_CLIENT_GAMES_PLAYED: u32 = 742;
 const EMSG_CLIENT_LOGON_RESPONSE: u32 = 751;
 const EMSG_CLIENT_LOGGED_OFF: u32 = 757;
+const EMSG_CLIENT_PERSONA_STATE: u32 = 766;
 const EMSG_CLIENT_ACCOUNT_INFO: u32 = 768;
+const EMSG_CLIENT_GET_USER_STATS: u32 = 818;
+const EMSG_CLIENT_GET_USER_STATS_RESPONSE: u32 = 819;
+const EMSG_CLIENT_STORE_USER_STATS_RESPONSE: u32 = 821;
+const EMSG_CLIENT_STORE_USER_STATS2: u32 = 5466;
 const EMSG_CLIENT_LOGON: u32 = 5514;
 const EMSG_CLIENT_PLAYING_SESSION_STATE: u32 = 9600;
 
@@ -34,9 +40,26 @@ const ANON_INDIVIDUAL_STEAM_ID: u64 = 0x0110_0001_0000_0000;
 pub enum CmEvent {
     LoggedOn { steam_id: u64, eresult: i32 },
     AccountInfo { persona_name: String },
+    PersonaState { persona_name: String, avatar_hash: String },
     PlayingSessionState { blocked: bool, app_id: u32 },
     LoggedOff { eresult: i32 },
     Disconnected { reason: String },
+}
+
+#[derive(Debug, Clone)]
+pub struct CmUserStatsSnapshot {
+    pub app_id: u32,
+    pub crc_stats: u32,
+    pub raw_stats: HashMap<u32, u32>,
+    pub schema: Vec<SchemaAchievement>,
+    pub achievements: Vec<CmAchievementItem>,
+}
+
+#[derive(Debug, Clone)]
+pub struct CmStoreStatsOutcome {
+    pub stored: usize,
+    pub failed: Vec<String>,
+    pub protected_skipped: Vec<String>,
 }
 
 pub fn persona_state_code(status: &str) -> u32 {
@@ -180,41 +203,71 @@ fn unpack_multi(body: &[u8]) -> Vec<Vec<u8>> {
     packets
 }
 
-/// Live Steam3 CM WebSocket session handle (used on Android to idle up to 32 games,
-/// toggle Online/Invisible, fetch Owned Games, and listen for PC/Deck play conflicts).
+/// Standard IEEE 802.3 CRC32 (matches Valve's Non-Steam shortcut GameID calculation).
+pub fn crc32_ieee(bytes: &[u8]) -> u32 {
+    let mut crc: u32 = 0xFFFF_FFFF;
+    for &b in bytes {
+        crc ^= b as u32;
+        for _ in 0..8 {
+            if (crc & 1) != 0 {
+                crc = (crc >> 1) ^ 0xEDB8_8320;
+            } else {
+                crc >>= 1;
+            }
+        }
+    }
+    !crc
+}
+
+/// Computes a Valve 64-bit `GameID` for a Non-Steam shortcut game (`app_type = 2 = SHORTCUT`,
+/// `mod_id = CRC32(name) | 0x80000000`), identical to SteamKit2 / JavaSteam / IdleDaddy.
+pub fn compute_non_steam_game_id(custom_name: &str) -> u64 {
+    let mod_id = crc32_ieee(custom_name.as_bytes()) | 0x8000_0000;
+    ((mod_id as u64) << 32) | (2u64 << 24)
+}
+
+/// Encodes `CMsgClientGamesPlayed` protobuf body, supporting both real AppIDs and an optional
+/// custom Non-Steam game camouflage (`game_extra_info` on field 7).
+/// When both are empty, sends a single entry with `game_id = 0` so Steam cleanly stops playing.
+fn encode_games_played_body(app_ids: &[u32], custom_game_name: Option<&str>) -> Vec<u8> {
+    let mut body = Vec::new();
+    let custom = custom_game_name.map(str::trim).filter(|s| !s.is_empty());
+
+    if app_ids.is_empty() && custom.is_none() {
+        let mut game_played = Vec::new();
+        pb::write_fixed64(&mut game_played, 2, 0);
+        pb::write_bytes(&mut body, 1, &game_played);
+        return body;
+    }
+
+    let mut slots_left = 32usize;
+    if let Some(name) = custom {
+        let mut game_played = Vec::new();
+        pb::write_fixed64(&mut game_played, 2, compute_non_steam_game_id(name));
+        pb::write_string(&mut game_played, 7, name); // field 7 = game_extra_info
+        pb::write_bytes(&mut body, 1, &game_played);
+        slots_left = slots_left.saturating_sub(1);
+    }
+
+    for &app_id in app_ids.iter().take(slots_left) {
+        let mut game_played = Vec::new();
+        pb::write_fixed64(&mut game_played, 2, app_id as u64); // field 2 = game_id (fixed64)
+        pb::write_bytes(&mut body, 1, &game_played);
+    }
+    body
+}
+
+/// Live Steam3 CM WebSocket session handle (used on Android and optionally on Desktop
+/// for custom non-Steam games, idling up to 32 games, achievements via CM, and persona info).
 pub struct SteamCmSession {
     tx: mpsc::UnboundedSender<Vec<u8>>,
     steam_id: Arc<AtomicU64>,
     session_id: Arc<std::sync::atomic::AtomicI32>,
     job_seq: Arc<AtomicU64>,
     pending_jobs: Arc<Mutex<HashMap<u64, oneshot::Sender<(i32, Vec<u8>)>>>>,
+    pending_get_stats: Arc<Mutex<HashMap<u64, oneshot::Sender<Vec<u8>>>>>,
+    pending_store_stats: Arc<Mutex<HashMap<u64, oneshot::Sender<Vec<u8>>>>>,
     shutdown_tx: Mutex<Option<oneshot::Sender<()>>>,
-}
-
-/// Encodes `CMsgClientGamesPlayed` protobuf body.
-/// Per Valve's `steammessages_clientserver.proto`:
-///   message CMsgClientGamesPlayed {
-///     message GamePlayed {
-///       optional uint64 steam_id_gs = 1;
-///       optional fixed64 game_id = 2;
-///     }
-///     repeated GamePlayed games_played = 1;
-///   }
-/// When `app_ids` is empty, sends a single entry with `game_id = 0` so Steam cleanly stops playing.
-fn encode_games_played_body(app_ids: &[u32]) -> Vec<u8> {
-    let mut body = Vec::new();
-    if app_ids.is_empty() {
-        let mut game_played = Vec::new();
-        pb::write_fixed64(&mut game_played, 2, 0);
-        pb::write_bytes(&mut body, 1, &game_played);
-    } else {
-        for &app_id in app_ids.iter().take(32) {
-            let mut game_played = Vec::new();
-            pb::write_fixed64(&mut game_played, 2, app_id as u64); // field 2 = game_id (fixed64)
-            pb::write_bytes(&mut body, 1, &game_played);
-        }
-    }
-    body
 }
 
 impl SteamCmSession {
@@ -257,6 +310,10 @@ impl SteamCmSession {
         let session_id_atom = Arc::new(std::sync::atomic::AtomicI32::new(0));
         let job_seq = Arc::new(AtomicU64::new(100));
         let pending_jobs: Arc<Mutex<HashMap<u64, oneshot::Sender<(i32, Vec<u8>)>>>> =
+            Arc::new(Mutex::new(HashMap::new()));
+        let pending_get_stats: Arc<Mutex<HashMap<u64, oneshot::Sender<Vec<u8>>>>> =
+            Arc::new(Mutex::new(HashMap::new()));
+        let pending_store_stats: Arc<Mutex<HashMap<u64, oneshot::Sender<Vec<u8>>>>> =
             Arc::new(Mutex::new(HashMap::new()));
 
         let (logon_tx, logon_rx) = oneshot::channel::<Result<(u64, i32, u64), String>>();
@@ -304,6 +361,8 @@ impl SteamCmSession {
         let r_steam_id = Arc::clone(&steam_id_atom);
         let r_session_id = Arc::clone(&session_id_atom);
         let r_jobs = Arc::clone(&pending_jobs);
+        let r_get_stats = Arc::clone(&pending_get_stats);
+        let r_store_stats = Arc::clone(&pending_store_stats);
         let r_logon = Arc::clone(&logon_slot);
         let r_persona = Arc::clone(&persona_slot);
         let r_events = event_tx.clone();
@@ -370,6 +429,84 @@ impl SteamCmSession {
                                         let _ = r_events.send(CmEvent::AccountInfo { persona_name: name });
                                     }
                                 }
+                            }
+                        }
+                        EMSG_CLIENT_PERSONA_STATE => {
+                            // CMsgClientPersonaState { repeated Friend friends = 2; }
+                            let my_sid = r_steam_id.load(Ordering::Relaxed);
+                            let mut pr = PbReader::new(body);
+                            while let Some((f, v)) = pr.next_field() {
+                                if f == 2 {
+                                    if let PbField::Bytes(fb) = v {
+                                        let mut friend_id = 0u64;
+                                        let mut pname = String::new();
+                                        let mut ahash = String::new();
+                                        let mut fr = PbReader::new(fb);
+                                        while let Some((ff, fv)) = fr.next_field() {
+                                            match (ff, fv) {
+                                                (1, PbField::Fixed64(id)) => friend_id = id,
+                                                (4, PbField::Bytes(nb)) => {
+                                                    pname = String::from_utf8_lossy(nb).into_owned();
+                                                }
+                                                (6, PbField::Bytes(hb)) if hb.len() == 20 => {
+                                                    let mut hex = String::with_capacity(40);
+                                                    for byte in hb {
+                                                        hex.push_str(&format!("{byte:02x}"));
+                                                    }
+                                                    if hex.chars().any(|c| c != '0') {
+                                                        ahash = hex;
+                                                    }
+                                                }
+                                                _ => {}
+                                            }
+                                        }
+                                        if my_sid > 0 && friend_id == my_sid && (!pname.is_empty() || !ahash.is_empty()) {
+                                            if !pname.is_empty() {
+                                                *r_persona.lock().await = pname.clone();
+                                            }
+                                            let _ = r_events.send(CmEvent::PersonaState {
+                                                persona_name: pname,
+                                                avatar_hash: ahash,
+                                            });
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        EMSG_CLIENT_GET_USER_STATS_RESPONSE => {
+                            let mut game_id = 0u64;
+                            let mut pr = PbReader::new(body);
+                            while let Some((f, v)) = pr.next_field() {
+                                if f == 1 {
+                                    if let PbField::Fixed64(gid) = v {
+                                        game_id = gid;
+                                        break;
+                                    }
+                                }
+                            }
+                            let mut map = r_get_stats.lock().await;
+                            if let Some(tx) = map.remove(&game_id) {
+                                let _ = tx.send(body.to_vec());
+                            } else if let Some(tx) = map.remove(&hdr.job_id_target) {
+                                let _ = tx.send(body.to_vec());
+                            }
+                        }
+                        EMSG_CLIENT_STORE_USER_STATS_RESPONSE => {
+                            let mut game_id = 0u64;
+                            let mut pr = PbReader::new(body);
+                            while let Some((f, v)) = pr.next_field() {
+                                if f == 1 {
+                                    if let PbField::Fixed64(gid) = v {
+                                        game_id = gid;
+                                        break;
+                                    }
+                                }
+                            }
+                            let mut map = r_store_stats.lock().await;
+                            if let Some(tx) = map.remove(&game_id) {
+                                let _ = tx.send(body.to_vec());
+                            } else if let Some(tx) = map.remove(&hdr.job_id_target) {
+                                let _ = tx.send(body.to_vec());
                             }
                         }
                         EMSG_CLIENT_PLAYING_SESSION_STATE => {
@@ -467,6 +604,8 @@ impl SteamCmSession {
             session_id: session_id_atom,
             job_seq,
             pending_jobs,
+            pending_get_stats,
+            pending_store_stats,
             shutdown_tx: Mutex::new(Some(shutdown_tx)),
         });
 
@@ -480,7 +619,17 @@ impl SteamCmSession {
     /// Simulates playing up to 32 Steam games simultaneously via `CMsgClientGamesPlayed` (EMsg 742).
     /// Passing an empty slice `&[]` sends `game_id = 0` to cleanly stop all idling sessions.
     pub fn play_games(&self, app_ids: &[u32]) -> Result<(), String> {
-        let body = encode_games_played_body(app_ids);
+        self.play_games_with_custom(app_ids, None)
+    }
+
+    /// Same as `play_games`, optionally prepending a Non-Steam custom game camouflage entry
+    /// (`game_extra_info` on field 7) so Steam displays the chosen title on your profile.
+    pub fn play_games_with_custom(
+        &self,
+        app_ids: &[u32],
+        custom_game_name: Option<&str>,
+    ) -> Result<(), String> {
+        let body = encode_games_played_body(app_ids, custom_game_name);
 
         let pkt = build_proto_packet(
             EMSG_CLIENT_GAMES_PLAYED,
@@ -654,6 +803,303 @@ impl SteamCmSession {
         ))
     }
 
+    /// Queries user stats & binary VDF achievement schema directly from Steam3 CM
+    /// (`EMsg::ClientGetUserStats` 818 -> `EMsg::ClientGetUserStatsResponse` 819).
+    pub async fn get_user_stats(&self, app_id: u32) -> Result<CmUserStatsSnapshot, String> {
+        let steam_id = self.steam_id();
+        if steam_id == 0 {
+            return Err("Sessão Steam CM não autenticada.".into());
+        }
+        let game_id = app_id as u64;
+        let mut body = Vec::new();
+        pb::write_fixed64(&mut body, 1, game_id); // game_id
+        pb::write_uint64(&mut body, 2, 0); // crc_stats = 0 (request full schema + stats)
+        pb::write_int32(&mut body, 3, -1); // schema_local_version = -1 (force schema download)
+        pb::write_fixed64(&mut body, 4, steam_id); // steam_id_for_user
+
+        let job_id = self.job_seq.fetch_add(1, Ordering::Relaxed);
+        let (tx, rx) = oneshot::channel();
+        self.pending_get_stats.lock().await.insert(game_id, tx);
+
+        let pkt = build_proto_packet(
+            EMSG_CLIENT_GET_USER_STATS,
+            steam_id,
+            self.session_id.load(Ordering::Relaxed),
+            Some(job_id),
+            None,
+            &body,
+        );
+        if self.tx.send(pkt).is_err() {
+            self.pending_get_stats.lock().await.remove(&game_id);
+            return Err("Conexão CM desconectada.".into());
+        }
+
+        let resp_bytes = match tokio::time::timeout(Duration::from_secs(15), rx).await {
+            Ok(Ok(b)) => b,
+            Ok(Err(_)) => return Err("Conexão CM encerrada ao buscar conquistas.".into()),
+            Err(_) => {
+                self.pending_get_stats.lock().await.remove(&game_id);
+                return Err("Timeout aguardando conquistas da Steam.".into());
+            }
+        };
+
+        let mut eresult = 2i32;
+        let mut crc_stats = 0u32;
+        let mut schema_bytes: Vec<u8> = Vec::new();
+        let mut raw_stats: HashMap<u32, u32> = HashMap::new();
+        let mut ach_blocks: HashMap<u32, Vec<u32>> = HashMap::new();
+
+        let mut r = PbReader::new(&resp_bytes);
+        while let Some((f, v)) = r.next_field() {
+            match (f, v) {
+                (2, PbField::Varint(e)) => eresult = e as i32,
+                (3, PbField::Varint(c)) => crc_stats = c as u32,
+                (4, PbField::Bytes(b)) => schema_bytes = b.to_vec(),
+                (5, PbField::Bytes(sb)) => {
+                    let mut sid = 0u32;
+                    let mut sval = 0u32;
+                    let mut sr = PbReader::new(sb);
+                    while let Some((sf, sv)) = sr.next_field() {
+                        match (sf, sv) {
+                            (1, PbField::Varint(id)) => sid = id as u32,
+                            (2, PbField::Varint(val)) => sval = val as u32,
+                            _ => {}
+                        }
+                    }
+                    raw_stats.insert(sid, sval);
+                }
+                (6, PbField::Bytes(ab)) => {
+                    let mut aid = 0u32;
+                    let mut times = Vec::new();
+                    let mut ar = PbReader::new(ab);
+                    while let Some((af, av)) = ar.next_field() {
+                        match (af, av) {
+                            (1, PbField::Varint(id)) => aid = id as u32,
+                            (2, PbField::Fixed32(t)) => times.push(t),
+                            (2, PbField::Bytes(packed)) => {
+                                for chunk in packed.chunks_exact(4) {
+                                    times.push(u32::from_le_bytes(chunk.try_into().unwrap()));
+                                }
+                            }
+                            _ => {}
+                        }
+                    }
+                    ach_blocks.insert(aid, times);
+                }
+                _ => {}
+            }
+        }
+
+        if eresult != 1 {
+            return Err(match eresult {
+                2 => "Este jogo não possui conquistas ou stats na Steam.".into(),
+                15 => "Acesso negado às conquistas deste jogo (verifique se você possui o jogo).".into(),
+                _ => format!("Steam retornou EResult={eresult} ao buscar conquistas."),
+            });
+        }
+
+        let schema = parse_achievements_schema(&schema_bytes);
+        let achievements: Vec<CmAchievementItem> = schema
+            .iter()
+            .map(|a| {
+                let bit_set = raw_stats
+                    .get(&a.stat_id)
+                    .map(|&mask| a.bit < 32 && ((mask >> a.bit) & 1) != 0)
+                    .unwrap_or(false);
+                let block_set = ach_blocks
+                    .get(&a.stat_id)
+                    .and_then(|ts| ts.get(a.bit as usize))
+                    .map(|&t| t > 0)
+                    .unwrap_or(false);
+                CmAchievementItem {
+                    id: a.id.clone(),
+                    name: a.name.clone(),
+                    description: a.description.clone(),
+                    achieved: bit_set || block_set,
+                    hidden: a.hidden,
+                    icon: if bit_set || block_set {
+                        a.icon.clone()
+                    } else if !a.icon_gray.is_empty() {
+                        a.icon_gray.clone()
+                    } else {
+                        a.icon.clone()
+                    },
+                    permission: a.permission,
+                }
+            })
+            .collect();
+
+        Ok(CmUserStatsSnapshot {
+            app_id,
+            crc_stats,
+            raw_stats,
+            schema,
+            achievements,
+        })
+    }
+
+    /// Unlocks/locks achievements directly via Steam3 CM (`EMsg::ClientStoreUserStats2` 5466 ->
+    /// `EMsg::ClientStoreUserStatsResponse` 821). Briefly registers the AppID in `ClientGamesPlayed`
+    /// as required by Valve's CM validation, then restores previous playing state.
+    pub async fn store_user_stats(
+        &self,
+        app_id: u32,
+        changes: &[CmAchievementChange],
+        resume_apps: &[u32],
+        resume_custom: Option<&str>,
+    ) -> Result<CmStoreStatsOutcome, String> {
+        let steam_id = self.steam_id();
+        if steam_id == 0 {
+            return Err("Sessão Steam CM não autenticada.".into());
+        }
+
+        let snap = self.get_user_stats(app_id).await?;
+        let mut by_id: HashMap<&str, &SchemaAchievement> = HashMap::new();
+        for item in &snap.schema {
+            by_id.insert(item.id.as_str(), item);
+        }
+
+        let mut updated_masks: HashMap<u32, u32> = HashMap::new();
+        let mut touched_stat_ids: HashMap<u32, Vec<String>> = HashMap::new();
+        let mut failed = Vec::new();
+        let mut protected_skipped = Vec::new();
+
+        for ch in changes {
+            let Some(def) = by_id.get(ch.id.as_str()) else {
+                failed.push(ch.id.clone());
+                continue;
+            };
+            // Valve permission bit 2 = GS (Game Server protected — client cannot write)
+            if (def.permission & 2) != 0 {
+                protected_skipped.push(ch.id.clone());
+                failed.push(ch.id.clone());
+                continue;
+            }
+            if def.bit >= 32 {
+                failed.push(ch.id.clone());
+                continue;
+            }
+            let mask = updated_masks
+                .entry(def.stat_id)
+                .or_insert_with(|| snap.raw_stats.get(&def.stat_id).copied().unwrap_or(0));
+            if ch.achieved {
+                *mask |= 1u32 << def.bit;
+            } else {
+                *mask &= !(1u32 << def.bit);
+            }
+            touched_stat_ids
+                .entry(def.stat_id)
+                .or_default()
+                .push(ch.id.clone());
+        }
+
+        if updated_masks.is_empty() {
+            return Ok(CmStoreStatsOutcome {
+                stored: 0,
+                failed,
+                protected_skipped,
+            });
+        }
+
+        // Valve CM requires an active playing session for the target AppID to commit stats
+        let mut temp_apps = vec![app_id];
+        for &id in resume_apps {
+            if id != app_id && temp_apps.len() < 32 {
+                temp_apps.push(id);
+            }
+        }
+        let _ = self.play_games_with_custom(&temp_apps, resume_custom);
+        tokio::time::sleep(Duration::from_millis(450)).await;
+
+        let game_id = app_id as u64;
+        let mut body = Vec::new();
+        pb::write_fixed64(&mut body, 1, game_id); // game_id
+        pb::write_fixed64(&mut body, 2, steam_id); // settor_steam_id
+        pb::write_fixed64(&mut body, 3, steam_id); // settee_steam_id
+        pb::write_uint64(&mut body, 4, snap.crc_stats as u64); // crc_stats
+        pb::write_bool(&mut body, 5, false); // explicit_reset
+        for (&stat_id, &stat_val) in &updated_masks {
+            let mut st = Vec::new();
+            pb::write_uint64(&mut st, 1, stat_id as u64);
+            pb::write_uint64(&mut st, 2, stat_val as u64);
+            pb::write_bytes(&mut body, 6, &st);
+        }
+
+        let job_id = self.job_seq.fetch_add(1, Ordering::Relaxed);
+        let (tx, rx) = oneshot::channel();
+        self.pending_store_stats.lock().await.insert(game_id, tx);
+
+        let pkt = build_proto_packet(
+            EMSG_CLIENT_STORE_USER_STATS2,
+            steam_id,
+            self.session_id.load(Ordering::Relaxed),
+            Some(job_id),
+            None,
+            &body,
+        );
+        let send_res = self.tx.send(pkt);
+        let resp = if send_res.is_ok() {
+            tokio::time::timeout(Duration::from_secs(15), rx).await
+        } else {
+            self.pending_store_stats.lock().await.remove(&game_id);
+            let _ = self.play_games_with_custom(resume_apps, resume_custom);
+            return Err("Conexão CM desconectada ao salvar conquistas.".into());
+        };
+
+        // Restore previous playing state cleanly
+        let _ = self.play_games_with_custom(resume_apps, resume_custom);
+
+        let resp_bytes = match resp {
+            Ok(Ok(b)) => b,
+            Ok(Err(_)) => return Err("Conexão CM fechada ao salvar conquistas.".into()),
+            Err(_) => {
+                self.pending_store_stats.lock().await.remove(&game_id);
+                return Err("Timeout aguardando confirmação da Steam.".into());
+            }
+        };
+
+        let mut eresult = 2i32;
+        let mut failed_stat_ids = Vec::new();
+        let mut r = PbReader::new(&resp_bytes);
+        while let Some((f, v)) = r.next_field() {
+            match (f, v) {
+                (2, PbField::Varint(e)) => eresult = e as i32,
+                (4, PbField::Bytes(fb)) => {
+                    let mut fr = PbReader::new(fb);
+                    while let Some((ff, fv)) = fr.next_field() {
+                        if ff == 1 {
+                            if let PbField::Varint(sid) = fv {
+                                failed_stat_ids.push(sid as u32);
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        if eresult != 1 {
+            return Err(format!(
+                "Steam recusou a gravação de conquistas (EResult={eresult})."
+            ));
+        }
+
+        let mut stored = 0usize;
+        for (stat_id, ids) in touched_stat_ids {
+            if failed_stat_ids.contains(&stat_id) {
+                failed.extend(ids);
+            } else {
+                stored += ids.len();
+            }
+        }
+
+        Ok(CmStoreStatsOutcome {
+            stored,
+            failed,
+            protected_skipped,
+        })
+    }
+
     pub async fn disconnect(&self) {
         let _ = self.play_games(&[]);
         if let Some(tx) = self.shutdown_tx.lock().await.take() {
@@ -668,13 +1114,12 @@ mod tests {
 
     #[test]
     fn encodes_client_games_played_using_field_2_fixed64() {
-        let body = encode_games_played_body(&[730, 570]);
+        let body = encode_games_played_body(&[730, 570], None);
         let mut reader = PbReader::new(&body);
         let mut decoded_ids = Vec::new();
         while let Some((f, v)) = reader.next_field() {
             assert_eq!(f, 1, "games_played must be field 1");
             if let PbField::Bytes(gp_bytes) = v {
-                // Tag for field 2, wire type 1 (fixed64) = (2 << 3) | 1 = 0x11
                 assert_eq!(gp_bytes[0], 0x11);
                 let mut gpr = PbReader::new(gp_bytes);
                 let (gf, gv) = gpr.next_field().expect("game_id field missing");
@@ -692,7 +1137,7 @@ mod tests {
 
     #[test]
     fn encodes_stop_playing_with_zero_game_id() {
-        let body = encode_games_played_body(&[]);
+        let body = encode_games_played_body(&[], None);
         let mut reader = PbReader::new(&body);
         let (f, v) = reader.next_field().expect("stop entry missing");
         assert_eq!(f, 1);
@@ -703,5 +1148,26 @@ mod tests {
         let (gf, gv) = gpr.next_field().expect("game_id missing");
         assert_eq!(gf, 2);
         assert!(matches!(gv, PbField::Fixed64(0)));
+    }
+
+    #[test]
+    fn encodes_custom_non_steam_game_with_extra_info() {
+        let body = encode_games_played_body(&[730], Some("NextSAM Stealth"));
+        let mut reader = PbReader::new(&body);
+        let (_, v1) = reader.next_field().expect("custom entry missing");
+        let PbField::Bytes(gp1) = v1 else { panic!("expected bytes") };
+        let mut r1 = PbReader::new(gp1);
+        let mut gid = 0u64;
+        let mut extra = String::new();
+        while let Some((f, v)) = r1.next_field() {
+            match (f, v) {
+                (2, PbField::Fixed64(id)) => gid = id,
+                (7, PbField::Bytes(b)) => extra = String::from_utf8_lossy(b).into_owned(),
+                _ => {}
+            }
+        }
+        assert_eq!(extra, "NextSAM Stealth");
+        assert_eq!((gid >> 24) & 0xFF, 2, "app_type must be SHORTCUT (2)");
+        assert_ne!(gid & (1u64 << 63), 0, "high bit of mod_id must be set");
     }
 }

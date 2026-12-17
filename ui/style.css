@@ -953,6 +953,116 @@ code {
 }
 
 /* ============================================================================
+   Extras: Custom Non-Steam Game, Sleep Timer, Mobile Profile Chip & Battery Banner
+   ============================================================================ */
+.extras-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.compact-card {
+  padding: 16px;
+}
+
+.mt-6 { margin-top: 6px; }
+.mt-8 { margin-top: 8px; }
+.mt-10 { margin-top: 10px; }
+
+.text-input {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-field);
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.text-input:focus {
+  border-color: var(--accent);
+}
+
+.sleep-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sleep-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.sleep-custom-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sm-input {
+  width: 82px !important;
+  padding: 6px 8px !important;
+  font-size: 12px !important;
+}
+
+.mobile-profile-chip {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 9px 3px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.avatar-sm {
+  width: 24px !important;
+  height: 24px !important;
+  font-size: 10px !important;
+}
+
+.mobile-profile-name {
+  font-size: 12px;
+  font-weight: 600;
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.battery-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: var(--amber-soft);
+  border: 1px solid rgba(255, 159, 10, 0.32);
+  font-size: 12px;
+}
+
+.battery-banner-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+.dot-amber {
+  background: var(--amber);
+}
+
+/* ============================================================================
    Responsive Mobile / Android Layout (100% OLED/Light visual parity)
    ============================================================================ */
 .mobile-nav {
@@ -960,9 +1070,7 @@ code {
 }
 
 [data-platform="android"] .win-controls,
-[data-platform="android"] .divider-v,
-[data-platform="android"] [data-page="library"],
-[data-platform="android"] [data-page="achievements"] {
+[data-platform="android"] .divider-v {
   display: none !important;
 }
 
@@ -977,22 +1085,35 @@ code {
     display: none;
   }
 
+  .mobile-profile-chip {
+    display: inline-flex;
+  }
+
   .main-area {
-    padding: 0 14px 8px;
+    padding: 0 12px 8px;
     overflow: hidden;
   }
 
   .topbar {
-    height: 62px;
+    height: 60px;
   }
 
   .page-title {
-    font-size: 20px;
+    font-size: 18px;
   }
 
   .steam-pill {
-    font-size: 10.5px;
-    padding: 4px 9px;
+    display: none;
+  }
+
+  .extras-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .library-grid {
+    grid-template-columns: 1fr !important;
+    grid-template-rows: 220px 1fr;
+    gap: 10px;
   }
 
   .farm-hero {
@@ -1042,11 +1163,11 @@ code {
 
   .mobile-nav {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     background: var(--bg-sidebar);
     border-top: 1px solid var(--border);
-    padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px));
-    gap: 4px;
+    padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px));
+    gap: 2px;
   }
 
   .mob-btn {
@@ -1055,19 +1176,19 @@ code {
     align-items: center;
     justify-content: center;
     gap: 3px;
-    padding: 6px 4px;
+    padding: 6px 2px;
     border-radius: 10px;
     border: none;
     background: transparent;
     color: var(--muted);
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 600;
     cursor: pointer;
   }
 
   .mob-btn svg {
-    width: 19px;
-    height: 19px;
+    width: 18px;
+    height: 18px;
     stroke: currentColor;
     fill: none;
     stroke-width: 1.9;

@@ -167,3 +167,13 @@ pub extern "system" fn Java_com_nextsam_app_RustBridge_nativeSetPaused(
         eng.set_farm_paused(paused != 0);
     }
 }
+
+#[no_mangle]
+pub extern "system" fn Java_com_nextsam_app_RustBridge_nativeOnNetworkAvailable(
+    _env: JNIEnv,
+    _class: JClass,
+) {
+    if let Some(eng) = ENGINE.get() {
+        eng.on_network_available();
+    }
+}

@@ -53,6 +53,9 @@ object RustBridge {
     external fun nativeSetPaused(paused: Boolean)
 
     @JvmStatic
+    external fun nativeOnNetworkAvailable()
+
+    @JvmStatic
     fun onNativeResponse(reqId: Long, ok: Boolean, payloadJson: String) {
         mainHandler.post {
             try {

@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 
 pub const ACTIVITY_CLEAR_APPS: [u32; 3] = [635240, 635241, 635242];
@@ -9,8 +11,13 @@ pub struct AppSettings {
     pub farm_target_hours: f64,
     #[serde(default = "default_daily_limit")]
     pub farm_daily_limit_hours: f64,
+    /// When false, Hour Booster runs infinitely without session/daily limits.
     #[serde(default = "default_true")]
     pub safe_mode: bool,
+    /// Independent toggle: automatically pause farm when playing a real game on PC and
+    /// resume with safe backoff when the game closes — works even with Safe Mode OFF!
+    #[serde(default = "default_true")]
+    pub auto_pause_resume: bool,
     #[serde(default = "default_theme")]
     pub theme: String,
     #[serde(default = "default_lang")]
@@ -37,6 +44,14 @@ pub struct AppSettings {
     /// Blacklisted AppIDs skipped by Card Farm
     #[serde(default)]
     pub card_blacklist: Vec<u32>,
+    /// Persisted Hour Booster selection keyed by SteamID64 string (or "default")
+    #[serde(default)]
+    pub saved_hours_apps: HashMap<String, Vec<u32>>,
+    /// Custom non-Steam game camouflage while idling
+    #[serde(default)]
+    pub custom_game_enabled: bool,
+    #[serde(default)]
+    pub custom_game_name: String,
 }
 
 fn default_target_hours() -> f64 { 2.0 }
@@ -55,6 +70,7 @@ impl Default for AppSettings {
             farm_target_hours: default_target_hours(),
             farm_daily_limit_hours: default_daily_limit(),
             safe_mode: true,
+            auto_pause_resume: true,
             theme: default_theme(),
             language: default_lang(),
             farm_usage_date: String::new(),
@@ -65,6 +81,9 @@ impl Default for AppSettings {
             card_threshold_hours: default_card_threshold(),
             card_check_minutes: default_card_check_minutes(),
             card_blacklist: Vec::new(),
+            saved_hours_apps: HashMap::new(),
+            custom_game_enabled: false,
+            custom_game_name: String::new(),
         }
     }
 }
@@ -117,6 +136,16 @@ pub struct HoursFarmSnapshot {
     pub active_count: usize,
     pub daily_used_secs: f64,
     pub persona_status: String,
+    #[serde(default)]
+    pub paused: bool,
+    #[serde(default)]
+    pub pause_reason: Option<String>,
+    #[serde(default)]
+    pub sleep_timer_remaining_secs: Option<u64>,
+    #[serde(default)]
+    pub infinite_mode: bool,
+    #[serde(default)]
+    pub custom_game_name: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -133,6 +162,12 @@ pub struct CardFarmSnapshot {
     pub games_remaining: usize,
     pub persona_status: String,
     pub logs: Vec<FarmLogEntry>,
+    #[serde(default)]
+    pub paused: bool,
+    #[serde(default)]
+    pub pause_reason: Option<String>,
+    #[serde(default)]
+    pub sleep_timer_remaining_secs: Option<u64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -146,6 +181,10 @@ pub struct SteamWebSession {
     pub steam_login_secure: String,
     #[serde(default)]
     pub refresh_token: String,
+    #[serde(default)]
+    pub avatar_hash: String,
+    #[serde(default)]
+    pub avatar_url: String,
 }
 
 impl SteamWebSession {
@@ -155,4 +194,30 @@ impl SteamWebSession {
             self.session_id, self.steam_login_secure
         )
     }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CmAchievementItem {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub achieved: bool,
+    pub hidden: bool,
+    pub icon: String,
+    pub permission: i32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CmAchievementChange {
+    pub id: String,
+    pub achieved: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SteamProfileSummary {
+    pub persona_name: String,
+    pub avatar_url: String,
 }

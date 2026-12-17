@@ -72,6 +72,17 @@
       const msg = payload?.error || "Sessão de login expirou. Tente novamente.";
       if ($("qrStatusText")) $("qrStatusText").textContent = msg;
       if ($("credsStatusText")) $("credsStatusText").textContent = msg;
+    } else if (event === "profileUpdated" && payload) {
+      if (!state.env) state.env = {};
+      if (payload.personaName) state.env.personaName = payload.personaName;
+      if (payload.avatarDataUrl) state.env.avatarDataUrl = payload.avatarDataUrl;
+      renderSteamStatus();
+      if (IS_ANDROID) refreshAccounts();
+    } else if (event === "batteryStatusChanged" && payload) {
+      applyBatteryUi(!!payload.exempt);
+    } else if (event === "cmStateChanged" && payload) {
+      state.connected = !!payload.connected;
+      renderSteamStatus();
     } else if (event === "toast" && payload?.message) {
       showToast(payload.message);
     }
@@ -87,6 +98,7 @@
       farmTargetHours: 2,
       farmDailyLimitHours: 8,
       safeMode: true,
+      autoPauseResume: true,
       theme: "oled",
       language: "pt-BR",
       farmPersonaStatus: "invisible",
@@ -95,6 +107,9 @@
       cardThresholdHours: 2,
       cardCheckMinutes: 10,
       cardBlacklist: [],
+      savedHoursApps: {},
+      customGameEnabled: false,
+      customGameName: "",
     },
     games: [],
     accounts: [],
@@ -137,11 +152,14 @@
       "nav.clear": "Limpar Atividade",
       "nav.appearance": "APARÊNCIA",
       "nav.preferences": "Preferências",
+      "mob.achievements": "Conquistas",
       "mob.cards": "Cartas",
       "mob.farm": "Horas",
       "mob.accounts": "Contas",
       "mob.clear": "Limpar",
       "mob.prefs": "Ajustes",
+      "battery.banner": "Permita rodar fora da otimização de energia para o farm não pausar em 2º plano.",
+      "battery.allowBtn": "Permitir",
       "sidebar.steamStatus": "STATUS NA STEAM",
       "status.online": "Online",
       "status.invisible": "Invisível",
@@ -244,10 +262,20 @@
       "farm.dailyLimit": "Limite diário",
       "farm.gamesCount": "Jogos no farm",
       "farm.statusWhileFarming": "STATUS NA STEAM DURANTE O FARM",
-      "farm.safeOn": "Modo seguro ativado",
-      "farm.safeOff": "Modo seguro desativado",
-      "farm.safeDescOn": "Pausa automaticamente se você abrir um dos jogos.",
-      "farm.safeDescOff": "O farm continuará ativo mesmo com jogos abertos.",
+      "farm.safeOn": "Modo seguro (Limites ativos)",
+      "farm.safeOff": "Farm Infinito ativado (∞)",
+      "farm.safeDescOn": "Respeita a meta de sessão e limite diário configurados.",
+      "farm.safeDescOff": "Boost contínuo sem limite de tempo ou pausa diária.",
+      "farm.customLabel": "CAMUFLAGEM (JOGO NÃO-STEAM)",
+      "farm.customTitle": "Nome de jogo customizado",
+      "farm.customPlaceholder": "Ex.: Assistindo Filme / NextSAM",
+      "farm.customHint": "Exibe este nome personalizado no seu perfil Steam durante o idle.",
+      "farm.sleepLabel": "AGENDAMENTO · SLEEP TIMER",
+      "farm.sleepTitle": "Parada automática",
+      "farm.sleepOff": "Off",
+      "farm.sleepSet": "Definir",
+      "pref.autoPause": "Pausar e retomar automaticamente ao jogar",
+      "pref.autoPauseDesc": "Independente do Modo Seguro: pausa o farm ao detectar um jogo aberto no PC e retoma sozinho ao fechar.",
       "farm.pickTitle": "Jogos para farmar",
       "farm.pickDesc": "Escolha até 32 jogos da sua biblioteca para farmar simultaneamente.",
       "farm.pick32": "Escolher 32",
@@ -312,11 +340,14 @@
       "nav.clear": "Clear Activity",
       "nav.appearance": "APPEARANCE",
       "nav.preferences": "Preferences",
+      "mob.achievements": "Trophies",
       "mob.cards": "Cards",
       "mob.farm": "Hours",
       "mob.accounts": "Accounts",
       "mob.clear": "Clear",
       "mob.prefs": "Settings",
+      "battery.banner": "Allow unrestricted battery usage so Android won't pause background farming.",
+      "battery.allowBtn": "Allow",
       "sidebar.steamStatus": "STEAM STATUS",
       "status.online": "Online",
       "status.invisible": "Invisible",
@@ -419,10 +450,20 @@
       "farm.dailyLimit": "Daily limit",
       "farm.gamesCount": "Games idling",
       "farm.statusWhileFarming": "STEAM STATUS WHILE FARMING",
-      "farm.safeOn": "Safe mode enabled",
-      "farm.safeOff": "Safe mode disabled",
-      "farm.safeDescOn": "Automatically pauses if you launch one of the selected games.",
-      "farm.safeDescOff": "Farming stays active even while games are open.",
+      "farm.safeOn": "Safe mode (Limits active)",
+      "farm.safeOff": "Infinite Farm enabled (∞)",
+      "farm.safeDescOn": "Enforces configured session goal and daily limit.",
+      "farm.safeDescOff": "Continuous idling with no time cap or forced daily pause.",
+      "farm.customLabel": "CAMOUFLAGE (NON-STEAM GAME)",
+      "farm.customTitle": "Custom game name",
+      "farm.customPlaceholder": "e.g. Watching Movie / NextSAM",
+      "farm.customHint": "Displays this custom title on your Steam profile while idling.",
+      "farm.sleepLabel": "SCHEDULE · SLEEP TIMER",
+      "farm.sleepTitle": "Auto-stop timer",
+      "farm.sleepOff": "Off",
+      "farm.sleepSet": "Set",
+      "pref.autoPause": "Auto-pause & auto-resume when playing",
+      "pref.autoPauseDesc": "Independent of Safe Mode: pauses farming when you launch a PC game and resumes automatically when closed.",
       "farm.pickTitle": "Games to farm",
       "farm.pickDesc": "Pick up to 32 games from your library to idle simultaneously.",
       "farm.pick32": "Pick 32",
@@ -618,20 +659,16 @@
   };
 
   function navigate(page) {
-    if (IS_ANDROID && (page === "library" || page === "achievements")) {
-      page = "cards";
-    }
     state.page = page;
     document.querySelectorAll(".nav-item, .mob-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.page === page);
     });
 
-    // Achievements shares the library detail panel in full-width mode
     const isLibOrAch = page === "library" || page === "achievements";
     document.querySelectorAll(".page").forEach((s) => s.classList.remove("active"));
     if (isLibOrAch) {
       $("page-library").classList.add("active");
-      $("librarySplit").classList.toggle("full-detail", page === "achievements");
+      $("librarySplit").classList.toggle("full-detail", !IS_ANDROID && page === "achievements");
     } else {
       const target = $(`page-${page}`);
       if (target) target.classList.add("active");
@@ -648,6 +685,7 @@
     btn.addEventListener("click", () => navigate(btn.dataset.page));
   });
   $("userCardBtn").onclick = () => navigate("accounts");
+  if ($("mobileProfileBtn")) $("mobileProfileBtn").onclick = () => navigate("accounts");
 
   // -------------------- Theme & Persona Controls --------------------
   function applyTheme(theme, persist = false) {
@@ -701,6 +739,30 @@
   });
 
   // -------------------- Initial Bootstrap & Sync --------------------
+  function currentAccountKey() {
+    const sid = state.env?.steamId64 || state.webAuth?.steamId64 || 0;
+    return sid && String(sid) !== "0" ? String(sid) : "default";
+  }
+
+  function restoreSavedHoursSelection() {
+    const map = state.settings.savedHoursApps || {};
+    const key = currentAccountKey();
+    const saved = map[key] || map["default"] || [];
+    if (Array.isArray(saved) && saved.length > 0) {
+      state.farmSelectedIds = new Set(saved.slice(0, 32).map(Number));
+    } else if (!state.hoursFarm?.active) {
+      state.farmSelectedIds = new Set();
+    }
+  }
+
+  const persistHoursSelection = debounce(() => {
+    const ids = Array.from(state.farmSelectedIds).slice(0, 32);
+    const key = currentAccountKey();
+    if (!state.settings.savedHoursApps) state.settings.savedHoursApps = {};
+    state.settings.savedHoursApps[key] = ids;
+    rpc("saveHoursSelection", { appIds: ids }).catch(() => {});
+  }, 250);
+
   function applySnapshot(data) {
     state.connected = !!data.connected;
     state.connectionError = data.connectionError || null;
@@ -713,6 +775,7 @@
     if (data.hoursFarm) state.hoursFarm = data.hoursFarm;
     if (data.cardFarm) state.cardFarm = data.cardFarm;
 
+    restoreSavedHoursSelection();
     applyTheme(state.settings.theme, false);
     syncPersonaSelectors(state.settings.farmPersonaStatus || "invisible");
     applyLanguageToDom();
@@ -774,27 +837,40 @@
     }
   }
 
+  function applyBatteryUi(exempt) {
+    if (!IS_ANDROID) return;
+    if ($("androidBatteryBanner")) {
+      $("androidBatteryBanner").classList.toggle("hidden", !!exempt);
+    }
+    if (exempt) {
+      $("batteryStatusDesc").textContent = "Otimização de bateria já desativada! O farm pode rodar livremente em segundo plano.";
+      $("requestBatteryBtn").textContent = t("pref.batteryOn");
+      $("requestBatteryBtn").disabled = true;
+    } else {
+      $("batteryStatusDesc").textContent = t("pref.batteryDesc");
+      $("requestBatteryBtn").textContent = t("pref.batteryBtn");
+      $("requestBatteryBtn").disabled = false;
+    }
+  }
+
   async function refreshBatteryStatus() {
     if (!IS_ANDROID) return;
     try {
       const res = await rpc("getBatteryStatus");
-      if (res.exempt) {
-        $("batteryStatusDesc").textContent = "Otimização de bateria já desativada! O farm pode rodar livremente em segundo plano.";
-        $("requestBatteryBtn").textContent = "Ativado";
-        $("requestBatteryBtn").disabled = true;
-      } else {
-        $("batteryStatusDesc").textContent = "Desative a otimização de bateria para o Android não encerrar o farm com a tela desligada.";
-        $("requestBatteryBtn").textContent = "Permitir";
-        $("requestBatteryBtn").disabled = false;
-      }
+      applyBatteryUi(!!res.exempt);
     } catch (_) {}
   }
 
+  async function requestBatteryPermission() {
+    await rpc("requestBatteryExemption");
+    setTimeout(refreshBatteryStatus, 1800);
+  }
+
   if ($("requestBatteryBtn")) {
-    $("requestBatteryBtn").onclick = async () => {
-      await rpc("requestBatteryExemption");
-      setTimeout(refreshBatteryStatus, 1800);
-    };
+    $("requestBatteryBtn").onclick = requestBatteryPermission;
+  }
+  if ($("bannerBatteryBtn")) {
+    $("bannerBatteryBtn").onclick = requestBatteryPermission;
   }
 
   $("syncBtn").onclick = () => bootstrap(true);
@@ -809,12 +885,12 @@
     if (state.env) {
       const name = state.env.personaName || "Jogador";
       $("sidebarUserName").textContent = name;
-      const av = $("sidebarAvatar");
-      if (state.env.avatarDataUrl) {
-        av.innerHTML = `<img src="${state.env.avatarDataUrl}" alt="" />`;
-      } else {
-        av.innerHTML = `<span>${escapeHtml(name.slice(0, 1).toUpperCase())}</span>`;
-      }
+      const avHtml = state.env.avatarDataUrl
+        ? `<img src="${state.env.avatarDataUrl}" alt="" />`
+        : `<span>${escapeHtml(name.slice(0, 1).toUpperCase())}</span>`;
+      $("sidebarAvatar").innerHTML = avHtml;
+      if ($("mobileAvatar")) $("mobileAvatar").innerHTML = avHtml;
+      if ($("mobileUserName")) $("mobileUserName").textContent = name;
 
       let diag = `Conta detectada: ${name}\n`;
       diag += state.env.installPath
@@ -1619,6 +1695,7 @@
       state.farmSelectedIds.delete(id);
     }
     updateHoursPickCount();
+    persistHoursSelection();
   });
 
   $("farmSearch").addEventListener("input", debounce(renderFarmPicker, 80));
@@ -1630,14 +1707,69 @@
       state.farmSelectedIds.add(g.appId);
     }
     renderFarmPicker();
-    showToast(`${state.farmSelectedIds.size} jogos selecionados para o farm.`);
+    persistHoursSelection();
+    showToast(`${state.farmSelectedIds.size} jogos selecionados e salvos!`);
   };
 
   $("clearPickBtn").onclick = () => {
     if (state.hoursFarm.active) return;
     state.farmSelectedIds.clear();
     renderFarmPicker();
+    persistHoursSelection();
   };
+
+  // Custom Non-Steam Game controls
+  if ($("customGameToggle")) {
+    $("customGameToggle").onchange = () => {
+      state.settings.customGameEnabled = $("customGameToggle").checked;
+      rpc("saveSettings", state.settings).catch(() => {});
+    };
+  }
+  if ($("customGameInput")) {
+    $("customGameInput").addEventListener(
+      "input",
+      debounce(() => {
+        state.settings.customGameName = $("customGameInput").value.trim();
+        rpc("saveSettings", state.settings).catch(() => {});
+      }, 350)
+    );
+  }
+
+  // Sleep Timer controls
+  async function applySleepTimer(minutes) {
+    try {
+      await rpc("setSleepTimer", { minutes: Number(minutes) || 0 });
+      document.querySelectorAll("#sleepPresets .sleep-btn").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.sleepMin) === Number(minutes));
+      });
+      if (minutes > 0) {
+        const h = Math.floor(minutes / 60);
+        const m = minutes % 60;
+        showToast(h > 0 ? `Sleep Timer ativado: ${h}h${m > 0 ? m + "m" : ""}` : `Sleep Timer ativado: ${m} min`);
+      } else {
+        showToast("Sleep Timer cancelado.");
+      }
+    } catch (e) {
+      showToast(e.message);
+    }
+  }
+
+  document.querySelectorAll("#sleepPresets .sleep-btn").forEach((b) => {
+    b.onclick = () => applySleepTimer(Number(b.dataset.sleepMin));
+  });
+  if ($("sleepCustomApplyBtn")) {
+    $("sleepCustomApplyBtn").onclick = () => {
+      const mins = parseInt($("sleepCustomMin").value, 10);
+      if (isNaN(mins) || mins <= 0 || mins > 1440) {
+        showToast("Informe um tempo entre 1 e 1440 minutos.");
+        return;
+      }
+      applySleepTimer(mins);
+    };
+  }
+  if ($("sleepCancelBtn")) {
+    $("sleepCancelBtn").onclick = () => applySleepTimer(0);
+  }
 
   $("hoursToggleBtn").onclick = async () => {
     if (state.hoursFarm.active) {
@@ -1645,16 +1777,20 @@
       return;
     }
     const ids = Array.from(state.farmSelectedIds);
-    if (ids.length === 0) {
-      showToast("Selecione pelo menos um jogo para iniciar o farm.");
+    const customEnabled = $("customGameToggle") ? $("customGameToggle").checked : !!state.settings.customGameEnabled;
+    const customName = $("customGameInput") ? $("customGameInput").value.trim() : (state.settings.customGameName || "").trim();
+    if (ids.length === 0 && !(customEnabled && customName)) {
+      showToast("Selecione pelo menos um jogo ou ative um Nome Customizado.");
       return;
     }
     $("hoursToggleBtn").disabled = true;
-    $("hoursToggleBtn").textContent = `Iniciando ${ids.length}...`;
+    $("hoursToggleBtn").textContent = `Iniciando...`;
     try {
       const res = await rpc("startHoursFarm", {
         appIds: ids,
         personaStatus: state.settings.farmPersonaStatus,
+        customGameEnabled: customEnabled,
+        customGameName: customName,
       });
       showToast(`Farm iniciado para ${res.started} de ${res.requested} jogo(s)!`);
     } catch (e) {
@@ -1668,21 +1804,46 @@
   function renderHoursFarmState() {
     const hf = state.hoursFarm;
     const active = !!hf.active;
+    const paused = !!hf.paused;
 
     $("navHoursDot").classList.toggle("hidden", !active);
-    $("hoursPlayBadge").classList.toggle("active", active);
+    $("hoursPlayBadge").classList.toggle("active", active && !paused);
     $("hoursPlaySvg").innerHTML = active
       ? `<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>`
       : `<polygon points="6 4 20 12 6 20 6 4"/>`;
 
-    $("hoursEyebrow").textContent = active ? t("farm.running") : t("farm.ready");
+    const infBadge = hf.infiniteMode || !state.settings.safeMode ? " • ∞" : "";
+    $("hoursEyebrow").textContent = active
+      ? (paused ? "PAUSADO / AUTO-PAUSE" : `${t("farm.running")}${infBadge}`)
+      : t("farm.ready");
     $("hoursTitle").textContent = active
-      ? `${t("nav.farm")} (${hf.activeCount} • ${hf.personaStatus === "invisible" ? t("status.invisible") : hf.personaStatus === "online" ? t("status.online") : t("status.keep")})`
+      ? (hf.customGameName
+          ? `${hf.customGameName}${hf.activeCount > 1 ? ` (+${hf.activeCount - 1})` : ""}`
+          : `${t("nav.farm")} (${hf.activeCount} • ${hf.personaStatus === "invisible" ? t("status.invisible") : hf.personaStatus === "online" ? t("status.online") : t("status.keep")})`)
       : t("farm.heroTitle");
+    if (active && paused && hf.pauseReason) {
+      $("hoursDesc").textContent = hf.pauseReason;
+    } else {
+      $("hoursDesc").textContent = t("farm.heroDesc");
+    }
+
     $("hoursToggleBtn").textContent = active ? t("farm.stop") : t("farm.start");
     $("hoursToggleBtn").className = active ? "btn btn-danger" : "btn btn-primary";
     $("hoursTimerVal").textContent = formatDuration(hf.elapsedSecs);
     $("hoursSelectionCard").style.opacity = active ? "0.6" : "1";
+
+    const sleepRem = hf.sleepTimerRemainingSecs ?? state.cardFarm?.sleepTimerRemainingSecs ?? null;
+    if ($("sleepTimerPill")) {
+      if (typeof sleepRem === "number" && sleepRem > 0) {
+        $("sleepTimerPill").textContent = `⏱ ${formatDuration(sleepRem)}`;
+        $("sleepTimerPill").classList.remove("hidden");
+        if ($("sleepCancelBtn")) $("sleepCancelBtn").classList.remove("hidden");
+      } else {
+        $("sleepTimerPill").classList.add("hidden");
+        if ($("sleepCancelBtn")) $("sleepCancelBtn").classList.add("hidden");
+      }
+    }
+
     updateHoursPickCount();
   }
 
@@ -1828,12 +1989,17 @@
     $("prefTargetHours").value = s.farmTargetHours;
     $("prefDailyLimit").value = s.farmDailyLimitHours;
     $("prefSafeMode").checked = !!s.safeMode;
+    if ($("prefAutoPauseResume")) $("prefAutoPauseResume").checked = s.autoPauseResume !== false;
     $("prefRestoreOnline").checked = !!s.restoreOnlineAfterFarm;
     $("prefCardCheckMin").value = s.cardCheckMinutes || 10;
     $("prefCardThreshold").value = s.cardThresholdHours || 2;
+    if ($("customGameToggle")) $("customGameToggle").checked = !!s.customGameEnabled;
+    if ($("customGameInput") && document.activeElement !== $("customGameInput")) {
+      $("customGameInput").value = s.customGameName || "";
+    }
 
-    $("hoursGoalVal").textContent = `${s.farmTargetHours}h`;
-    $("hoursLimitVal").textContent = `${s.farmDailyLimitHours}h`;
+    $("hoursGoalVal").textContent = s.safeMode ? `${s.farmTargetHours}h` : "∞";
+    $("hoursLimitVal").textContent = s.safeMode ? `${s.farmDailyLimitHours}h` : "∞";
     $("hoursSafeTitle").textContent = s.safeMode ? t("farm.safeOn") : t("farm.safeOff");
     $("hoursSafeDesc").textContent = s.safeMode ? t("farm.safeDescOn") : t("farm.safeDescOff");
 
@@ -1873,6 +2039,9 @@
     state.settings.farmTargetHours = target;
     state.settings.farmDailyLimitHours = limit;
     state.settings.safeMode = $("prefSafeMode").checked;
+    if ($("prefAutoPauseResume")) {
+      state.settings.autoPauseResume = $("prefAutoPauseResume").checked;
+    }
     state.settings.restoreOnlineAfterFarm = $("prefRestoreOnline").checked;
     state.settings.cardCheckMinutes = isNaN(checkMin) ? 10 : Math.min(30, Math.max(3, checkMin));
     state.settings.cardThresholdHours = isNaN(threshold) ? 2 : Math.min(5, Math.max(0.5, threshold));

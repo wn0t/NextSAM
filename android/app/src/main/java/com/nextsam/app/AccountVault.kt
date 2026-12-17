@@ -6,6 +6,7 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -135,6 +136,17 @@ object AccountVault {
         }
     }
 
+    private fun loadCachedAvatarDataUrl(ctx: Context, steamId64: String): String? {
+        return try {
+            val file = File(File(ctx.filesDir, "avatars"), "$steamId64.jpg")
+            if (!file.exists() || file.length() == 0L) return null
+            val b64 = Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)
+            "data:image/jpeg;base64,$b64"
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     /** Returns a UI-safe list of saved accounts (never exposing raw refreshToken to WebView). */
     @Synchronized
     fun listAccountsForUi(ctx: Context): JSONArray {
@@ -149,6 +161,7 @@ object AccountVault {
             val accName = item.optString("accountName", sid)
             val persona = item.optString("personaName", "").ifBlank { accName }
             val initials = persona.trim().take(2).uppercase().ifEmpty { "?" }
+            val avatarDataUrl = loadCachedAvatarDataUrl(ctx, sid)
             list.add(
                 JSONObject().apply {
                     put("steamId64", sid)
@@ -156,6 +169,9 @@ object AccountVault {
                     put("personaName", persona)
                     put("displayName", persona)
                     put("initials", initials)
+                    if (avatarDataUrl != null) {
+                        put("avatarDataUrl", avatarDataUrl)
+                    }
                     put("isActive", sid == activeId)
                     put("timestamp", item.optLong("timestamp", 0L))
                     put("hasRefreshToken", item.optString("refreshToken", "").isNotEmpty())
