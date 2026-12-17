@@ -23,7 +23,7 @@ Rebuilt from the ground up in **Rust** with a shared protocol engine (`crates/co
 | **Safe Mode (Auto-Pause on Remote Play)** | ❌ | ✅ | ✅ | Listens to `ClientPlayingSessionState` / `LoggedInElsewhere` with exponential backoff resume |
 | **QR Code + Credentials / Steam Guard Login** | ❌ | ✅ | ✅ | Supports username/password + Steam Guard and QR Code scanning |
 | **Fast Account Switcher (Multi-Account)** | ❌ | ✅ *(`loginusers.vdf`)* | ✅ *(Keystore AES-GCM)* | Encrypted session/refresh tokens saved locally on Android for one-tap switching |
-| **Achievement Manager (SAM)** | ✅ | ✅ *(Unlock / Lock)* | 👁️ *Read-Only / Hidden* | Achievement writes require local `steamclient.dll` on Windows (Valve blocks Web API writes) |
+| **Achievement Manager (SAM)** | ✅ | ✅ *(Unlock / Lock)* | *(Unlock / Lock)* | Achievement writes require local `steamclient.dll` on Windows (Valve blocks Web API writes) |
 | **One-Click Recent Activity Cleaner** | ❌ | ✅ | ✅ | Sends AppIDs `635240`, `635241`, `635242` for `4s` via `CMsgClientGamesPlayed` |
 | **Background Execution (`ForegroundService`)** | — | — | ✅ | `specialUse` service with `WakeLock`, battery exemption prompt & live notification controls |
 
