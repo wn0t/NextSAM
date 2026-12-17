@@ -23,7 +23,7 @@ Reconstruído do zero em **Rust** com um motor de protocolo compartilhado (`crat
 | **Modo Seguro (pausa se jogar em outro PC)** | ❌ | ✅ | ✅ | No Android via `ClientPlayingSessionState` / `LoggedInElsewhere` com retomada em backoff |
 | **Login QR Code + Credenciais / Steam Guard** | ❌ | ✅ | ✅ | Suporta login por usuário/senha + Steam Guard e leitura de QR Code |
 | **Multi-Contas (Troca Rápida)** | ❌ | ✅ *(`loginusers.vdf`)* | ✅ *(Keystore AES-GCM)* | Lista de sessões/refresh tokens salvos no dispositivo; troca com 1 toque |
-| **Gerenciador de Conquistas (SAM)** | ✅ | ✅ *(Desbloquear / Bloquear)* | 👁️ *Somente leitura / Oculto* | Escrita de conquistas depende da `steamclient.dll` local no Windows (a Valve bloqueia escrita via Web API) |
+| **Gerenciador de Conquistas (SAM)** | ✅ | ✅ *(Desbloquear / Bloquear)* | ✅️ *(Desbloquear / Bloquear)* | o app android agora também consegue bloquear e desbloquear conquistas |
 | **Limpar Atividade Recente** | ❌ | ✅ | ✅ | Envia AppIDs `635240`, `635241`, `635242` por `4s` via `CMsgClientGamesPlayed` |
 | **Segundo Plano (`ForegroundService` + `WakeLock`)** | — | — | ✅ | Serviço `specialUse` com notificação persistente (jogos ativos, cartas restantes, timer + botões Pausar/Parar) |
 
