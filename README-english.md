@@ -54,7 +54,7 @@ Rebuilt from the ground up in **Rust** with a shared protocol engine (`crates/co
 
 ### 🏆 Achievement Manager & Library Sync
 * **Windows Full Read/Write:** Browse achievements with global unlock rarity percentages, toggle individual switches, or use **Unlock All** + **Apply Changes** via local Steamworks IPC.
-* **Android Clean UX:** Because Valve restricts achievement modifications to local `steamclient.dll` sessions on desktop, the Android app gracefully hides the achievement editor to keep the interface clean and honest.
+* **Android Clean UX:** Browse achievements with global unlock rarity percentages, toggle individual switches, or use **Unlock All** + **Apply Changes** via local Steamworks IPC.
 
 ### 📱 Android Background Service & Controls
 * **Uninterrupted Idling:** Runs as an Android `specialUse` `ForegroundService` backed by a `WakeLock` and battery optimization exemption request.
