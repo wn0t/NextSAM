@@ -266,7 +266,7 @@ class NextSamService : Service() {
                     acquire()
                 }
             }
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
         }
         try {
             if (wifiLock?.isHeld != true) {
@@ -282,19 +282,19 @@ class NextSamService : Service() {
                     acquire()
                 }
             }
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
         }
     }
 
     private fun releaseLocks() {
         try {
             if (wakeLock?.isHeld == true) wakeLock?.release()
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
         }
         wakeLock = null
         try {
             if (wifiLock?.isHeld == true) wifiLock?.release()
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
         }
         wifiLock = null
     }

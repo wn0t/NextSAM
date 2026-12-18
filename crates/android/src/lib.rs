@@ -85,7 +85,7 @@ pub extern "system" fn Java_com_nextsam_app_RustBridge_nativeInit(
         }
     }
 
-    let _ = RUNTIME.get_or_init(|| {
+    let rt = RUNTIME.get_or_init(|| {
         tokio::runtime::Builder::new_multi_thread()
             .worker_threads(3)
             .enable_all()
@@ -98,7 +98,7 @@ pub extern "system" fn Java_com_nextsam_app_RustBridge_nativeInit(
             let json = serde_json::to_string(&payload).unwrap_or_else(|_| "{}".into());
             call_kotlin_event(event, &json);
         });
-        AndroidEngine::new(PathBuf::from(dir_str), sink)
+        AndroidEngine::new(rt.handle().clone(), PathBuf::from(dir_str), sink)
     });
 
     1
@@ -178,8 +178,11 @@ pub extern "system" fn Java_com_nextsam_app_RustBridge_nativeOnNetworkChanged(
         .get_string(&transport)
         .map(|s| s.into())
         .unwrap_or_else(|_| "Online".into());
-    if let Some(eng) = ENGINE.get() {
-        eng.on_network_changed(&t_str);
+    if let (Some(rt), Some(eng)) = (RUNTIME.get(), ENGINE.get()) {
+        let eng = Arc::clone(eng);
+        rt.spawn(async move {
+            eng.on_network_changed(&t_str);
+        });
     }
 }
 

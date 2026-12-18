@@ -55,6 +55,7 @@ struct PendingAuthState {
 }
 
 pub struct AndroidEngine {
+    rt: tokio::runtime::Handle,
     data_dir: PathBuf,
     settings: Mutex<AppSettings>,
     cm_session: Mutex<Option<Arc<SteamCmSession>>>,
@@ -88,7 +89,7 @@ pub struct AndroidEngine {
 }
 
 impl AndroidEngine {
-    pub fn new(data_dir: PathBuf, sink: EventSink) -> Arc<Self> {
+    pub fn new(rt: tokio::runtime::Handle, data_dir: PathBuf, sink: EventSink) -> Arc<Self> {
         let _ = fs::create_dir_all(&data_dir);
         let mut settings = load_settings(&data_dir);
         ensure_usage_day(&mut settings);
@@ -99,6 +100,7 @@ impl AndroidEngine {
         let (pause_tx, _) = watch::channel(false);
 
         Arc::new(Self {
+            rt,
             data_dir,
             settings: Mutex::new(settings),
             cm_session: Mutex::new(None),
@@ -337,7 +339,7 @@ impl AndroidEngine {
         if let Some(cm) = cm_opt {
             cm.send_probe_ping();
             let state = Arc::clone(self);
-            tokio::spawn(async move {
+            self.rt.spawn(async move {
                 tokio::time::sleep(Duration::from_secs(6)).await;
                 if state.intentional_logout.load(Ordering::SeqCst) {
                     return;
@@ -363,7 +365,7 @@ impl AndroidEngine {
             return;
         }
         let state = Arc::clone(self);
-        tokio::spawn(async move {
+        self.rt.spawn(async move {
             let mut delay_secs = 2u64;
             while !state.intentional_logout.load(Ordering::SeqCst) {
                 if *state.cm_connected.lock().unwrap() {
