@@ -169,11 +169,34 @@ pub extern "system" fn Java_com_nextsam_app_RustBridge_nativeSetPaused(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_nextsam_app_RustBridge_nativeOnNetworkAvailable(
-    _env: JNIEnv,
+pub extern "system" fn Java_com_nextsam_app_RustBridge_nativeOnNetworkChanged(
+    mut env: JNIEnv,
     _class: JClass,
+    transport: JString,
 ) {
+    let t_str: String = env
+        .get_string(&transport)
+        .map(|s| s.into())
+        .unwrap_or_else(|_| "Online".into());
     if let Some(eng) = ENGINE.get() {
-        eng.on_network_available();
+        eng.on_network_changed(&t_str);
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_nextsam_app_RustBridge_nativeRestoreIfNeeded(
+    mut env: JNIEnv,
+    _class: JClass,
+    session_json: JString,
+) {
+    let s_str: String = match env.get_string(&session_json) {
+        Ok(s) => s.into(),
+        Err(_) => return,
+    };
+    if let (Some(rt), Some(eng)) = (RUNTIME.get(), ENGINE.get()) {
+        let eng = Arc::clone(eng);
+        rt.spawn(async move {
+            eng.restore_farm_if_needed(&s_str).await;
+        });
     }
 }

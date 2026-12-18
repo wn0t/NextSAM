@@ -53,7 +53,10 @@ object RustBridge {
     external fun nativeSetPaused(paused: Boolean)
 
     @JvmStatic
-    external fun nativeOnNetworkAvailable()
+    external fun nativeOnNetworkChanged(transport: String)
+
+    @JvmStatic
+    external fun nativeRestoreIfNeeded(sessionJson: String)
 
     @JvmStatic
     fun onNativeResponse(reqId: Long, ok: Boolean, payloadJson: String) {

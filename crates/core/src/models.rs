@@ -52,6 +52,19 @@ pub struct AppSettings {
     pub custom_game_enabled: bool,
     #[serde(default)]
     pub custom_game_name: String,
+    /// Lifetime accumulated hours farmed using NextSAM (checkpointed every 60s!)
+    #[serde(default)]
+    pub total_farmed_seconds: f64,
+    #[serde(default)]
+    pub total_farmed_by_account: HashMap<String, f64>,
+    #[serde(default)]
+    pub last_session_seconds: u64,
+    #[serde(default)]
+    pub last_session_games_count: usize,
+    #[serde(default)]
+    pub last_session_ended_at: i64,
+    #[serde(default)]
+    pub total_cards_dropped_lifetime: u32,
 }
 
 fn default_target_hours() -> f64 { 2.0 }
@@ -84,6 +97,12 @@ impl Default for AppSettings {
             saved_hours_apps: HashMap::new(),
             custom_game_enabled: false,
             custom_game_name: String::new(),
+            total_farmed_seconds: 0.0,
+            total_farmed_by_account: HashMap::new(),
+            last_session_seconds: 0,
+            last_session_games_count: 0,
+            last_session_ended_at: 0,
+            total_cards_dropped_lifetime: 0,
         }
     }
 }
@@ -146,6 +165,14 @@ pub struct HoursFarmSnapshot {
     pub infinite_mode: bool,
     #[serde(default)]
     pub custom_game_name: Option<String>,
+    #[serde(default)]
+    pub total_farmed_secs: f64,
+    #[serde(default)]
+    pub reconnect_count: u32,
+    #[serde(default)]
+    pub network_type: String,
+    #[serde(default)]
+    pub last_heartbeat_ago_secs: u64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -168,6 +195,10 @@ pub struct CardFarmSnapshot {
     pub pause_reason: Option<String>,
     #[serde(default)]
     pub sleep_timer_remaining_secs: Option<u64>,
+    #[serde(default)]
+    pub reconnect_count: u32,
+    #[serde(default)]
+    pub network_type: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

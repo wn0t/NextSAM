@@ -1058,6 +1058,38 @@ code {
   line-height: 1.35;
 }
 
+.mobile-detail-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-card);
+  flex-shrink: 0;
+}
+
+.lifetime-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.lifetime-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-field);
+  border: 1px solid var(--border);
+}
+
+.lifetime-box strong {
+  font-size: 14px;
+  letter-spacing: -0.02em;
+}
+
 .dot-amber {
   background: var(--amber);
 }
@@ -1110,10 +1142,139 @@ code {
     grid-template-columns: 1fr;
   }
 
+  .lifetime-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  /* Native Mobile Master-Detail for Library & Achievements (Full Screen!) */
   .library-grid {
-    grid-template-columns: 1fr !important;
-    grid-template-rows: 220px 1fr;
-    gap: 10px;
+    display: flex !important;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: 0;
+  }
+
+  .library-grid .library-panel {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .library-grid .detail-panel {
+    display: none;
+  }
+
+  .library-grid.mobile-show-detail .library-panel {
+    display: none;
+  }
+
+  .library-grid.mobile-show-detail .detail-panel {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .mobile-detail-bar {
+    display: flex;
+  }
+
+  .hero-banner {
+    height: auto !important;
+    min-height: 112px;
+    padding: 12px 14px !important;
+  }
+
+  .hero-title {
+    font-size: 18px !important;
+    line-height: 1.2 !important;
+  }
+
+  .hero-metrics {
+    margin-top: 8px !important;
+    gap: 12px !important;
+  }
+
+  .metric-val {
+    font-size: 15px !important;
+  }
+
+  .ach-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    padding: 10px 12px !important;
+  }
+
+  .ach-toolbar-left {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  .ach-toolbar-left .search-field {
+    width: 100% !important;
+  }
+
+  .ach-toolbar-right {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .ach-list {
+    padding: 8px 10px !important;
+    gap: 8px !important;
+  }
+
+  .ach-card {
+    grid-template-columns: 44px 1fr auto !important;
+    grid-template-rows: auto auto;
+    padding: 12px !important;
+    gap: 8px 10px !important;
+    align-items: start !important;
+  }
+
+  .ach-icon {
+    width: 44px !important;
+    height: 44px !important;
+    grid-row: 1 / span 2;
+  }
+
+  .ach-info {
+    min-width: 0;
+  }
+
+  .ach-name {
+    font-size: 13.5px !important;
+    white-space: normal !important;
+    line-height: 1.25;
+  }
+
+  .ach-desc {
+    font-size: 12px !important;
+    white-space: normal !important;
+    line-height: 1.35;
+    margin-top: 3px;
+  }
+
+  .ach-rarity {
+    grid-column: 2;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 6px;
+    text-align: left !important;
+  }
+
+  .ach-card .switch {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .ach-footer {
+    padding: 10px 12px !important;
+    gap: 8px;
   }
 
   .farm-hero {

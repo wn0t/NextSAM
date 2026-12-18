@@ -157,6 +157,13 @@
           </div>
 
           <div class="panel detail-panel">
+            <div class="mobile-detail-bar" id="mobileDetailBar">
+              <button class="btn btn-ghost btn-sm" id="mobileAchBackBtn">
+                <svg viewBox="0 0 24 24" class="ico-xs"><polyline points="15 18 9 12 15 6"/></svg>
+                <span data-i18n="ach.backToGames">Voltar aos jogos</span>
+              </button>
+              <span class="muted-sm" id="mobileDetailGameName"></span>
+            </div>
             <div class="hero-banner" id="heroBanner">
               <div class="hero-bg" id="heroBg"></div>
               <div class="hero-fade"></div>
@@ -433,6 +440,35 @@
               <div class="stat-card">
                 <div class="stat-label" data-i18n="farm.gamesCount">Jogos no farm</div>
                 <div class="stat-value accent-text" id="hoursCountVal">0 / 32</div>
+              </div>
+            </div>
+
+            <!-- Lifetime Farmed Hours & 24/7 Health Monitor Card -->
+            <div class="card compact-card" id="farmLifetimeCard">
+              <div class="pref-row">
+                <div>
+                  <div class="caps-label" data-i18n="farm.statsLabel">HISTÓRICO & MONITORAMENTO 24/7</div>
+                  <div class="pref-title" data-i18n="farm.statsTitle">Horas farmadas usando o NextSAM</div>
+                </div>
+                <button class="btn-subtle" id="resetFarmStatsBtn" data-i18n="farm.statsReset">Zerar</button>
+              </div>
+              <div class="lifetime-grid mt-10">
+                <div class="lifetime-box">
+                  <span class="muted-sm" data-i18n="farm.statsLifetime">Total no app</span>
+                  <strong class="accent-text mono" id="statsLifetimeVal">0h 00m</strong>
+                </div>
+                <div class="lifetime-box">
+                  <span class="muted-sm" data-i18n="farm.statsToday">Hoje</span>
+                  <strong class="mono" id="statsTodayVal">0h 00m</strong>
+                </div>
+                <div class="lifetime-box">
+                  <span class="muted-sm" data-i18n="farm.statsLastSession">Última sessão</span>
+                  <strong class="mono" id="statsLastSessionVal">—</strong>
+                </div>
+                <div class="lifetime-box">
+                  <span class="muted-sm" data-i18n="farm.statsHealth">Conexão 24/7</span>
+                  <strong class="green-text" id="statsHealthVal">Online</strong>
+                </div>
               </div>
             </div>
 

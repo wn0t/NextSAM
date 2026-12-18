@@ -13,6 +13,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -20,14 +21,15 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 
 /**
- * Persistent ForegroundService (`specialUse`) + PARTIAL_WAKE_LOCK keeping the Rust Tokio
- * Steam3 WebSocket farm alive when the screen is off or the app is in the background,
- * with interactive Pause / Continue + Stop notification buttons and live network monitoring.
+ * 24/7 Persistent ForegroundService (`specialUse`) + PARTIAL_WAKE_LOCK + WifiLock +
+ * live ConnectivityManager handoff monitor (Wi-Fi <-> 4G/5G) + automatic START_STICKY recovery.
  */
 class NextSamService : Service() {
 
     private var wakeLock: PowerManager.WakeLock? = null
+    private var wifiLock: WifiManager.WifiLock? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var lastTransport: String = ""
     private var lastTitle: String = "NextSAM"
     private var lastDetail: String = "Farm em andamento"
     private var isPaused: Boolean = false
@@ -42,11 +44,26 @@ class NextSamService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
+        // OS restarted sticky service after memory pressure / overnight kill -> auto-restore farm!
+        if (intent == null) {
+            acquireLocks()
+            promoteToForeground(buildNotification("NextSAM — Restaurando...", "Reconectando farm automaticamente", false))
+            val session = try {
+                AccountVault.getActiveSession(this)
+            } catch (_: Throwable) {
+                null
+            }
+            if (session != null) {
+                RustBridge.nativeRestoreIfNeeded(session.toString())
+            }
+            return START_STICKY
+        }
+
+        when (intent.action) {
             ACTION_STOP_FARM -> {
                 isPaused = false
                 RustBridge.nativeStopAll()
-                releaseWakeLock()
+                releaseLocks()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return START_NOT_STICKY
@@ -54,14 +71,14 @@ class NextSamService : Service() {
             ACTION_PAUSE_FARM -> {
                 isPaused = true
                 RustBridge.nativeSetPaused(true)
-                acquireWakeLock()
+                acquireLocks()
                 promoteToForeground(buildNotification("$lastTitle (Pausado)", "Toque em Continuar para retomar", true))
                 return START_STICKY
             }
             ACTION_RESUME_FARM -> {
                 isPaused = false
                 RustBridge.nativeSetPaused(false)
-                acquireWakeLock()
+                acquireLocks()
                 promoteToForeground(buildNotification(lastTitle, lastDetail, false))
                 return START_STICKY
             }
@@ -76,18 +93,18 @@ class NextSamService : Service() {
                         lastDetail = detail
                     }
                     isPaused = paused
-                    acquireWakeLock()
+                    acquireLocks()
                     promoteToForeground(buildNotification(title, detail, paused))
                 } else {
                     isPaused = false
-                    releaseWakeLock()
+                    releaseLocks()
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                     return START_NOT_STICKY
                 }
             }
             else -> {
-                acquireWakeLock()
+                acquireLocks()
                 promoteToForeground(buildNotification(lastTitle, lastDetail, isPaused))
             }
         }
@@ -96,8 +113,18 @@ class NextSamService : Service() {
 
     override fun onDestroy() {
         unregisterNetworkMonitor()
-        releaseWakeLock()
+        releaseLocks()
         super.onDestroy()
+    }
+
+    private fun describeTransport(caps: NetworkCapabilities?): String {
+        if (caps == null) return "Online"
+        return when {
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "4G/5G"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"
+            else -> "Online"
+        }
     }
 
     private fun registerNetworkMonitor() {
@@ -109,7 +136,27 @@ class NextSamService : Service() {
             val cb = object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
                     try {
-                        RustBridge.nativeOnNetworkAvailable()
+                        val t = describeTransport(cm.getNetworkCapabilities(network))
+                        lastTransport = t
+                        RustBridge.nativeOnNetworkChanged(t)
+                    } catch (_: Throwable) {
+                    }
+                }
+
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                    try {
+                        val t = describeTransport(caps)
+                        if (t != lastTransport) {
+                            lastTransport = t
+                            RustBridge.nativeOnNetworkChanged(t)
+                        }
+                    } catch (_: Throwable) {
+                    }
+                }
+
+                override fun onLost(network: Network) {
+                    try {
+                        RustBridge.nativeOnNetworkChanged("Sem rede")
                     } catch (_: Throwable) {
                     }
                 }
@@ -201,7 +248,7 @@ class NextSamService : Service() {
                 "NextSAM Farm Ativo",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Exibe o status do farm de cartas/horas com botões Pausar, Continuar e Parar"
+                description = "Mantém o farm de cartas/horas ativo 24/7 com botões Pausar, Continuar e Parar"
                 setSound(null, null)
                 enableVibration(false)
                 setShowBadge(false)
@@ -211,22 +258,45 @@ class NextSamService : Service() {
     }
 
     @SuppressLint("WakelockTimeout")
-    private fun acquireWakeLock() {
-        if (wakeLock?.isHeld == true) return
-        val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
-        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "NextSAM::FarmWakeLock").apply {
-            acquire()
-        }
-    }
-
-    private fun releaseWakeLock() {
+    private fun acquireLocks() {
         try {
-            if (wakeLock?.isHeld == true) {
-                wakeLock?.release()
+            if (wakeLock?.isHeld != true) {
+                val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
+                wakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "NextSAM::FarmWakeLock")?.apply {
+                    acquire()
+                }
             }
         } catch (_: Exception) {
         }
+        try {
+            if (wifiLock?.isHeld != true) {
+                val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+                val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                } else {
+                    @Suppress("DEPRECATION")
+                    WifiManager.WIFI_MODE_FULL_HIGH_PERF
+                }
+                wifiLock = wm?.createWifiLock(mode, "NextSAM::FarmWifiLock")?.apply {
+                    setReferenceCounted(false)
+                    acquire()
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun releaseLocks() {
+        try {
+            if (wakeLock?.isHeld == true) wakeLock?.release()
+        } catch (_: Exception) {
+        }
         wakeLock = null
+        try {
+            if (wifiLock?.isHeld == true) wifiLock?.release()
+        } catch (_: Exception) {
+        }
+        wifiLock = null
     }
 
     companion object {

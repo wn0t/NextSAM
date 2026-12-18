@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::io::Read;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use flate2::read::GzDecoder;
 use futures_util::{SinkExt, StreamExt};
@@ -72,24 +72,44 @@ pub fn persona_state_code(status: &str) -> u32 {
     }
 }
 
-/// Discovers live Steam3 CM WebSocket endpoints from Valve's directory API.
+const FALLBACK_CM_SERVERS: &[&str] = &[
+    "ext1-gru1.steamserver.net:27019",
+    "ext1-iad1.steamserver.net:27019",
+    "ext2-iad1.steamserver.net:27019",
+    "ext1-fra1.steamserver.net:27019",
+    "ext1-lhr1.steamserver.net:27019",
+];
+
+fn now_epoch_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
+}
+
+/// Discovers live Steam3 CM WebSocket endpoints from Valve's directory API,
+/// appending known official fallback endpoints if the directory call flakes on mobile switchover.
 pub async fn discover_cm_servers() -> Result<Vec<String>, String> {
-    let client = build_http_client()?;
-    let url = "https://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/?cellid=0&cmtype=websockets&maxcount=15";
-    let resp = client
-        .get(url)
-        .send()
-        .await
-        .map_err(|e| format!("Falha ao consultar lista de servidores CM da Steam: {e}"))?;
-    let json: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
     let mut endpoints = Vec::new();
-    if let Some(arr) = json["response"]["serverlist"].as_array() {
-        for item in arr {
-            if let Some(ep) = item["endpoint"].as_str() {
-                if !ep.is_empty() {
-                    endpoints.push(ep.to_string());
+    if let Ok(client) = build_http_client() {
+        let url = "https://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/?cellid=0&cmtype=websockets&maxcount=20";
+        if let Ok(resp) = client.get(url).send().await {
+            if let Ok(json) = resp.json::<serde_json::Value>().await {
+                if let Some(arr) = json["response"]["serverlist"].as_array() {
+                    for item in arr {
+                        if let Some(ep) = item["endpoint"].as_str() {
+                            if !ep.is_empty() {
+                                endpoints.push(ep.to_string());
+                            }
+                        }
+                    }
                 }
             }
+        }
+    }
+    for &fb in FALLBACK_CM_SERVERS {
+        if !endpoints.iter().any(|e| e == fb) {
+            endpoints.push(fb.to_string());
         }
     }
     if endpoints.is_empty() {
@@ -257,13 +277,21 @@ fn encode_games_played_body(app_ids: &[u32], custom_game_name: Option<&str>) -> 
     body
 }
 
+enum OutboundFrame {
+    Binary(Vec<u8>),
+    Ping,
+    Pong(Vec<u8>),
+}
+
 /// Live Steam3 CM WebSocket session handle (used on Android and optionally on Desktop
 /// for custom non-Steam games, idling up to 32 games, achievements via CM, and persona info).
 pub struct SteamCmSession {
-    tx: mpsc::UnboundedSender<Vec<u8>>,
+    tx: mpsc::UnboundedSender<OutboundFrame>,
     steam_id: Arc<AtomicU64>,
     session_id: Arc<std::sync::atomic::AtomicI32>,
     job_seq: Arc<AtomicU64>,
+    last_rx_epoch: Arc<AtomicU64>,
+    alive: Arc<AtomicBool>,
     pending_jobs: Arc<Mutex<HashMap<u64, oneshot::Sender<(i32, Vec<u8>)>>>>,
     pending_get_stats: Arc<Mutex<HashMap<u64, oneshot::Sender<Vec<u8>>>>>,
     pending_store_stats: Arc<Mutex<HashMap<u64, oneshot::Sender<Vec<u8>>>>>,
@@ -282,10 +310,10 @@ impl SteamCmSession {
 
         let mut ws_stream = None;
         let mut last_err = String::new();
-        for ep in servers.iter().take(5) {
+        for ep in servers.iter().take(8) {
             let url = format!("wss://{ep}/cmsocket/");
             match tokio::time::timeout(
-                Duration::from_secs(10),
+                Duration::from_secs(9),
                 tokio_tungstenite::connect_async(&url),
             )
             .await
@@ -303,12 +331,14 @@ impl SteamCmSession {
             .ok_or_else(|| format!("Não foi possível conectar aos servidores Steam CM: {last_err}"))?;
 
         let (mut ws_write, mut ws_read) = stream.split();
-        let (out_tx, mut out_rx) = mpsc::unbounded_channel::<Vec<u8>>();
+        let (out_tx, mut out_rx) = mpsc::unbounded_channel::<OutboundFrame>();
         let (shutdown_tx, mut shutdown_rx) = oneshot::channel::<()>();
 
         let steam_id_atom = Arc::new(AtomicU64::new(ANON_INDIVIDUAL_STEAM_ID));
         let session_id_atom = Arc::new(std::sync::atomic::AtomicI32::new(0));
         let job_seq = Arc::new(AtomicU64::new(100));
+        let last_rx_epoch = Arc::new(AtomicU64::new(now_epoch_secs()));
+        let alive_atom = Arc::new(AtomicBool::new(true));
         let pending_jobs: Arc<Mutex<HashMap<u64, oneshot::Sender<(i32, Vec<u8>)>>>> =
             Arc::new(Mutex::new(HashMap::new()));
         let pending_get_stats: Arc<Mutex<HashMap<u64, oneshot::Sender<Vec<u8>>>>> =
@@ -320,20 +350,39 @@ impl SteamCmSession {
         let logon_slot = Arc::new(Mutex::new(Some(logon_tx)));
         let persona_slot = Arc::new(Mutex::new(String::new()));
 
-        // Writer + Heartbeat task
+        // Writer + Heartbeat + Dead-Peer Watchdog task (kills zombie half-open NAT sockets after 75s!)
         let hb_steam_id = Arc::clone(&steam_id_atom);
         let hb_session_id = Arc::clone(&session_id_atom);
+        let hb_last_rx = Arc::clone(&last_rx_epoch);
+        let hb_alive = Arc::clone(&alive_atom);
+        let hb_events = event_tx.clone();
         let writer_handle = tokio::spawn(async move {
-            let mut hb_interval = tokio::time::interval(Duration::from_secs(28));
+            let mut hb_interval = tokio::time::interval(Duration::from_secs(24));
             hb_interval.tick().await;
             loop {
                 tokio::select! {
-                    Some(pkt) = out_rx.recv() => {
-                        if ws_write.send(Message::Binary(pkt.into())).await.is_err() {
+                    Some(frame) = out_rx.recv() => {
+                        let msg = match frame {
+                            OutboundFrame::Binary(pkt) => Message::Binary(pkt.into()),
+                            OutboundFrame::Ping => Message::Ping(Vec::new().into()),
+                            OutboundFrame::Pong(data) => Message::Pong(data.into()),
+                        };
+                        if ws_write.send(msg).await.is_err() {
                             break;
                         }
                     }
                     _ = hb_interval.tick() => {
+                        let age = now_epoch_secs().saturating_sub(hb_last_rx.load(Ordering::Relaxed));
+                        if age >= 75 {
+                            // Zombie half-open TCP socket (mobile NAT/Doze): tear down so reconnect loop recovers!
+                            let _ = ws_write.close().await;
+                            if hb_alive.swap(false, Ordering::SeqCst) {
+                                let _ = hb_events.send(CmEvent::Disconnected {
+                                    reason: format!("Conexão CM sem resposta há {age}s (timeout watchdog)"),
+                                });
+                            }
+                            break;
+                        }
                         let sid = hb_steam_id.load(Ordering::Relaxed);
                         let sess = hb_session_id.load(Ordering::Relaxed);
                         if sess != 0 {
@@ -341,6 +390,10 @@ impl SteamCmSession {
                             if ws_write.send(Message::Binary(hb.into())).await.is_err() {
                                 break;
                             }
+                        }
+                        // Also send WebSocket Ping so server responds with Pong even if no CM messages arrive!
+                        if ws_write.send(Message::Ping(Vec::new().into())).await.is_err() {
+                            break;
                         }
                     }
                     _ = &mut shutdown_rx => {
@@ -351,15 +404,19 @@ impl SteamCmSession {
                             let _ = ws_write.send(Message::Binary(logoff.into())).await;
                         }
                         let _ = ws_write.close().await;
+                        hb_alive.store(false, Ordering::SeqCst);
                         break;
                     }
                 }
             }
         });
 
-        // Reader task
+        // Reader task (with hard 90s read timeout so a half-open socket can NEVER hang forever!)
         let r_steam_id = Arc::clone(&steam_id_atom);
         let r_session_id = Arc::clone(&session_id_atom);
+        let r_last_rx = Arc::clone(&last_rx_epoch);
+        let r_alive = Arc::clone(&alive_atom);
+        let r_out_tx = out_tx.clone();
         let r_jobs = Arc::clone(&pending_jobs);
         let r_get_stats = Arc::clone(&pending_get_stats);
         let r_store_stats = Arc::clone(&pending_store_stats);
@@ -369,7 +426,16 @@ impl SteamCmSession {
 
         tokio::spawn(async move {
             let mut disconnect_reason = "Conexão encerrada".to_string();
-            while let Some(msg_res) = ws_read.next().await {
+            loop {
+                let next_res = tokio::time::timeout(Duration::from_secs(90), ws_read.next()).await;
+                let msg_opt = match next_res {
+                    Ok(opt) => opt,
+                    Err(_) => {
+                        disconnect_reason = "Timeout de leitura WebSocket (90s sem pacotes)".into();
+                        break;
+                    }
+                };
+                let Some(msg_res) = msg_opt else { break };
                 let msg = match msg_res {
                     Ok(m) => m,
                     Err(e) => {
@@ -377,8 +443,15 @@ impl SteamCmSession {
                         break;
                     }
                 };
+                // Any valid frame from Steam server proves the TCP/TLS link is genuinely alive!
+                r_last_rx.store(now_epoch_secs(), Ordering::Relaxed);
                 let bytes = match msg {
                     Message::Binary(b) => b.to_vec(),
+                    Message::Ping(p) => {
+                        let _ = r_out_tx.send(OutboundFrame::Pong(p.to_vec()));
+                        continue;
+                    }
+                    Message::Pong(_) => continue,
                     Message::Close(_) => break,
                     _ => continue,
                 };
@@ -550,9 +623,11 @@ impl SteamCmSession {
                 let _ = tx.send(Err(disconnect_reason.clone()));
             }
             writer_handle.abort();
-            let _ = r_events.send(CmEvent::Disconnected {
-                reason: disconnect_reason,
-            });
+            if r_alive.swap(false, Ordering::SeqCst) {
+                let _ = r_events.send(CmEvent::Disconnected {
+                    reason: disconnect_reason,
+                });
+            }
         });
 
         // Send CMsgClientLogon (EMsg 5514)
@@ -577,7 +652,7 @@ impl SteamCmSession {
             &logon_body,
         );
         out_tx
-            .send(pkt)
+            .send(OutboundFrame::Binary(pkt))
             .map_err(|_| "Canal CM fechado antes do logon.".to_string())?;
 
         let (steam_id, eresult, _hb) = tokio::time::timeout(Duration::from_secs(15), logon_rx)
@@ -603,6 +678,8 @@ impl SteamCmSession {
             steam_id: steam_id_atom,
             session_id: session_id_atom,
             job_seq,
+            last_rx_epoch,
+            alive: alive_atom,
             pending_jobs,
             pending_get_stats,
             pending_store_stats,
@@ -614,6 +691,32 @@ impl SteamCmSession {
 
     pub fn steam_id(&self) -> u64 {
         self.steam_id.load(Ordering::Relaxed)
+    }
+
+    pub fn is_alive(&self) -> bool {
+        self.alive.load(Ordering::Relaxed) && self.secs_since_last_rx() < 80
+    }
+
+    pub fn secs_since_last_rx(&self) -> u64 {
+        now_epoch_secs().saturating_sub(self.last_rx_epoch.load(Ordering::Relaxed))
+    }
+
+    /// Sends an immediate WebSocket Ping + Steam Heartbeat to actively verify socket liveness
+    /// right after a Wi-Fi <-> 4G/5G network switch.
+    pub fn send_probe_ping(&self) {
+        let _ = self.tx.send(OutboundFrame::Ping);
+        let sess = self.session_id.load(Ordering::Relaxed);
+        if sess != 0 {
+            let hb = build_proto_packet(
+                EMSG_CLIENT_HEARTBEAT,
+                self.steam_id.load(Ordering::Relaxed),
+                sess,
+                None,
+                None,
+                &[],
+            );
+            let _ = self.tx.send(OutboundFrame::Binary(hb));
+        }
     }
 
     /// Simulates playing up to 32 Steam games simultaneously via `CMsgClientGamesPlayed` (EMsg 742).
@@ -640,7 +743,7 @@ impl SteamCmSession {
             &body,
         );
         self.tx
-            .send(pkt)
+            .send(OutboundFrame::Binary(pkt))
             .map_err(|_| "Conexão CM desconectada.".to_string())
     }
 
@@ -663,7 +766,7 @@ impl SteamCmSession {
             &body,
         );
         self.tx
-            .send(pkt)
+            .send(OutboundFrame::Binary(pkt))
             .map_err(|_| "Conexão CM desconectada.".to_string())
     }
 
@@ -689,7 +792,7 @@ impl SteamCmSession {
             &body,
         );
         self.tx
-            .send(pkt)
+            .send(OutboundFrame::Binary(pkt))
             .map_err(|_| "Conexão CM desconectada.".to_string())?;
 
         let (_eresult, resp_bytes) = tokio::time::timeout(Duration::from_secs(15), rx)
@@ -764,7 +867,7 @@ impl SteamCmSession {
             &body,
         );
         self.tx
-            .send(pkt)
+            .send(OutboundFrame::Binary(pkt))
             .map_err(|_| "Conexão CM desconectada.".to_string())?;
 
         let (eresult, resp_bytes) = tokio::time::timeout(Duration::from_secs(15), rx)
@@ -829,7 +932,7 @@ impl SteamCmSession {
             None,
             &body,
         );
-        if self.tx.send(pkt).is_err() {
+        if self.tx.send(OutboundFrame::Binary(pkt)).is_err() {
             self.pending_get_stats.lock().await.remove(&game_id);
             return Err("Conexão CM desconectada.".into());
         }
@@ -1037,7 +1140,7 @@ impl SteamCmSession {
             None,
             &body,
         );
-        let send_res = self.tx.send(pkt);
+        let send_res = self.tx.send(OutboundFrame::Binary(pkt));
         let resp = if send_res.is_ok() {
             tokio::time::timeout(Duration::from_secs(15), rx).await
         } else {

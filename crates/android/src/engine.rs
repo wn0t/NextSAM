@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -17,7 +17,19 @@ use nextsam_core::steam_auth::{
     poll_auth_session, refresh_web_cookies, submit_steam_guard_code,
 };
 use nextsam_core::steam_cm::{CmEvent, SteamCmSession};
+use serde::{Deserialize, Serialize};
 use tokio::sync::{mpsc, watch, Notify};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PersistedFarmIntent {
+    kind: String, // "hours" | "cards"
+    app_ids: Vec<u32>,
+    custom_game_enabled: bool,
+    custom_game_name: String,
+    only_app_id: Option<u32>,
+    persona_status: String,
+}
 
 pub type EventSink = Arc<dyn Fn(&str, serde_json::Value) + Send + Sync>;
 
@@ -53,6 +65,8 @@ pub struct AndroidEngine {
     unblocked_since: Mutex<Option<Instant>>,
     intentional_logout: AtomicBool,
     reconnecting: AtomicBool,
+    reconnect_count: AtomicU32,
+    network_type: Mutex<String>,
     network_notify: Arc<Notify>,
     persona_name: Mutex<String>,
     avatar_data_url: Mutex<Option<String>>,
@@ -80,6 +94,7 @@ impl AndroidEngine {
         ensure_usage_day(&mut settings);
         let persona = settings.farm_persona_status.clone();
         let daily_used = settings.farm_usage_seconds;
+        let total_farmed = settings.total_farmed_seconds;
         let infinite = !settings.safe_mode;
         let (pause_tx, _) = watch::channel(false);
 
@@ -93,6 +108,8 @@ impl AndroidEngine {
             unblocked_since: Mutex::new(None),
             intentional_logout: AtomicBool::new(false),
             reconnecting: AtomicBool::new(false),
+            reconnect_count: AtomicU32::new(0),
+            network_type: Mutex::new("Online".into()),
             network_notify: Arc::new(Notify::new()),
             persona_name: Mutex::new("Jogador".into()),
             avatar_data_url: Mutex::new(None),
@@ -112,6 +129,10 @@ impl AndroidEngine {
                 sleep_timer_remaining_secs: None,
                 infinite_mode: infinite,
                 custom_game_name: None,
+                total_farmed_secs: total_farmed,
+                reconnect_count: 0,
+                network_type: "Online".into(),
+                last_heartbeat_ago_secs: 0,
             }),
             card_snapshot: Mutex::new(CardFarmSnapshot {
                 active: false,
@@ -128,6 +149,8 @@ impl AndroidEngine {
                 paused: false,
                 pause_reason: None,
                 sleep_timer_remaining_secs: None,
+                reconnect_count: 0,
+                network_type: "Online".into(),
             }),
             hours_task: Mutex::new(None),
             card_task: Mutex::new(None),
@@ -235,19 +258,106 @@ impl AndroidEngine {
         self.hours_task.lock().unwrap().is_some() || self.card_task.lock().unwrap().is_some()
     }
 
-    /// Called by Android's `ConnectivityManager.NetworkCallback` when Wi-Fi <-> 4G/5G switches.
-    pub fn on_network_available(self: &Arc<Self>) {
-        self.network_notify.notify_waiters();
-        if !*self.cm_connected.lock().unwrap()
-            && !self.intentional_logout.load(Ordering::SeqCst)
-            && self.web_session.lock().unwrap().is_some()
-        {
-            self.spawn_reconnect_loop();
+    fn save_farm_intent(&self, intent: &PersistedFarmIntent) {
+        if let Ok(json) = serde_json::to_string(intent) {
+            let _ = fs::write(self.data_dir.join("active_farm_state.json"), json);
         }
     }
 
-    /// Reconnects to Steam3 CM with exponential backoff (2s -> 4s -> 8s -> 16s -> 32s -> 60s),
-    /// waking immediately on network recovery and transparently re-sending active farm AppIDs!
+    fn clear_farm_intent(&self) {
+        let _ = fs::remove_file(self.data_dir.join("active_farm_state.json"));
+    }
+
+    fn load_farm_intent(&self) -> Option<PersistedFarmIntent> {
+        fs::read_to_string(self.data_dir.join("active_farm_state.json"))
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+    }
+
+    /// Called by `NextSamService` when Android restarts the sticky service after an OS kill.
+    /// Automatically restores CM connection and resumes the exact farm that was running!
+    pub async fn restore_farm_if_needed(self: &Arc<Self>, session_json: &str) {
+        if self.has_active_farm() {
+            return;
+        }
+        let Some(intent) = self.load_farm_intent() else {
+            return;
+        };
+        let Ok(session) = serde_json::from_str::<SteamWebSession>(session_json) else {
+            return;
+        };
+        if session.refresh_token.is_empty() {
+            return;
+        }
+        self.intentional_logout.store(false, Ordering::SeqCst);
+        if self.establish_cm_link(session, true).await.is_err() {
+            self.spawn_reconnect_loop();
+            return;
+        }
+        if intent.kind == "cards" {
+            let _ = self
+                .start_card_farm(intent.only_app_id, Some(intent.persona_status))
+                .await;
+        } else {
+            let _ = self
+                .start_hours_farm(
+                    intent.app_ids,
+                    Some(intent.persona_status),
+                    Some(intent.custom_game_enabled),
+                    Some(intent.custom_game_name),
+                )
+                .await;
+        }
+    }
+
+    /// Called by Android's `ConnectivityManager.NetworkCallback` when Wi-Fi <-> 4G/5G switches.
+    /// Actively probes the existing socket (6s verification) so dead half-open sockets are replaced
+    /// immediately instead of waiting for a long TCP timeout!
+    pub fn on_network_changed(self: &Arc<Self>, transport: &str) {
+        if !transport.is_empty() {
+            *self.network_type.lock().unwrap() = transport.to_string();
+        }
+        self.network_notify.notify_waiters();
+
+        if self.intentional_logout.load(Ordering::SeqCst) {
+            return;
+        }
+
+        let is_conn = *self.cm_connected.lock().unwrap();
+        if !is_conn {
+            if self.web_session.lock().unwrap().is_some() {
+                self.spawn_reconnect_loop();
+            }
+            return;
+        }
+
+        // Socket claims to be connected, but Wi-Fi <-> 4G/5G handoff often leaves it half-open!
+        // Send an immediate Ping + Heartbeat and verify a response arrives within 6 seconds.
+        let cm_opt = self.cm_session.lock().unwrap().clone();
+        if let Some(cm) = cm_opt {
+            cm.send_probe_ping();
+            let state = Arc::clone(self);
+            tokio::spawn(async move {
+                tokio::time::sleep(Duration::from_secs(6)).await;
+                if state.intentional_logout.load(Ordering::SeqCst) {
+                    return;
+                }
+                if cm.secs_since_last_rx() >= 6 || !cm.is_alive() {
+                    // Dead socket after network handoff! Tear down & reconnect immediately on new network!
+                    *state.cm_connected.lock().unwrap() = false;
+                    cm.disconnect().await;
+                    state.push_card_log(
+                        "warn",
+                        "Troca de rede detectada (socket inativo). Reconectando na nova rede...",
+                    );
+                    state.spawn_reconnect_loop();
+                }
+            });
+        }
+    }
+
+    /// Reconnects to Steam3 CM with exponential backoff (2s -> 4s -> 8s -> 15s -> 30s) forever
+    /// until stopped, waking immediately on network recovery and re-sending active farm AppIDs!
     fn spawn_reconnect_loop(self: &Arc<Self>) {
         if self.reconnecting.swap(true, Ordering::SeqCst) {
             return;
@@ -257,7 +367,17 @@ impl AndroidEngine {
             let mut delay_secs = 2u64;
             while !state.intentional_logout.load(Ordering::SeqCst) {
                 if *state.cm_connected.lock().unwrap() {
-                    break;
+                    let alive = state
+                        .cm_session
+                        .lock()
+                        .unwrap()
+                        .as_ref()
+                        .map(|c| c.is_alive())
+                        .unwrap_or(false);
+                    if alive {
+                        break;
+                    }
+                    *state.cm_connected.lock().unwrap() = false;
                 }
                 let sess_opt = state.web_session.lock().unwrap().clone();
                 let Some(sess) = sess_opt else { break };
@@ -266,27 +386,30 @@ impl AndroidEngine {
                 }
 
                 if state.has_active_farm() {
+                    let net = state.network_type.lock().unwrap().clone();
                     state.emit_notification(
                         true,
                         true,
                         "NextSAM — Reconectando...",
-                        &format!("Rede instável • tentando novamente em {delay_secs}s"),
+                        &format!("{net} • tentando novamente em {delay_secs}s"),
                     );
                 }
 
                 tokio::select! {
                     _ = tokio::time::sleep(Duration::from_secs(delay_secs)) => {}
                     _ = state.network_notify.notified() => {
-                        tokio::time::sleep(Duration::from_millis(900)).await;
+                        delay_secs = 2;
+                        tokio::time::sleep(Duration::from_millis(800)).await;
                     }
                 }
 
-                if state.intentional_logout.load(Ordering::SeqCst) || *state.cm_connected.lock().unwrap() {
+                if state.intentional_logout.load(Ordering::SeqCst) {
                     break;
                 }
 
                 match state.establish_cm_link(sess, true).await {
                     Ok(_) => {
+                        let count = state.reconnect_count.fetch_add(1, Ordering::Relaxed) + 1;
                         // Restore active games & custom name seamlessly if farm was running!
                         let apps = state.active_farm_apps.lock().unwrap().clone();
                         let custom = state.active_custom_game.lock().unwrap().clone();
@@ -303,13 +426,15 @@ impl AndroidEngine {
                             let (title, detail) = state.last_notif_meta.lock().unwrap().clone();
                             state.emit_notification(true, false, &title, &detail);
                         }
-                        state.push_card_log("success", "Conexão Steam CM restaurada automaticamente!");
+                        state.push_card_log(
+                            "success",
+                            format!("Conexão Steam CM restaurada automaticamente! (reconexão #{count})"),
+                        );
                         state.emit("cmStateChanged", serde_json::json!({ "connected": true }));
-                        state.emit("toast", serde_json::json!({ "message": "Reconectado à Steam!" }));
                         break;
                     }
                     Err(_) => {
-                        delay_secs = (delay_secs * 2).min(60);
+                        delay_secs = (delay_secs * 2).min(30);
                     }
                 }
             }
@@ -354,6 +479,7 @@ impl AndroidEngine {
     }
 
     pub fn stop_all_farms(&self) {
+        self.clear_farm_intent();
         self.farm_paused.store(false, Ordering::SeqCst);
         let _ = self.pause_tx.send(false);
         self.active_farm_apps.lock().unwrap().clear();
@@ -1192,6 +1318,19 @@ impl AndroidEngine {
                 Ok(serde_json::json!({ "ok": true }))
             }
 
+            "resetFarmStats" => {
+                let mut s = self.settings.lock().unwrap();
+                s.total_farmed_seconds = 0.0;
+                s.total_farmed_by_account.clear();
+                s.last_session_seconds = 0;
+                s.last_session_games_count = 0;
+                s.last_session_ended_at = 0;
+                save_settings(&self.data_dir, &s);
+                let mut hs = self.hours_snapshot.lock().unwrap();
+                hs.total_farmed_secs = 0.0;
+                Ok(serde_json::to_value(s.clone()).unwrap_or_default())
+            }
+
             // ===================== CARD FARMING =====================
             "scanCardDrops" => {
                 let mut sess = self
@@ -1315,6 +1454,15 @@ impl AndroidEngine {
         }
         cm.play_games_with_custom(&target_ids, active_custom.as_deref())?;
 
+        self.save_farm_intent(&PersistedFarmIntent {
+            kind: "hours".into(),
+            app_ids: target_ids.clone(),
+            custom_game_enabled: active_custom.is_some(),
+            custom_game_name: active_custom.clone().unwrap_or_default(),
+            only_app_id: None,
+            persona_status: desired_status.clone(),
+        });
+
         *self.active_farm_apps.lock().unwrap() = target_ids.clone();
         *self.active_custom_game.lock().unwrap() = active_custom.clone();
         self.farm_paused.store(false, Ordering::SeqCst);
@@ -1340,8 +1488,11 @@ impl AndroidEngine {
 
         let state = Arc::clone(self);
         let saved_custom = active_custom.clone();
+        let acc_key_for_stats = self.current_account_key();
         tokio::spawn(async move {
             let mut active_secs = 0u64;
+            let mut flushed_secs = 0u64;
+            let mut last_keepalive_secs = 0u64;
             let stop_reason: String;
 
             loop {
@@ -1349,6 +1500,19 @@ impl AndroidEngine {
                 let cur_s = state.settings.lock().unwrap().clone();
                 let auto_pr = cur_s.auto_pause_resume;
                 let mut blocked = auto_pr && *state.cm_blocked.lock().unwrap();
+
+                // Active liveness check against SteamCmSession dead-peer watchdog
+                let (cm_alive, hb_ago) = {
+                    let guard = state.cm_session.lock().unwrap();
+                    match guard.as_ref() {
+                        Some(c) => (c.is_alive(), c.secs_since_last_rx()),
+                        None => (false, 999),
+                    }
+                };
+                if !cm_alive && *state.cm_connected.lock().unwrap() {
+                    *state.cm_connected.lock().unwrap() = false;
+                }
+                let is_connected = *state.cm_connected.lock().unwrap() && cm_alive;
 
                 // Item 3: Independent Auto-Resume with safe 25s backoff after external game closes
                 let mut pause_reason: Option<String> = None;
@@ -1375,14 +1539,45 @@ impl AndroidEngine {
                     } else {
                         pause_reason = Some("Auto-Pause: jogando em outro dispositivo".into());
                     }
-                } else if !*state.cm_connected.lock().unwrap() {
-                    pause_reason = Some("Reconectando à Steam (troca de rede)...".into());
+                } else if !is_connected {
+                    pause_reason = Some("Reconectando automaticamente à Steam...".into());
                 }
 
-                let is_connected = *state.cm_connected.lock().unwrap();
                 let paused_any = manual_paused || blocked || !is_connected;
-                let daily_used = cur_s.farm_usage_seconds + active_secs as f64;
+
+                // Periodic 15-minute soft refresh of CMsgClientGamesPlayed to guarantee 24/7 persistence
+                if !paused_any && active_secs >= last_keepalive_secs + 900 {
+                    last_keepalive_secs = active_secs;
+                    if let Some(cur_cm) = state.cm_session.lock().unwrap().clone() {
+                        let _ = cur_cm.play_games_with_custom(&target_ids, saved_custom.as_deref());
+                    }
+                }
+
+                // Periodic 60s disk checkpoint so 24h+ sessions NEVER lose farmed hours!
+                if active_secs >= flushed_secs + 60 {
+                    let delta = (active_secs - flushed_secs) as f64;
+                    flushed_secs = active_secs;
+                    let mut s = state.settings.lock().unwrap();
+                    ensure_usage_day(&mut s);
+                    s.farm_usage_seconds += delta;
+                    s.total_farmed_seconds += delta;
+                    *s.total_farmed_by_account.entry(acc_key_for_stats.clone()).or_insert(0.0) += delta;
+                    s.last_session_seconds = active_secs;
+                    s.last_session_games_count = req_count;
+                    s.last_session_ended_at = Local::now().timestamp();
+                    save_settings(&state.data_dir, &s);
+                }
+
+                let unflushed = active_secs.saturating_sub(flushed_secs) as f64;
+                let daily_used = cur_s.farm_usage_seconds + unflushed;
+                let total_farmed_live = cur_s.total_farmed_seconds + unflushed;
                 let sleep_rem = state.sleep_remaining_secs();
+                let rec_count = state.reconnect_count.load(Ordering::Relaxed);
+                let net_type = if is_connected {
+                    state.network_type.lock().unwrap().clone()
+                } else {
+                    "Reconectando...".into()
+                };
 
                 let snap = HoursFarmSnapshot {
                     active: true,
@@ -1397,6 +1592,10 @@ impl AndroidEngine {
                     sleep_timer_remaining_secs: sleep_rem,
                     infinite_mode: !cur_s.safe_mode,
                     custom_game_name: saved_custom.clone(),
+                    total_farmed_secs: total_farmed_live,
+                    reconnect_count: rec_count,
+                    network_type: net_type.clone(),
+                    last_heartbeat_ago_secs: hb_ago,
                 };
                 *state.hours_snapshot.lock().unwrap() = snap.clone();
                 state.emit("hoursFarmUpdate", serde_json::to_value(snap).unwrap_or_default());
@@ -1405,11 +1604,16 @@ impl AndroidEngine {
                     let h = active_secs / 3600;
                     let m = (active_secs % 3600) / 60;
                     let mode_tag = if !cur_s.safe_mode { "∞" } else { status_label };
+                    let rec_suffix = if rec_count > 0 {
+                        format!(" • {rec_count}x rec")
+                    } else {
+                        String::new()
+                    };
                     state.emit_notification(
                         true,
                         false,
                         &notif_title,
-                        &format!("{h:02}h {m:02}m • {mode_tag}"),
+                        &format!("{h:02}h {m:02}m • {mode_tag} • {net_type}{rec_suffix}"),
                     );
                 }
 
@@ -1426,13 +1630,13 @@ impl AndroidEngine {
                         stop_reason = "Meta da sessão atingida! Farm encerrado.".into();
                         break;
                     }
-                    if cur_s.farm_usage_seconds + active_secs as f64 >= cur_s.farm_daily_limit_hours * 3600.0 {
+                    if daily_used >= cur_s.farm_daily_limit_hours * 3600.0 {
                         stop_reason = "Limite diário atingido! Farm encerrado.".into();
                         break;
                     }
                 }
 
-                // Item 7: If CM disconnected on network switch, do NOT kill the farm — let reconnect loop restore it!
+                // Item 7: If CM disconnected on network switch or dead socket, reconnect loop restores it!
                 if !is_connected && !state.intentional_logout.load(Ordering::SeqCst) {
                     state.spawn_reconnect_loop();
                 }
@@ -1456,19 +1660,29 @@ impl AndroidEngine {
             if let Some(cur_cm) = state.cm_session.lock().unwrap().clone() {
                 let _ = cur_cm.play_games(&[]);
             }
+            state.clear_farm_intent();
             state.active_farm_apps.lock().unwrap().clear();
             *state.active_custom_game.lock().unwrap() = None;
             state.farm_paused.store(false, Ordering::SeqCst);
             *state.sleep_deadline.lock().unwrap() = None;
 
-            let (restore, final_daily, final_inf) = {
+            let remaining_delta = active_secs.saturating_sub(flushed_secs) as f64;
+            let (restore, final_daily, final_total, final_inf) = {
                 let mut s = state.settings.lock().unwrap();
                 ensure_usage_day(&mut s);
-                s.farm_usage_seconds += active_secs as f64;
+                s.farm_usage_seconds += remaining_delta;
+                s.total_farmed_seconds += remaining_delta;
+                *s.total_farmed_by_account.entry(acc_key_for_stats.clone()).or_insert(0.0) += remaining_delta;
+                if active_secs > 0 {
+                    s.last_session_seconds = active_secs;
+                    s.last_session_games_count = req_count;
+                    s.last_session_ended_at = Local::now().timestamp();
+                }
                 save_settings(&state.data_dir, &s);
                 (
                     s.restore_online_after_farm && desired_status == "invisible",
                     s.farm_usage_seconds,
+                    s.total_farmed_seconds,
                     !s.safe_mode,
                 )
             };
@@ -1491,6 +1705,10 @@ impl AndroidEngine {
                 sleep_timer_remaining_secs: None,
                 infinite_mode: final_inf,
                 custom_game_name: None,
+                total_farmed_secs: final_total,
+                reconnect_count: state.reconnect_count.load(Ordering::Relaxed),
+                network_type: state.network_type.lock().unwrap().clone(),
+                last_heartbeat_ago_secs: 0,
             };
             *state.hours_snapshot.lock().unwrap() = final_snap.clone();
             state.hours_task.lock().unwrap().take();
@@ -1556,6 +1774,15 @@ impl AndroidEngine {
         let (check_now_tx, mut check_now_rx) = watch::channel(0u64);
         let mut pause_rx = self.pause_tx.subscribe();
         *self.card_task.lock().unwrap() = Some(RunningCardTask { stop_tx, check_now_tx });
+
+        self.save_farm_intent(&PersistedFarmIntent {
+            kind: "cards".into(),
+            app_ids: Vec::new(),
+            custom_game_enabled: false,
+            custom_game_name: String::new(),
+            only_app_id,
+            persona_status: desired_status.clone(),
+        });
 
         let total_initial_cards: u32 = initial_games.iter().map(|g| g.drops_remaining).sum();
         self.emit_notification(
@@ -1756,6 +1983,8 @@ impl AndroidEngine {
                         paused,
                         pause_reason: if paused { Some("Pausado / Reconectando".into()) } else { None },
                         sleep_timer_remaining_secs: state.sleep_remaining_secs(),
+                        reconnect_count: state.reconnect_count.load(Ordering::Relaxed),
+                        network_type: state.network_type.lock().unwrap().clone(),
                     };
                     *state.card_snapshot.lock().unwrap() = snap.clone();
                     state.emit("cardFarmUpdate", serde_json::to_value(snap).unwrap_or_default());
@@ -1865,9 +2094,15 @@ impl AndroidEngine {
                     let _ = cur_cm.set_persona_state("online");
                 }
             }
+            state.clear_farm_intent();
             state.active_farm_apps.lock().unwrap().clear();
             state.farm_paused.store(false, Ordering::SeqCst);
             *state.sleep_deadline.lock().unwrap() = None;
+            if cards_dropped_session > 0 {
+                let mut s = state.settings.lock().unwrap();
+                s.total_cards_dropped_lifetime += cards_dropped_session;
+                save_settings(&state.data_dir, &s);
+            }
 
             let (total_cards, games_rem) = {
                 let bg = state.badge_games.lock().unwrap();
@@ -1888,6 +2123,8 @@ impl AndroidEngine {
                 paused: false,
                 pause_reason: None,
                 sleep_timer_remaining_secs: None,
+                reconnect_count: state.reconnect_count.load(Ordering::Relaxed),
+                network_type: state.network_type.lock().unwrap().clone(),
             };
             *state.card_snapshot.lock().unwrap() = final_snap.clone();
             state.card_task.lock().unwrap().take();

@@ -62,6 +62,7 @@ impl AppState {
         let web_session = load_saved_session();
         let persona = settings.farm_persona_status.clone();
         let daily_used = settings.farm_usage_seconds;
+        let total_farmed = settings.total_farmed_seconds;
         let infinite = !settings.safe_mode;
 
         Arc::new(Self {
@@ -86,6 +87,10 @@ impl AppState {
                 sleep_timer_remaining_secs: None,
                 infinite_mode: infinite,
                 custom_game_name: None,
+                total_farmed_secs: total_farmed,
+                reconnect_count: 0,
+                network_type: "Desktop".into(),
+                last_heartbeat_ago_secs: 0,
             }),
             card_snapshot: Mutex::new(CardFarmSnapshot {
                 active: false,
@@ -102,6 +107,8 @@ impl AppState {
                 paused: false,
                 pause_reason: None,
                 sleep_timer_remaining_secs: None,
+                reconnect_count: 0,
+                network_type: "Desktop".into(),
             }),
             hours_handle: Mutex::new(None),
             card_handle: Mutex::new(None),
@@ -401,6 +408,19 @@ impl AppState {
                 Ok(serde_json::json!({ "ok": true }))
             }
 
+            "resetFarmStats" => {
+                let mut s = self.settings.lock().unwrap();
+                s.total_farmed_seconds = 0.0;
+                s.total_farmed_by_account.clear();
+                s.last_session_seconds = 0;
+                s.last_session_games_count = 0;
+                s.last_session_ended_at = 0;
+                save_settings(&s);
+                let mut hs = self.hours_snapshot.lock().unwrap();
+                hs.total_farmed_secs = 0.0;
+                Ok(serde_json::to_value(s.clone()).unwrap_or_default())
+            }
+
             // ===================== STEAM WEB AUTH (QR + CREDENTIALS + COOKIES) =====================
             "beginQrAuth" => {
                 let qr = begin_qr_auth("NextSAM (Windows)").await?;
@@ -619,9 +639,11 @@ impl AppState {
         let state = Arc::clone(self);
         let saved_target_ids = target_ids.clone();
         let saved_custom_name = active_custom_name.clone();
+        let acc_key_for_stats = self.current_account_key();
         tokio::spawn(async move {
             let mut workers = workers;
             let mut active_secs = 0u64;
+            let mut flushed_secs = 0u64;
             let mut last_game_check = Instant::now();
             let mut paused_by_game = false;
             let mut game_closed_since: Option<Instant> = None;
@@ -635,8 +657,25 @@ impl AppState {
                 let cur_settings = state.settings.lock().unwrap().clone();
                 let infinite_mode = !cur_settings.safe_mode;
 
-                let daily_used = cur_settings.farm_usage_seconds + active_secs as f64;
+                let unflushed = active_secs.saturating_sub(flushed_secs) as f64;
+                let daily_used = cur_settings.farm_usage_seconds + unflushed;
+                let total_farmed_live = cur_settings.total_farmed_seconds + unflushed;
                 let sleep_rem = state.sleep_remaining_secs();
+
+                // Periodic 60s checkpoint so farmed hours are never lost even on sudden shutdown
+                if active_secs >= flushed_secs + 60 {
+                    let delta = (active_secs - flushed_secs) as f64;
+                    flushed_secs = active_secs;
+                    let mut s = state.settings.lock().unwrap();
+                    ensure_usage_day(&mut s);
+                    s.farm_usage_seconds += delta;
+                    s.total_farmed_seconds += delta;
+                    *s.total_farmed_by_account.entry(acc_key_for_stats.clone()).or_insert(0.0) += delta;
+                    s.last_session_seconds = active_secs;
+                    s.last_session_games_count = selected_count;
+                    s.last_session_ended_at = Local::now().timestamp();
+                    save_settings(&s);
+                }
 
                 let pause_reason = if paused_by_game {
                     if let Some(since) = game_closed_since {
@@ -670,6 +709,10 @@ impl AppState {
                     } else {
                         None
                     },
+                    total_farmed_secs: total_farmed_live,
+                    reconnect_count: 0,
+                    network_type: "Desktop".into(),
+                    last_heartbeat_ago_secs: 0,
                 };
                 *state.hours_snapshot.lock().unwrap() = snap.clone();
                 state.emit("hoursFarmUpdate", serde_json::to_value(snap).unwrap_or_default());
@@ -773,17 +816,26 @@ impl AppState {
             }
             *state.sleep_deadline.lock().unwrap() = None;
 
-            // Persist daily usage
-            let (restore_online, install_path, final_daily, final_inf) = {
+            // Persist remaining unflushed daily + lifetime usage
+            let remaining_delta = active_secs.saturating_sub(flushed_secs) as f64;
+            let (restore_online, install_path, final_daily, final_total, final_inf) = {
                 let mut s = state.settings.lock().unwrap();
                 ensure_usage_day(&mut s);
-                s.farm_usage_seconds += active_secs as f64;
+                s.farm_usage_seconds += remaining_delta;
+                s.total_farmed_seconds += remaining_delta;
+                *s.total_farmed_by_account.entry(acc_key_for_stats.clone()).or_insert(0.0) += remaining_delta;
+                if active_secs > 0 {
+                    s.last_session_seconds = active_secs;
+                    s.last_session_games_count = selected_count;
+                    s.last_session_ended_at = Local::now().timestamp();
+                }
                 save_settings(&s);
                 let install = state.env.lock().unwrap().install_path.clone();
                 (
                     s.restore_online_after_farm && desired_status == "invisible",
                     install,
                     s.farm_usage_seconds,
+                    s.total_farmed_seconds,
                     !s.safe_mode,
                 )
             };
@@ -805,6 +857,10 @@ impl AppState {
                 sleep_timer_remaining_secs: None,
                 infinite_mode: final_inf,
                 custom_game_name: None,
+                total_farmed_secs: final_total,
+                reconnect_count: 0,
+                network_type: "Desktop".into(),
+                last_heartbeat_ago_secs: 0,
             };
             *state.hours_snapshot.lock().unwrap() = final_snap.clone();
             state.hours_handle.lock().unwrap().take();
@@ -1041,6 +1097,8 @@ impl AppState {
                         paused: false,
                         pause_reason: None,
                         sleep_timer_remaining_secs: state.sleep_remaining_secs(),
+                        reconnect_count: 0,
+                        network_type: "Desktop".into(),
                     };
                     *state.card_snapshot.lock().unwrap() = snap.clone();
                     state.emit("cardFarmUpdate", serde_json::to_value(snap).unwrap_or_default());
@@ -1257,6 +1315,8 @@ impl AppState {
                 paused: false,
                 pause_reason: None,
                 sleep_timer_remaining_secs: None,
+                reconnect_count: 0,
+                network_type: "Desktop".into(),
             };
             *state.card_snapshot.lock().unwrap() = final_snap.clone();
             state.card_handle.lock().unwrap().take();

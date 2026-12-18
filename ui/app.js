@@ -203,6 +203,7 @@
       "ach.unlockAll": "✦ Desbloquear todas",
       "ach.emptyPrompt": "Clique em um jogo na biblioteca para gerenciar conquistas ou farmar horas.",
       "ach.apply": "Aplicar alterações",
+      "ach.backToGames": "Voltar aos jogos",
       "ach.applying": "Aplicando...",
       "ach.rarity": "RARIDADE",
       "ach.none": "Este jogo não possui conquistas.",
@@ -274,6 +275,13 @@
       "farm.sleepTitle": "Parada automática",
       "farm.sleepOff": "Off",
       "farm.sleepSet": "Definir",
+      "farm.statsLabel": "HISTÓRICO & MONITORAMENTO 24/7",
+      "farm.statsTitle": "Horas farmadas usando o NextSAM",
+      "farm.statsReset": "Zerar",
+      "farm.statsLifetime": "Total no app",
+      "farm.statsToday": "Hoje",
+      "farm.statsLastSession": "Última sessão",
+      "farm.statsHealth": "Conexão 24/7",
       "pref.autoPause": "Pausar e retomar automaticamente ao jogar",
       "pref.autoPauseDesc": "Independente do Modo Seguro: pausa o farm ao detectar um jogo aberto no PC e retoma sozinho ao fechar.",
       "farm.pickTitle": "Jogos para farmar",
@@ -397,6 +405,7 @@
       "ach.noMatch": "No achievements match your filter.",
       "ach.selected": "{0} of {1} selected",
       "ach.selectedMod": "{0} of {1} selected ({2} pending)",
+      "ach.backToGames": "Back to games",
       "cards.authTitle": "Connect Steam Account for Card Farming",
       "cards.authDesc": "Connect your Steam account to detect all games with remaining card drops and farm automatically. Credentials are encrypted locally.",
       "cards.tabQr": "Steam QR Code",
@@ -462,6 +471,13 @@
       "farm.sleepTitle": "Auto-stop timer",
       "farm.sleepOff": "Off",
       "farm.sleepSet": "Set",
+      "farm.statsLabel": "HISTORY & 24/7 MONITOR",
+      "farm.statsTitle": "Hours farmed using NextSAM",
+      "farm.statsReset": "Reset",
+      "farm.statsLifetime": "Lifetime in app",
+      "farm.statsToday": "Today",
+      "farm.statsLastSession": "Last session",
+      "farm.statsHealth": "24/7 Connection",
       "pref.autoPause": "Auto-pause & auto-resume when playing",
       "pref.autoPauseDesc": "Independent of Safe Mode: pauses farming when you launch a PC game and resumes automatically when closed.",
       "farm.pickTitle": "Games to farm",
@@ -1003,8 +1019,16 @@
     state.selectedGame = g;
     renderLibrary();
     updateHero(g);
+    if ($("librarySplit")) $("librarySplit").classList.add("mobile-show-detail");
+    if ($("mobileDetailGameName")) $("mobileDetailGameName").textContent = g.name;
     await loadAchievements(g);
   };
+
+  if ($("mobileAchBackBtn")) {
+    $("mobileAchBackBtn").onclick = () => {
+      if ($("librarySplit")) $("librarySplit").classList.remove("mobile-show-detail");
+    };
+  }
 
   async function loadAchievements(game) {
     $("achList").innerHTML = `<div class="empty-state">Carregando conquistas de ${escapeHtml(game.name)}...</div>`;
@@ -1669,6 +1693,26 @@
         )
         .join("");
     }
+    // Lifetime farmed hours & 24/7 health monitor
+    const totalSecs = Math.max(hf.totalFarmedSecs || 0, state.settings.totalFarmedSeconds || 0);
+    const todaySecs = Math.max(hf.dailyUsedSecs || 0, state.settings.farmUsageSeconds || 0);
+    if ($("statsLifetimeVal")) $("statsLifetimeVal").textContent = formatHoursMinutes(totalSecs);
+    if ($("statsTodayVal")) $("statsTodayVal").textContent = formatHoursMinutes(todaySecs);
+    if ($("statsLastSessionVal")) {
+      const lastSec = active ? hf.elapsedSecs : (state.settings.lastSessionSeconds || 0);
+      const lastGames = active ? hf.selectedCount : (state.settings.lastSessionGamesCount || 0);
+      $("statsLastSessionVal").textContent =
+        lastSec > 0
+          ? `${formatHoursMinutes(lastSec)}${lastGames > 0 ? ` · ${lastGames}j` : ""}`
+          : "—";
+    }
+    if ($("statsHealthVal")) {
+      const net = hf.networkType || (state.connected ? "Online" : "Offline");
+      const rec = hf.reconnectCount || 0;
+      $("statsHealthVal").textContent = rec > 0 ? `${net} (${rec}x rec)` : net;
+      $("statsHealthVal").className = state.connected ? "green-text" : "danger-text";
+    }
+
     updateHoursPickCount();
   }
 
@@ -1771,6 +1815,32 @@
     $("sleepCancelBtn").onclick = () => applySleepTimer(0);
   }
 
+  if ($("resetFarmStatsBtn")) {
+    $("resetFarmStatsBtn").onclick = async () => {
+      const ok = await showConfirm(
+        "Zerar histórico",
+        "Deseja zerar o contador de horas farmadas no NextSAM? (Isso não afeta suas horas na Steam.)"
+      );
+      if (!ok) return;
+      try {
+        const updated = await rpc("resetFarmStats");
+        state.settings = { ...state.settings, ...updated };
+        state.hoursFarm.totalFarmedSecs = 0;
+        renderHoursFarmState();
+        showToast("Histórico de horas zerado.");
+      } catch (e) {
+        showToast(e.message);
+      }
+    };
+  }
+
+  function formatHoursMinutes(totalSecs) {
+    const s = Math.max(0, Math.floor(totalSecs || 0));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    return `${h}h ${String(m).padStart(2, "0")}m`;
+  }
+
   $("hoursToggleBtn").onclick = async () => {
     if (state.hoursFarm.active) {
       await rpc("stopHoursFarm");
@@ -1842,6 +1912,26 @@
         $("sleepTimerPill").classList.add("hidden");
         if ($("sleepCancelBtn")) $("sleepCancelBtn").classList.add("hidden");
       }
+    }
+
+    // Lifetime farmed hours & 24/7 health monitor
+    const totalSecs = Math.max(hf.totalFarmedSecs || 0, state.settings.totalFarmedSeconds || 0);
+    const todaySecs = Math.max(hf.dailyUsedSecs || 0, state.settings.farmUsageSeconds || 0);
+    if ($("statsLifetimeVal")) $("statsLifetimeVal").textContent = formatHoursMinutes(totalSecs);
+    if ($("statsTodayVal")) $("statsTodayVal").textContent = formatHoursMinutes(todaySecs);
+    if ($("statsLastSessionVal")) {
+      const lastSec = active ? hf.elapsedSecs : (state.settings.lastSessionSeconds || 0);
+      const lastGames = active ? hf.selectedCount : (state.settings.lastSessionGamesCount || 0);
+      $("statsLastSessionVal").textContent =
+        lastSec > 0
+          ? `${formatHoursMinutes(lastSec)}${lastGames > 0 ? ` · ${lastGames}j` : ""}`
+          : "—";
+    }
+    if ($("statsHealthVal")) {
+      const net = hf.networkType || (state.connected ? "Online" : "Offline");
+      const rec = hf.reconnectCount || 0;
+      $("statsHealthVal").textContent = rec > 0 ? `${net} (${rec}x rec)` : net;
+      $("statsHealthVal").className = state.connected ? "green-text" : "danger-text";
     }
 
     updateHoursPickCount();
