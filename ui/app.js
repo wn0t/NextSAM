@@ -56,6 +56,7 @@
     } else if (event === "authCompleted" && payload?.snapshot) {
       stopQrPolling();
       stopCredsPolling();
+      state.showAddAccount = false;
       if ($("credPass")) $("credPass").value = "";
       if ($("credGuardCode")) $("credGuardCode").value = "";
       if ($("guardCodeBox")) $("guardCodeBox").classList.add("hidden");
@@ -63,6 +64,9 @@
       if (IS_ANDROID) refreshAccounts();
       showToast("Conectado à Steam com sucesso!");
       scanCardDrops(false);
+    } else if (event === "snapshotUpdated" && payload) {
+      applySnapshot(payload);
+      if (IS_ANDROID) refreshAccounts();
     } else if (event === "qrUpdated" && payload?.qrSvg) {
       if (state.qrSession && payload.clientId) state.qrSession.clientId = payload.clientId;
       if ($("qrContainer")) $("qrContainer").innerHTML = payload.qrSvg;
@@ -82,7 +86,14 @@
       applyBatteryUi(!!payload.exempt);
     } else if (event === "cmStateChanged" && payload) {
       state.connected = !!payload.connected;
+      if (payload.networkType && state.hoursFarm) {
+        state.hoursFarm.networkType = payload.networkType;
+      }
+      if (typeof payload.reconnectCount === "number" && state.hoursFarm) {
+        state.hoursFarm.reconnectCount = payload.reconnectCount;
+      }
       renderSteamStatus();
+      renderHoursFarmState();
     } else if (event === "toast" && payload?.message) {
       showToast(payload.message);
     }
@@ -93,6 +104,8 @@
     page: "library",
     connected: false,
     connectionError: null,
+    accountKey: "default",
+    showAddAccount: false,
     env: null,
     settings: {
       farmTargetHours: 2,
@@ -210,8 +223,17 @@
       "ach.noMatch": "Nenhuma conquista corresponde ao filtro.",
       "ach.selected": "{0} de {1} selecionadas",
       "ach.selectedMod": "{0} de {1} selecionadas ({2} pendente(s))",
-      "cards.authTitle": "Conectar Conta Steam para Farm de Cartas",
-      "cards.authDesc": "Conecte sua conta Steam para detectar todos os jogos com drops restantes e farmar automaticamente. Suas credenciais ficam criptografadas localmente.",
+      "cards.authTitle": "Conectar Conta Steam",
+      "cards.authDesc": "Entre na sua conta Steam para farmar horas, cartas e gerenciar conquistas. Suas credenciais ficam criptografadas localmente.",
+      "cards.needLoginTitle": "Conecte sua conta Steam na aba Contas",
+      "cards.needLoginDesc": "Faça login via QR Code, Login + Steam Guard ou Cookies na aba Contas para detectar seus drops e farmar cartas automaticamente.",
+      "cards.goToAccounts": "Ir para Contas e Conectar",
+      "acc.addAccount": "+ Adicionar conta",
+      "acc.hideAddAccount": "Fechar login",
+      "acc.vaultEmpty": "Nenhuma conta salva no cofre ainda. Faça login acima.",
+      "acc.vaultCount": "{0} conta(s) salva(s) no cofre seguro.",
+      "acc.localEmpty": "Nenhuma conta encontrada no loginusers.vdf.",
+      "acc.localCount": "{0} conta(s) encontrada(s) neste computador.",
       "cards.tabQr": "QR Code Steam",
       "cards.tabCreds": "Login + Guard",
       "cards.tabCookies": "Cookies",
@@ -406,8 +428,17 @@
       "ach.selected": "{0} of {1} selected",
       "ach.selectedMod": "{0} of {1} selected ({2} pending)",
       "ach.backToGames": "Back to games",
-      "cards.authTitle": "Connect Steam Account for Card Farming",
-      "cards.authDesc": "Connect your Steam account to detect all games with remaining card drops and farm automatically. Credentials are encrypted locally.",
+      "cards.authTitle": "Connect Steam Account",
+      "cards.authDesc": "Sign in to your Steam account to boost hours, farm cards, and manage achievements. Credentials are encrypted locally.",
+      "cards.needLoginTitle": "Connect your Steam account in the Accounts tab",
+      "cards.needLoginDesc": "Sign in via QR Code, Login + Steam Guard, or Cookies in the Accounts tab to scan badges and farm cards automatically.",
+      "cards.goToAccounts": "Go to Accounts & Sign In",
+      "acc.addAccount": "+ Add account",
+      "acc.hideAddAccount": "Close sign in",
+      "acc.vaultEmpty": "No saved accounts in vault yet. Sign in above.",
+      "acc.vaultCount": "{0} saved account(s) in secure vault.",
+      "acc.localEmpty": "No accounts found in loginusers.vdf.",
+      "acc.localCount": "{0} account(s) found on this PC.",
       "cards.tabQr": "Steam QR Code",
       "cards.tabCreds": "Login + Guard",
       "cards.tabCookies": "Cookies",
@@ -703,6 +734,25 @@
   $("userCardBtn").onclick = () => navigate("accounts");
   if ($("mobileProfileBtn")) $("mobileProfileBtn").onclick = () => navigate("accounts");
 
+  async function persistSettings(showFeedback = false) {
+    try {
+      const saved = await rpc("saveSettings", state.settings);
+      if (saved && typeof saved === "object") {
+        state.settings = { ...state.settings, ...saved };
+      }
+      applySettingsToUI();
+      if (showFeedback) {
+        if ($("prefStatusText")) $("prefStatusText").textContent = t("pref.saved");
+        showToast(t("pref.saved"));
+      }
+      return true;
+    } catch (e) {
+      if (showFeedback && $("prefStatusText")) $("prefStatusText").textContent = e.message;
+      showToast(e.message || "Falha ao salvar preferências.");
+      return false;
+    }
+  }
+
   // -------------------- Theme & Persona Controls --------------------
   function applyTheme(theme, persist = false) {
     const norm = theme === "light" ? "light" : "oled";
@@ -712,7 +762,7 @@
       b.classList.toggle("active", b.dataset.themeVal === norm);
     });
     if (persist) {
-      rpc("saveSettings", state.settings).catch(() => {});
+      persistSettings(false);
     }
   }
 
@@ -749,39 +799,76 @@
     document.querySelectorAll(`${sel} .seg-btn`).forEach((b) => {
       b.onclick = () => {
         syncPersonaSelectors(b.dataset.persona);
-        rpc("saveSettings", state.settings).catch(() => {});
+        persistSettings(false);
       };
     });
   });
 
   // -------------------- Initial Bootstrap & Sync --------------------
   function currentAccountKey() {
-    const sid = state.env?.steamId64 || state.webAuth?.steamId64 || 0;
-    return sid && String(sid) !== "0" ? String(sid) : "default";
+    if (state.accountKey && state.accountKey !== "0") return String(state.accountKey);
+    if (state.webAuth?.steamId64 && String(state.webAuth.steamId64) !== "0") {
+      return String(state.webAuth.steamId64);
+    }
+    const envSid = state.env?.steamId64;
+    if (typeof envSid === "string" && envSid && envSid !== "0") return envSid;
+    return "default";
   }
 
   function restoreSavedHoursSelection() {
+    if (state.hoursFarm?.active && Array.isArray(state.hoursFarm.activeAppIds) && state.hoursFarm.activeAppIds.length > 0) {
+      state.farmSelectedIds = new Set(state.hoursFarm.activeAppIds.slice(0, 32).map(Number));
+      return;
+    }
     const map = state.settings.savedHoursApps || {};
     const key = currentAccountKey();
-    const saved = map[key] || map["default"] || [];
-    if (Array.isArray(saved) && saved.length > 0) {
+    let saved = null;
+    if (Array.isArray(map[key])) {
+      saved = map[key];
+    } else if (Array.isArray(map["default"]) && map["default"].length > 0) {
+      saved = map["default"];
+    } else if (key !== "default") {
+      // Fallback: if an older build saved under a JS-rounded SteamID64 key, recover it once!
+      const prefix = key.slice(0, 12);
+      const nearKey = Object.keys(map).find((k) => k.startsWith(prefix) && Array.isArray(map[k]) && map[k].length > 0);
+      if (nearKey) saved = map[nearKey];
+    }
+
+    if (Array.isArray(saved)) {
       state.farmSelectedIds = new Set(saved.slice(0, 32).map(Number));
-    } else if (!state.hoursFarm?.active) {
+    } else if (key === "default" && state.farmSelectedIds.size > 0) {
+      // Keep selection until account finishes connecting
+    } else {
       state.farmSelectedIds = new Set();
     }
   }
 
-  const persistHoursSelection = debounce(() => {
+  function persistHoursSelection() {
     const ids = Array.from(state.farmSelectedIds).slice(0, 32);
     const key = currentAccountKey();
     if (!state.settings.savedHoursApps) state.settings.savedHoursApps = {};
     state.settings.savedHoursApps[key] = ids;
-    rpc("saveHoursSelection", { appIds: ids }).catch(() => {});
-  }, 250);
+    rpc("saveHoursSelection", { appIds: ids })
+      .then((res) => {
+        if (res && res.savedHoursApps) {
+          state.settings.savedHoursApps = res.savedHoursApps;
+        }
+      })
+      .catch((err) => {
+        showToast(err?.message || "Erro ao salvar jogos selecionados.");
+      });
+  }
 
   function applySnapshot(data) {
     state.connected = !!data.connected;
     state.connectionError = data.connectionError || null;
+    if (data.accountKey) {
+      state.accountKey = String(data.accountKey);
+    } else if (data.webAuth?.steamId64 && String(data.webAuth.steamId64) !== "0") {
+      state.accountKey = String(data.webAuth.steamId64);
+    } else if (typeof data.env?.steamId64 === "string" && data.env.steamId64 !== "0") {
+      state.accountKey = data.env.steamId64;
+    }
     state.env = data.env || null;
     state.games = data.games || [];
     if (!IS_ANDROID && data.accounts) state.accounts = data.accounts;
@@ -831,14 +918,18 @@
           // Auto-restore last active Keystore account on Android launch
           try {
             const auto = await rpc("autoConnectVault");
-            if (auto && auto.connected) {
+            if (auto && (auto.connected || auto.webAuth?.authenticated)) {
               applySnapshot(auto);
               await refreshAccounts();
-              scanCardDrops(true);
+              if (auto.connected) scanCardDrops(true);
             }
           } catch (_) {}
         }
-        if (!isSync) navigate("cards");
+        // First login lives in Accounts tab; once logged in, land on Cards (or stay on current tab on sync)
+        if (!isSync) {
+          const isAuthed = state.connected || !!state.webAuth?.authenticated;
+          navigate(isAuthed ? "cards" : "accounts");
+        }
       }
 
       if (isSync) showToast("Biblioteca sincronizada com a Steam.");
@@ -1006,10 +1097,11 @@
     if (!g) return;
     if (state.farmSelectedIds.size < 32) {
       state.farmSelectedIds.add(g.appId);
+      persistHoursSelection();
     }
     navigate("farm");
     renderFarmPicker();
-    showToast(`${g.name} adicionado à fila do farm de horas.`);
+    showToast(`${g.name} adicionado e salvo na fila do farm de horas.`);
   };
 
   $("promptAchBtn").onclick = async () => {
@@ -1192,15 +1284,39 @@
     }
   };
 
-  // ==================== CARD FARMING & STEAM QR AUTH ====================
+  // ==================== CARD FARMING & STEAM AUTH (IN ACCOUNTS TAB) ====================
   function renderCardAuthView() {
     const authed = !!state.webAuth?.authenticated;
-    $("cardAuthGate").classList.toggle("hidden", authed);
-    $("cardFarmDashboard").classList.toggle("hidden", !authed);
+    if ($("cardAuthPrompt")) $("cardAuthPrompt").classList.toggle("hidden", authed);
+    if ($("cardFarmDashboard")) $("cardFarmDashboard").classList.toggle("hidden", !authed);
+
+    // Login form now lives in the Accounts tab: visible whenever not logged in OR when user clicks "+ Adicionar conta"
+    const showLoginCard = !authed || !!state.showAddAccount;
+    if ($("cardAuthGate")) $("cardAuthGate").classList.toggle("hidden", !showLoginCard);
+    if ($("toggleAddAccountBtn")) {
+      $("toggleAddAccountBtn").classList.toggle("hidden", !authed);
+      $("toggleAddAccountBtn").textContent = state.showAddAccount ? t("acc.hideAddAccount") : t("acc.addAccount");
+    }
+
     if (authed) {
       renderCardGamesList();
       renderCardFarmState();
     }
+  }
+
+  if ($("goToAccountsLoginBtn")) {
+    $("goToAccountsLoginBtn").onclick = () => {
+      state.showAddAccount = true;
+      navigate("accounts");
+      renderCardAuthView();
+    };
+  }
+
+  if ($("toggleAddAccountBtn")) {
+    $("toggleAddAccountBtn").onclick = () => {
+      state.showAddAccount = !state.showAddAccount;
+      renderCardAuthView();
+    };
   }
 
   document.querySelectorAll("#authMethodSeg .seg-btn").forEach((b) => {
@@ -1274,6 +1390,7 @@
           });
           if (poll.status === "authenticated") {
             stopCredsPolling();
+            state.showAddAccount = false;
             $("credPass").value = "";
             $("credGuardCode").value = "";
             $("guardCodeBox").classList.add("hidden");
@@ -1330,6 +1447,7 @@
       });
       if (res && res.status === "authenticated") {
         stopCredsPolling();
+        state.showAddAccount = false;
         $("credPass").value = "";
         $("credGuardCode").value = "";
         $("guardCodeBox").classList.add("hidden");
@@ -1353,6 +1471,7 @@
             });
             if (poll.status === "authenticated") {
               stopCredsPolling();
+              state.showAddAccount = false;
               $("credPass").value = "";
               $("credGuardCode").value = "";
               $("guardCodeBox").classList.add("hidden");
@@ -1386,6 +1505,7 @@
       const poll = await rpc("pollQrAuth", state.qrSession);
       if (poll.status === "authenticated") {
         stopQrPolling();
+        state.showAddAccount = false;
         if (poll.snapshot) {
           applySnapshot(poll.snapshot);
         } else {
@@ -1459,14 +1579,20 @@
     $("loginCookieBtn").textContent = "Validando...";
     try {
       const res = await rpc("loginWithCookies", { steamLoginSecure: sls, sessionId: sid });
-      state.webAuth = {
-        authenticated: true,
-        steamId64: res.steamId64,
-        accountName: res.accountName,
-      };
+      state.showAddAccount = false;
+      if (res.snapshot) {
+        applySnapshot(res.snapshot);
+      } else {
+        state.webAuth = {
+          authenticated: true,
+          steamId64: res.steamId64,
+          accountName: res.accountName,
+        };
+        renderCardAuthView();
+      }
+      if (IS_ANDROID) await refreshAccounts();
       $("cookieSls").value = "";
-      showToast("Sessão Steam Web validada e criptografada com DPAPI!");
-      renderCardAuthView();
+      showToast("Sessão Steam Web validada e salva!");
       scanCardDrops(false);
     } catch (e) {
       showToast(e.message);
@@ -1478,11 +1604,17 @@
 
   $("logoutWebBtn").onclick = async () => {
     stopQrPolling();
+    stopCredsPolling();
     await rpc("logoutWebAuth");
     state.webAuth = { authenticated: false };
     state.badgeGames = [];
+    if (IS_ANDROID) {
+      state.connected = false;
+      renderSteamStatus();
+      navigate("accounts");
+    }
     renderCardAuthView();
-    showToast("Sessão Web removida.");
+    showToast("Sessão encerrada.");
   };
 
   async function scanCardDrops(silent = false) {
@@ -1517,7 +1649,7 @@
     b.onclick = () => {
       state.settings.cardFarmMode = b.dataset.mode;
       document.querySelectorAll("#cardModeSeg .seg-btn").forEach((x) => x.classList.toggle("active", x === b));
-      rpc("saveSettings", state.settings).catch(() => {});
+      persistSettings(false);
     };
   });
 
@@ -1693,26 +1825,6 @@
         )
         .join("");
     }
-    // Lifetime farmed hours & 24/7 health monitor
-    const totalSecs = Math.max(hf.totalFarmedSecs || 0, state.settings.totalFarmedSeconds || 0);
-    const todaySecs = Math.max(hf.dailyUsedSecs || 0, state.settings.farmUsageSeconds || 0);
-    if ($("statsLifetimeVal")) $("statsLifetimeVal").textContent = formatHoursMinutes(totalSecs);
-    if ($("statsTodayVal")) $("statsTodayVal").textContent = formatHoursMinutes(todaySecs);
-    if ($("statsLastSessionVal")) {
-      const lastSec = active ? hf.elapsedSecs : (state.settings.lastSessionSeconds || 0);
-      const lastGames = active ? hf.selectedCount : (state.settings.lastSessionGamesCount || 0);
-      $("statsLastSessionVal").textContent =
-        lastSec > 0
-          ? `${formatHoursMinutes(lastSec)}${lastGames > 0 ? ` · ${lastGames}j` : ""}`
-          : "—";
-    }
-    if ($("statsHealthVal")) {
-      const net = hf.networkType || (state.connected ? "Online" : "Offline");
-      const rec = hf.reconnectCount || 0;
-      $("statsHealthVal").textContent = rec > 0 ? `${net} (${rec}x rec)` : net;
-      $("statsHealthVal").className = state.connected ? "green-text" : "danger-text";
-    }
-
     updateHoursPickCount();
   }
 
@@ -1766,7 +1878,7 @@
   if ($("customGameToggle")) {
     $("customGameToggle").onchange = () => {
       state.settings.customGameEnabled = $("customGameToggle").checked;
-      rpc("saveSettings", state.settings).catch(() => {});
+      persistSettings(false);
     };
   }
   if ($("customGameInput")) {
@@ -1774,7 +1886,7 @@
       "input",
       debounce(() => {
         state.settings.customGameName = $("customGameInput").value.trim();
-        rpc("saveSettings", state.settings).catch(() => {});
+        persistSettings(false);
       }, 350)
     );
   }
@@ -1914,26 +2026,6 @@
       }
     }
 
-    // Lifetime farmed hours & 24/7 health monitor
-    const totalSecs = Math.max(hf.totalFarmedSecs || 0, state.settings.totalFarmedSeconds || 0);
-    const todaySecs = Math.max(hf.dailyUsedSecs || 0, state.settings.farmUsageSeconds || 0);
-    if ($("statsLifetimeVal")) $("statsLifetimeVal").textContent = formatHoursMinutes(totalSecs);
-    if ($("statsTodayVal")) $("statsTodayVal").textContent = formatHoursMinutes(todaySecs);
-    if ($("statsLastSessionVal")) {
-      const lastSec = active ? hf.elapsedSecs : (state.settings.lastSessionSeconds || 0);
-      const lastGames = active ? hf.selectedCount : (state.settings.lastSessionGamesCount || 0);
-      $("statsLastSessionVal").textContent =
-        lastSec > 0
-          ? `${formatHoursMinutes(lastSec)}${lastGames > 0 ? ` · ${lastGames}j` : ""}`
-          : "—";
-    }
-    if ($("statsHealthVal")) {
-      const net = hf.networkType || (state.connected ? "Online" : "Offline");
-      const rec = hf.reconnectCount || 0;
-      $("statsHealthVal").textContent = rec > 0 ? `${net} (${rec}x rec)` : net;
-      $("statsHealthVal").className = state.connected ? "green-text" : "danger-text";
-    }
-
     updateHoursPickCount();
   }
 
@@ -1954,14 +2046,19 @@
 
   function renderAccounts() {
     const list = state.accounts || [];
-    $("accountsSubtitle").textContent =
-      list.length === 0
-        ? "Nenhuma conta encontrada no loginusers.vdf."
-        : `${list.length} conta(s) encontrada(s) neste computador.`;
+    if (IS_ANDROID) {
+      $("accountsSubtitle").textContent =
+        list.length === 0 ? t("acc.vaultEmpty") : t("acc.vaultCount", list.length);
+    } else {
+      $("accountsSubtitle").textContent =
+        list.length === 0 ? t("acc.localEmpty") : t("acc.localCount", list.length);
+    }
 
     const container = $("accountsList");
     if (list.length === 0) {
-      container.innerHTML = `<div class="card empty-state">Nenhuma conta salva encontrada. Abra a Steam e entre em uma conta primeiro.</div>`;
+      container.innerHTML = IS_ANDROID
+        ? ""
+        : `<div class="card empty-state">Nenhuma conta salva encontrada. Abra a Steam e entre em uma conta primeiro.</div>`;
       return;
     }
 
@@ -2106,23 +2203,23 @@
       state.settings.language = b.dataset.lang;
       document.querySelectorAll("#prefLangSeg .seg-btn").forEach((x) => x.classList.toggle("active", x === b));
       applyLanguageToDom();
-      rpc("saveSettings", state.settings).catch(() => {});
+      persistSettings(false);
       showToast(t("toast.langSaved"));
     };
   });
 
-  $("savePrefsBtn").onclick = async () => {
+  function readAndSavePreferences(showFeedback = true) {
     const target = parseFloat($("prefTargetHours").value);
     const limit = parseFloat($("prefDailyLimit").value);
     const checkMin = parseInt($("prefCardCheckMin").value, 10);
     const threshold = parseFloat($("prefCardThreshold").value);
 
     if (isNaN(target) || target <= 0 || target > 24) {
-      $("prefStatusText").textContent = "Informe uma meta entre 0.1 e 24 horas.";
+      if (showFeedback) $("prefStatusText").textContent = "Informe uma meta entre 0.1 e 24 horas.";
       return;
     }
     if (isNaN(limit) || limit < 0.5 || limit > 24) {
-      $("prefStatusText").textContent = "Informe um limite diário entre 0.5 e 24 horas.";
+      if (showFeedback) $("prefStatusText").textContent = "Informe um limite diário entre 0.5 e 24 horas.";
       return;
     }
 
@@ -2136,15 +2233,20 @@
     state.settings.cardCheckMinutes = isNaN(checkMin) ? 10 : Math.min(30, Math.max(3, checkMin));
     state.settings.cardThresholdHours = isNaN(threshold) ? 2 : Math.min(5, Math.max(0.5, threshold));
 
-    try {
-      await rpc("saveSettings", state.settings);
-      applySettingsToUI();
-      $("prefStatusText").textContent = "Preferências salvas!";
-      showToast("Preferências atualizadas.");
-    } catch (e) {
-      showToast(e.message);
-    }
-  };
+    return persistSettings(showFeedback);
+  }
+
+  $("savePrefsBtn").onclick = () => readAndSavePreferences(true);
+
+  // Also auto-save immediately whenever any preference toggle or number changes!
+  ["prefSafeMode", "prefAutoPauseResume", "prefRestoreOnline"].forEach((id) => {
+    const el = $(id);
+    if (el) el.addEventListener("change", () => readAndSavePreferences(false));
+  });
+  ["prefTargetHours", "prefDailyLimit", "prefCardCheckMin", "prefCardThreshold"].forEach((id) => {
+    const el = $(id);
+    if (el) el.addEventListener("change", () => readAndSavePreferences(false));
+  });
 
   // Start!
   bootstrap(false);

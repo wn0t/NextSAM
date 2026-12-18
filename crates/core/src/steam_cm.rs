@@ -12,7 +12,7 @@ use tokio_tungstenite::tungstenite::Message;
 use crate::binary_vdf::{parse_achievements_schema, SchemaAchievement};
 use crate::models::{CmAchievementChange, CmAchievementItem, GameEntry};
 use crate::pb::{self, PbField, PbReader};
-use crate::steam_auth::{build_http_client, ensure_rustls_provider};
+use crate::steam_auth::ensure_rustls_provider;
 
 const PROTO_MASK: u32 = 0x8000_0000;
 const EMSG_MULTI: u32 = 1;
@@ -87,11 +87,18 @@ fn now_epoch_secs() -> u64 {
         .as_secs()
 }
 
-/// Discovers live Steam3 CM WebSocket endpoints from Valve's directory API,
+/// Discovers live Steam3 CM WebSocket endpoints from Valve's directory API (fast 5s timeout),
 /// appending known official fallback endpoints if the directory call flakes on mobile switchover.
+/// Rotates the candidate list across calls so reconnects don't hammer the same unreachable PoP.
 pub async fn discover_cm_servers() -> Result<Vec<String>, String> {
+    ensure_rustls_provider();
     let mut endpoints = Vec::new();
-    if let Ok(client) = build_http_client() {
+    if let Ok(client) = reqwest::Client::builder()
+        .user_agent(crate::steam_auth::BROWSER_UA)
+        .timeout(Duration::from_secs(5))
+        .connect_timeout(Duration::from_secs(4))
+        .build()
+    {
         let url = "https://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/?cellid=0&cmtype=websockets&maxcount=20";
         if let Ok(resp) = client.get(url).send().await {
             if let Ok(json) = resp.json::<serde_json::Value>().await {
@@ -114,6 +121,15 @@ pub async fn discover_cm_servers() -> Result<Vec<String>, String> {
     }
     if endpoints.is_empty() {
         return Err("Nenhum servidor CM WebSocket retornado pela Steam.".into());
+    }
+    // Mild rotation across the top endpoints so retries try fresh Valve edge PoPs
+    let top_n = endpoints.len().min(6);
+    if top_n > 1 {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .subsec_nanos() as usize;
+        endpoints[..top_n].rotate_left(nanos % top_n);
     }
     Ok(endpoints)
 }
@@ -296,6 +312,7 @@ pub struct SteamCmSession {
     pending_get_stats: Arc<Mutex<HashMap<u64, oneshot::Sender<Vec<u8>>>>>,
     pending_store_stats: Arc<Mutex<HashMap<u64, oneshot::Sender<Vec<u8>>>>>,
     shutdown_tx: Mutex<Option<oneshot::Sender<()>>>,
+    closed_tx: tokio::sync::watch::Sender<bool>,
 }
 
 impl SteamCmSession {
@@ -310,10 +327,10 @@ impl SteamCmSession {
 
         let mut ws_stream = None;
         let mut last_err = String::new();
-        for ep in servers.iter().take(8) {
+        for ep in servers.iter().take(5) {
             let url = format!("wss://{ep}/cmsocket/");
             match tokio::time::timeout(
-                Duration::from_secs(9),
+                Duration::from_secs(6),
                 tokio_tungstenite::connect_async(&url),
             )
             .await
@@ -333,6 +350,7 @@ impl SteamCmSession {
         let (mut ws_write, mut ws_read) = stream.split();
         let (out_tx, mut out_rx) = mpsc::unbounded_channel::<OutboundFrame>();
         let (shutdown_tx, mut shutdown_rx) = oneshot::channel::<()>();
+        let (closed_tx, mut closed_rx) = tokio::sync::watch::channel(false);
 
         let steam_id_atom = Arc::new(AtomicU64::new(ANON_INDIVIDUAL_STEAM_ID));
         let session_id_atom = Arc::new(std::sync::atomic::AtomicI32::new(0));
@@ -350,15 +368,17 @@ impl SteamCmSession {
         let logon_slot = Arc::new(Mutex::new(Some(logon_tx)));
         let persona_slot = Arc::new(Mutex::new(String::new()));
 
-        // Writer + Heartbeat + Dead-Peer Watchdog task (kills zombie half-open NAT sockets after 75s!)
+        // Writer + Heartbeat + Dead-Peer Watchdog task (kills zombie half-open NAT sockets after 55s!)
         let hb_steam_id = Arc::clone(&steam_id_atom);
         let hb_session_id = Arc::clone(&session_id_atom);
         let hb_last_rx = Arc::clone(&last_rx_epoch);
         let hb_alive = Arc::clone(&alive_atom);
         let hb_events = event_tx.clone();
+        let hb_closed_tx = closed_tx.clone();
         let writer_handle = tokio::spawn(async move {
-            let mut hb_interval = tokio::time::interval(Duration::from_secs(24));
+            let mut hb_interval = tokio::time::interval(Duration::from_secs(20));
             hb_interval.tick().await;
+            let mut err_reason: Option<String> = None;
             loop {
                 tokio::select! {
                     Some(frame) = out_rx.recv() => {
@@ -367,32 +387,31 @@ impl SteamCmSession {
                             OutboundFrame::Ping => Message::Ping(Vec::new().into()),
                             OutboundFrame::Pong(data) => Message::Pong(data.into()),
                         };
-                        if ws_write.send(msg).await.is_err() {
+                        if let Err(e) = ws_write.send(msg).await {
+                            err_reason = Some(format!("Erro ao enviar frame CM: {e}"));
                             break;
                         }
                     }
                     _ = hb_interval.tick() => {
                         let age = now_epoch_secs().saturating_sub(hb_last_rx.load(Ordering::Relaxed));
-                        if age >= 75 {
+                        if age >= 55 {
                             // Zombie half-open TCP socket (mobile NAT/Doze): tear down so reconnect loop recovers!
                             let _ = ws_write.close().await;
-                            if hb_alive.swap(false, Ordering::SeqCst) {
-                                let _ = hb_events.send(CmEvent::Disconnected {
-                                    reason: format!("Conexão CM sem resposta há {age}s (timeout watchdog)"),
-                                });
-                            }
+                            err_reason = Some(format!("Conexão CM sem resposta há {age}s (watchdog)"));
                             break;
                         }
                         let sid = hb_steam_id.load(Ordering::Relaxed);
                         let sess = hb_session_id.load(Ordering::Relaxed);
                         if sess != 0 {
                             let hb = build_proto_packet(EMSG_CLIENT_HEARTBEAT, sid, sess, None, None, &[]);
-                            if ws_write.send(Message::Binary(hb.into())).await.is_err() {
+                            if let Err(e) = ws_write.send(Message::Binary(hb.into())).await {
+                                err_reason = Some(format!("Erro ao enviar heartbeat CM: {e}"));
                                 break;
                             }
                         }
                         // Also send WebSocket Ping so server responds with Pong even if no CM messages arrive!
-                        if ws_write.send(Message::Ping(Vec::new().into())).await.is_err() {
+                        if let Err(e) = ws_write.send(Message::Ping(Vec::new().into())).await {
+                            err_reason = Some(format!("Erro ao enviar ping WebSocket: {e}"));
                             break;
                         }
                     }
@@ -405,13 +424,20 @@ impl SteamCmSession {
                         }
                         let _ = ws_write.close().await;
                         hb_alive.store(false, Ordering::SeqCst);
+                        let _ = hb_closed_tx.send(true);
                         break;
                     }
                 }
             }
+            if let Some(reason) = err_reason {
+                let _ = hb_closed_tx.send(true);
+                if hb_alive.swap(false, Ordering::SeqCst) {
+                    let _ = hb_events.send(CmEvent::Disconnected { reason });
+                }
+            }
         });
 
-        // Reader task (with hard 90s read timeout so a half-open socket can NEVER hang forever!)
+        // Reader task (hard 65s read timeout + immediate cancel via closed_rx so it NEVER hangs!)
         let r_steam_id = Arc::clone(&steam_id_atom);
         let r_session_id = Arc::clone(&session_id_atom);
         let r_last_rx = Arc::clone(&last_rx_epoch);
@@ -427,11 +453,19 @@ impl SteamCmSession {
         tokio::spawn(async move {
             let mut disconnect_reason = "Conexão encerrada".to_string();
             loop {
-                let next_res = tokio::time::timeout(Duration::from_secs(90), ws_read.next()).await;
+                let next_res = tokio::select! {
+                    res = tokio::time::timeout(Duration::from_secs(65), ws_read.next()) => res,
+                    _ = closed_rx.changed() => {
+                        if *closed_rx.borrow() {
+                            break;
+                        }
+                        continue;
+                    }
+                };
                 let msg_opt = match next_res {
                     Ok(opt) => opt,
                     Err(_) => {
-                        disconnect_reason = "Timeout de leitura WebSocket (90s sem pacotes)".into();
+                        disconnect_reason = "Timeout de leitura WebSocket (65s sem pacotes)".into();
                         break;
                     }
                 };
@@ -684,6 +718,7 @@ impl SteamCmSession {
             pending_get_stats,
             pending_store_stats,
             shutdown_tx: Mutex::new(Some(shutdown_tx)),
+            closed_tx,
         });
 
         Ok((handle, steam_id, persona))
@@ -694,7 +729,11 @@ impl SteamCmSession {
     }
 
     pub fn is_alive(&self) -> bool {
-        self.alive.load(Ordering::Relaxed) && self.secs_since_last_rx() < 80
+        self.alive.load(Ordering::Relaxed) && self.secs_since_last_rx() < 65
+    }
+
+    pub fn last_rx_epoch(&self) -> u64 {
+        self.last_rx_epoch.load(Ordering::Relaxed)
     }
 
     pub fn secs_since_last_rx(&self) -> u64 {
@@ -1204,10 +1243,12 @@ impl SteamCmSession {
     }
 
     pub async fn disconnect(&self) {
+        self.alive.store(false, Ordering::SeqCst);
         let _ = self.play_games(&[]);
         if let Some(tx) = self.shutdown_tx.lock().await.take() {
             let _ = tx.send(());
         }
+        let _ = self.closed_tx.send(true);
     }
 }
 

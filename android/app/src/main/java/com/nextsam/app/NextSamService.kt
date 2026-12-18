@@ -9,10 +9,6 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
@@ -22,14 +18,12 @@ import androidx.core.content.ContextCompat
 
 /**
  * 24/7 Persistent ForegroundService (`specialUse`) + PARTIAL_WAKE_LOCK + WifiLock +
- * live ConnectivityManager handoff monitor (Wi-Fi <-> 4G/5G) + automatic START_STICKY recovery.
+ * automatic START_STICKY recovery (network handoff is monitored globally in RustBridge).
  */
 class NextSamService : Service() {
 
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
-    private var networkCallback: ConnectivityManager.NetworkCallback? = null
-    private var lastTransport: String = ""
     private var lastTitle: String = "NextSAM"
     private var lastDetail: String = "Farm em andamento"
     private var isPaused: Boolean = false
@@ -40,7 +34,6 @@ class NextSamService : Service() {
         super.onCreate()
         RustBridge.ensureInitialized(this)
         ensureChannel()
-        registerNetworkMonitor()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -112,68 +105,8 @@ class NextSamService : Service() {
     }
 
     override fun onDestroy() {
-        unregisterNetworkMonitor()
         releaseLocks()
         super.onDestroy()
-    }
-
-    private fun describeTransport(caps: NetworkCapabilities?): String {
-        if (caps == null) return "Online"
-        return when {
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "4G/5G"
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"
-            else -> "Online"
-        }
-    }
-
-    private fun registerNetworkMonitor() {
-        try {
-            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
-            val req = NetworkRequest.Builder()
-                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                .build()
-            val cb = object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: Network) {
-                    try {
-                        val t = describeTransport(cm.getNetworkCapabilities(network))
-                        lastTransport = t
-                        RustBridge.nativeOnNetworkChanged(t)
-                    } catch (_: Throwable) {
-                    }
-                }
-
-                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
-                    try {
-                        val t = describeTransport(caps)
-                        if (t != lastTransport) {
-                            lastTransport = t
-                            RustBridge.nativeOnNetworkChanged(t)
-                        }
-                    } catch (_: Throwable) {
-                    }
-                }
-
-                override fun onLost(network: Network) {
-                    try {
-                        RustBridge.nativeOnNetworkChanged("Sem rede")
-                    } catch (_: Throwable) {
-                    }
-                }
-            }
-            cm.registerNetworkCallback(req, cb)
-            networkCallback = cb
-        } catch (_: Throwable) {
-        }
-    }
-
-    private fun unregisterNetworkMonitor() {
-        try {
-            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-            networkCallback?.let { cm?.unregisterNetworkCallback(it) }
-        } catch (_: Throwable) {
-        }
-        networkCallback = null
     }
 
     private fun promoteToForeground(notification: Notification) {

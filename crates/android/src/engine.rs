@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -18,7 +18,7 @@ use nextsam_core::steam_auth::{
 };
 use nextsam_core::steam_cm::{CmEvent, SteamCmSession};
 use serde::{Deserialize, Serialize};
-use tokio::sync::{mpsc, watch, Notify};
+use tokio::sync::{mpsc, watch};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -59,6 +59,7 @@ pub struct AndroidEngine {
     data_dir: PathBuf,
     settings: Mutex<AppSettings>,
     cm_session: Mutex<Option<Arc<SteamCmSession>>>,
+    cm_generation: AtomicU64,
     web_session: Mutex<Option<SteamWebSession>>,
     cm_connected: Mutex<bool>,
     cm_blocked: Mutex<bool>,
@@ -67,8 +68,10 @@ pub struct AndroidEngine {
     intentional_logout: AtomicBool,
     reconnecting: AtomicBool,
     reconnect_count: AtomicU32,
+    has_internet: AtomicBool,
+    last_net_handle: Mutex<i64>,
     network_type: Mutex<String>,
-    network_notify: Arc<Notify>,
+    net_gen_tx: watch::Sender<u64>,
     persona_name: Mutex<String>,
     avatar_data_url: Mutex<Option<String>>,
     library: Mutex<Vec<GameEntry>>,
@@ -98,12 +101,14 @@ impl AndroidEngine {
         let total_farmed = settings.total_farmed_seconds;
         let infinite = !settings.safe_mode;
         let (pause_tx, _) = watch::channel(false);
+        let (net_gen_tx, _) = watch::channel(0u64);
 
         Arc::new(Self {
             rt,
             data_dir,
             settings: Mutex::new(settings),
             cm_session: Mutex::new(None),
+            cm_generation: AtomicU64::new(0),
             web_session: Mutex::new(None),
             cm_connected: Mutex::new(false),
             cm_blocked: Mutex::new(false),
@@ -111,8 +116,10 @@ impl AndroidEngine {
             intentional_logout: AtomicBool::new(false),
             reconnecting: AtomicBool::new(false),
             reconnect_count: AtomicU32::new(0),
+            has_internet: AtomicBool::new(true),
+            last_net_handle: Mutex::new(0),
             network_type: Mutex::new("Online".into()),
-            network_notify: Arc::new(Notify::new()),
+            net_gen_tx,
             persona_name: Mutex::new("Jogador".into()),
             avatar_data_url: Mutex::new(None),
             library: Mutex::new(Vec::new()),
@@ -312,16 +319,53 @@ impl AndroidEngine {
         }
     }
 
-    /// Called by Android's `ConnectivityManager.NetworkCallback` when Wi-Fi <-> 4G/5G switches.
-    /// Actively probes the existing socket (6s verification) so dead half-open sockets are replaced
-    /// immediately instead of waiting for a long TCP timeout!
-    pub fn on_network_changed(self: &Arc<Self>, transport: &str) {
-        if !transport.is_empty() {
-            *self.network_type.lock().unwrap() = transport.to_string();
-        }
-        self.network_notify.notify_waiters();
+    /// Called by Android's global `ConnectivityManager.registerDefaultNetworkCallback` whenever
+    /// Wi-Fi <-> 4G/5G switches, internet drops, or internet returns.
+    /// Uses a monotonic `net_gen_tx` watch channel so there are ZERO lost wakeups and any
+    /// stuck connect attempt on a dead interface is aborted and restarted immediately.
+    pub fn on_network_changed(
+        self: &Arc<Self>,
+        transport: &str,
+        has_internet: bool,
+        net_handle: i64,
+    ) {
+        let prev_online = self.has_internet.swap(has_internet, Ordering::SeqCst);
+        let handle_changed = {
+            let mut h = self.last_net_handle.lock().unwrap();
+            let changed = net_handle != 0 && *h != 0 && *h != net_handle;
+            if net_handle != 0 {
+                *h = net_handle;
+            }
+            changed
+        };
+
+        let label = if !has_internet {
+            "Sem rede".to_string()
+        } else if !transport.is_empty() {
+            transport.to_string()
+        } else {
+            "Online".to_string()
+        };
+        *self.network_type.lock().unwrap() = label.clone();
+
+        // Bump network generation so any parked sleep OR stuck connect wakes/cancels immediately
+        let next_gen = self.net_gen_tx.borrow().wrapping_add(1);
+        let _ = self.net_gen_tx.send(next_gen);
 
         if self.intentional_logout.load(Ordering::SeqCst) {
+            return;
+        }
+
+        if !has_internet {
+            let connected = *self.cm_connected.lock().unwrap();
+            self.emit(
+                "cmStateChanged",
+                serde_json::json!({
+                    "connected": connected,
+                    "networkType": label,
+                    "reconnectCount": self.reconnect_count.load(Ordering::Relaxed),
+                }),
+            );
             return;
         }
 
@@ -333,24 +377,42 @@ impl AndroidEngine {
             return;
         }
 
-        // Socket claims to be connected, but Wi-Fi <-> 4G/5G handoff often leaves it half-open!
-        // Send an immediate Ping + Heartbeat and verify a response arrives within 6 seconds.
+        // Socket claims to be connected, but Wi-Fi <-> 4G/5G handoff (or resuming from offline)
+        // often leaves TCP sockets half-open! Send an immediate Ping + Heartbeat and verify
+        // that `last_rx_epoch` genuinely advances within 3.5 seconds.
         let cm_opt = self.cm_session.lock().unwrap().clone();
         if let Some(cm) = cm_opt {
+            if !handle_changed && prev_online && cm.secs_since_last_rx() < 12 && cm.is_alive() {
+                // Same network handle & recently received traffic — just send a light ping
+                cm.send_probe_ping();
+                return;
+            }
+            let my_gen = self.cm_generation.load(Ordering::SeqCst);
+            let rx_before = cm.last_rx_epoch();
             cm.send_probe_ping();
             let state = Arc::clone(self);
             self.rt.spawn(async move {
-                tokio::time::sleep(Duration::from_secs(6)).await;
-                if state.intentional_logout.load(Ordering::SeqCst) {
+                tokio::time::sleep(Duration::from_millis(3500)).await;
+                if state.intentional_logout.load(Ordering::SeqCst)
+                    || state.cm_generation.load(Ordering::SeqCst) != my_gen
+                {
                     return;
                 }
-                if cm.secs_since_last_rx() >= 6 || !cm.is_alive() {
-                    // Dead socket after network handoff! Tear down & reconnect immediately on new network!
+                if cm.last_rx_epoch() <= rx_before || !cm.is_alive() {
+                    // Dead half-open socket after network switch! Tear down & reconnect immediately!
                     *state.cm_connected.lock().unwrap() = false;
                     cm.disconnect().await;
+                    state.emit(
+                        "cmStateChanged",
+                        serde_json::json!({
+                            "connected": false,
+                            "networkType": "Reconectando...",
+                            "reconnectCount": state.reconnect_count.load(Ordering::Relaxed),
+                        }),
+                    );
                     state.push_card_log(
                         "warn",
-                        "Troca de rede detectada (socket inativo). Reconectando na nova rede...",
+                        format!("Troca de rede detectada ({label}). Reconectando na nova rota..."),
                     );
                     state.spawn_reconnect_loop();
                 }
@@ -358,15 +420,19 @@ impl AndroidEngine {
         }
     }
 
-    /// Reconnects to Steam3 CM with exponential backoff (2s -> 4s -> 8s -> 15s -> 30s) forever
-    /// until stopped, waking immediately on network recovery and re-sending active farm AppIDs!
+    /// Reconnects to Steam3 CM forever until connected or explicitly logged out.
+    /// - Parks cleanly while offline (no battery drain) and wakes INSTANTLY when Android reports internet.
+    /// - Aborts stuck connect attempts mid-flight if the network interface changes (e.g. Wi-Fi -> 5G).
+    /// - Re-applies persona status, re-sends active farm AppIDs/custom game, and reloads library if empty.
     fn spawn_reconnect_loop(self: &Arc<Self>) {
         if self.reconnecting.swap(true, Ordering::SeqCst) {
             return;
         }
         let state = Arc::clone(self);
         self.rt.spawn(async move {
-            let mut delay_secs = 2u64;
+            let mut net_rx = state.net_gen_tx.subscribe();
+            let mut delay_secs = 1u64;
+
             while !state.intentional_logout.load(Ordering::SeqCst) {
                 if *state.cm_connected.lock().unwrap() {
                     let alive = state
@@ -381,10 +447,30 @@ impl AndroidEngine {
                     }
                     *state.cm_connected.lock().unwrap() = false;
                 }
+
                 let sess_opt = state.web_session.lock().unwrap().clone();
                 let Some(sess) = sess_opt else { break };
                 if sess.refresh_token.is_empty() {
                     break;
+                }
+
+                // If Android reports no active default network, park quietly until network returns
+                // (with a 15s fallback check just in case a callback was missed).
+                if !state.has_internet.load(Ordering::SeqCst) {
+                    if state.has_active_farm() {
+                        state.emit_notification(
+                            true,
+                            true,
+                            "NextSAM — Sem internet",
+                            "Aguardando Wi-Fi ou 4G/5G para reconectar...",
+                        );
+                    }
+                    let _ = tokio::select! {
+                        _ = net_rx.changed() => {},
+                        _ = tokio::time::sleep(Duration::from_secs(15)) => {},
+                    };
+                    delay_secs = 1;
+                    continue;
                 }
 
                 if state.has_active_farm() {
@@ -393,15 +479,16 @@ impl AndroidEngine {
                         true,
                         true,
                         "NextSAM — Reconectando...",
-                        &format!("{net} • tentando novamente em {delay_secs}s"),
+                        &format!("{net} • tentando conectar ({delay_secs}s)"),
                     );
                 }
 
+                // Wait backoff delay, waking immediately if a fresh network interface arrives
                 tokio::select! {
                     _ = tokio::time::sleep(Duration::from_secs(delay_secs)) => {}
-                    _ = state.network_notify.notified() => {
-                        delay_secs = 2;
-                        tokio::time::sleep(Duration::from_millis(800)).await;
+                    _ = net_rx.changed() => {
+                        delay_secs = 1;
+                        tokio::time::sleep(Duration::from_millis(450)).await;
                     }
                 }
 
@@ -409,9 +496,31 @@ impl AndroidEngine {
                     break;
                 }
 
-                match state.establish_cm_link(sess, true).await {
-                    Ok(_) => {
+                // Mark current watch value as seen before starting connect so we detect mid-flight handoffs
+                let _ = *net_rx.borrow_and_update();
+                let was_library_empty = state.library.lock().unwrap().is_empty();
+
+                // Run establish_cm_link cancellably: if network switches mid-flight, abort & retry immediately!
+                enum AttemptOutcome {
+                    Ok,
+                    Err,
+                    NetChanged,
+                }
+                let outcome = tokio::select! {
+                    res = state.establish_cm_link(sess, true) => {
+                        match res {
+                            Ok(_) => AttemptOutcome::Ok,
+                            Err(_) => AttemptOutcome::Err,
+                        }
+                    }
+                    _ = net_rx.changed() => AttemptOutcome::NetChanged,
+                };
+
+                match outcome {
+                    AttemptOutcome::Ok => {
                         let count = state.reconnect_count.fetch_add(1, Ordering::Relaxed) + 1;
+                        let net = state.network_type.lock().unwrap().clone();
+
                         // Restore active games & custom name seamlessly if farm was running!
                         let apps = state.active_farm_apps.lock().unwrap().clone();
                         let custom = state.active_custom_game.lock().unwrap().clone();
@@ -428,15 +537,36 @@ impl AndroidEngine {
                             let (title, detail) = state.last_notif_meta.lock().unwrap().clone();
                             state.emit_notification(true, false, &title, &detail);
                         }
+
+                        {
+                            let mut hs = state.hours_snapshot.lock().unwrap();
+                            hs.reconnect_count = count;
+                            hs.network_type = net.clone();
+                        }
+
                         state.push_card_log(
                             "success",
-                            format!("Conexão Steam CM restaurada automaticamente! (reconexão #{count})"),
+                            format!("Conexão Steam CM restaurada automaticamente ({net} • #{count})!"),
                         );
-                        state.emit("cmStateChanged", serde_json::json!({ "connected": true }));
+                        state.emit(
+                            "cmStateChanged",
+                            serde_json::json!({
+                                "connected": true,
+                                "networkType": net,
+                                "reconnectCount": count,
+                            }),
+                        );
+                        if was_library_empty {
+                            state.emit("snapshotUpdated", state.build_snapshot());
+                        }
                         break;
                     }
-                    Err(_) => {
-                        delay_secs = (delay_secs * 2).min(30);
+                    AttemptOutcome::NetChanged => {
+                        delay_secs = 1;
+                        tokio::time::sleep(Duration::from_millis(400)).await;
+                    }
+                    AttemptOutcome::Err => {
+                        delay_secs = (delay_secs * 2).min(25);
                     }
                 }
             }
@@ -634,16 +764,18 @@ impl AndroidEngine {
             })
         });
 
+        let account_key = self.current_account_key();
         serde_json::json!({
             "platform": "android",
             "connected": connected,
             "farmPaused": paused,
             "pendingAuth": pending_auth,
+            "accountKey": account_key,
             "connectionError": if connected { serde_json::Value::Null } else { serde_json::json!("Conecte uma conta Steam para farmar no celular.") },
             "env": {
                 "installPath": serde_json::Value::Null,
                 "userId": 0,
-                "steamId64": sid_u64,
+                "steamId64": sid_u64.to_string(),
                 "personaName": persona,
                 "avatarDataUrl": avatar_data_url,
             },
@@ -664,7 +796,23 @@ impl AndroidEngine {
         self.cancel_pending_auth();
         self.stop_all_farms();
         self.intentional_logout.store(false, Ordering::SeqCst);
-        self.establish_cm_link(session, false).await?;
+        // Seed session & cached profile immediately so offline launch STILL auto-reconnects when internet returns!
+        if !session.persona_name.is_empty() {
+            *self.persona_name.lock().unwrap() = session.persona_name.clone();
+        } else if !session.account_name.is_empty() {
+            *self.persona_name.lock().unwrap() = session.account_name.clone();
+        }
+        if session.steam_id64 > 0 {
+            if let Some(cached) = load_cached_avatar_data_url(&self.data_dir, session.steam_id64) {
+                *self.avatar_data_url.lock().unwrap() = Some(cached);
+            }
+        }
+        *self.web_session.lock().unwrap() = Some(session.clone());
+
+        if let Err(err) = self.establish_cm_link(session, false).await {
+            self.spawn_reconnect_loop();
+            return Err(err);
+        }
         Ok(self.build_snapshot())
     }
 
@@ -673,6 +821,7 @@ impl AndroidEngine {
         mut session: SteamWebSession,
         is_reconnect: bool,
     ) -> Result<(), String> {
+        let my_gen = self.cm_generation.fetch_add(1, Ordering::SeqCst) + 1;
         let old_cm = self.cm_session.lock().unwrap().take();
         if let Some(old) = old_cm {
             old.disconnect().await;
@@ -688,6 +837,12 @@ impl AndroidEngine {
             let (cm, steam_id, persona) =
                 SteamCmSession::connect_and_logon(&session.account_name, &session.refresh_token, ev_tx)
                     .await?;
+
+            // If another newer connect superseded us while awaiting logon, drop this socket cleanly
+            if self.cm_generation.load(Ordering::SeqCst) != my_gen {
+                cm.disconnect().await;
+                return Err("Conexão CM substituída por nova tentativa.".into());
+            }
 
             if steam_id > 0 {
                 session.steam_id64 = steam_id;
@@ -736,10 +891,13 @@ impl AndroidEngine {
             *self.cm_session.lock().unwrap() = Some(Arc::clone(&cm));
             *self.cm_connected.lock().unwrap() = true;
 
-            // Spawn CM event listener (handles independent Auto-Pause/Auto-Resume, Persona/Avatar, & Auto-Reconnect)
+            // Spawn CM event listener guarded by `my_gen` so a stale replaced CM can NEVER clobber a new one!
             let state = Arc::clone(self);
             tokio::spawn(async move {
                 while let Some(ev) = ev_rx.recv().await {
+                    if state.cm_generation.load(Ordering::SeqCst) != my_gen {
+                        break;
+                    }
                     match ev {
                         CmEvent::AccountInfo { persona_name } => {
                             if !persona_name.is_empty() {
@@ -990,23 +1148,37 @@ impl AndroidEngine {
             "connectVaultAccount" | "switchAccount" => {
                 let session: SteamWebSession = serde_json::from_value(params["session"].clone())
                     .map_err(|e| format!("Sessão inválida no cofre: {e}"))?;
-                self.connect_cm_with_session(session).await
+                let auto_mode = params["auto"].as_bool().unwrap_or(false);
+                match self.connect_cm_with_session(session).await {
+                    Ok(snap) => Ok(snap),
+                    Err(_) if auto_mode => {
+                        // Offline on app launch: return snapshot with saved account seeded while reconnect loop runs!
+                        Ok(self.build_snapshot())
+                    }
+                    Err(e) => Err(e),
+                }
             }
 
             "saveSettings" => {
-                let mut s: AppSettings = serde_json::from_value(params)
+                let incoming: AppSettings = serde_json::from_value(params)
                     .map_err(|e| format!("Configurações inválidas: {e}"))?;
-                ensure_usage_day(&mut s);
-                // Preserve saved_hours_apps if frontend sent an empty map unexpectedly
-                if s.saved_hours_apps.is_empty() {
-                    let prev = self.settings.lock().unwrap().saved_hours_apps.clone();
-                    if !prev.is_empty() {
-                        s.saved_hours_apps = prev;
-                    }
-                }
-                save_settings(&self.data_dir, &s);
-                *self.settings.lock().unwrap() = s.clone();
-                Ok(serde_json::to_value(s).unwrap_or_default())
+                let mut cur = self.settings.lock().unwrap();
+                cur.farm_target_hours = incoming.farm_target_hours.clamp(0.1, 24.0);
+                cur.farm_daily_limit_hours = incoming.farm_daily_limit_hours.clamp(0.5, 24.0);
+                cur.safe_mode = incoming.safe_mode;
+                cur.auto_pause_resume = incoming.auto_pause_resume;
+                cur.theme = if incoming.theme == "light" { "light".into() } else { "oled".into() };
+                cur.language = if incoming.language == "en-US" { "en-US".into() } else { "pt-BR".into() };
+                cur.farm_persona_status = incoming.farm_persona_status;
+                cur.restore_online_after_farm = incoming.restore_online_after_farm;
+                cur.card_farm_mode = incoming.card_farm_mode;
+                cur.card_threshold_hours = incoming.card_threshold_hours.clamp(0.5, 5.0);
+                cur.card_check_minutes = incoming.card_check_minutes.clamp(3, 30);
+                cur.custom_game_enabled = incoming.custom_game_enabled;
+                cur.custom_game_name = incoming.custom_game_name;
+                ensure_usage_day(&mut cur);
+                save_settings_checked(&self.data_dir, &cur)?;
+                Ok(serde_json::to_value(cur.clone()).unwrap_or_default())
             }
 
             "saveHoursSelection" => {
@@ -1017,9 +1189,14 @@ impl AndroidEngine {
                     .collect();
                 let key = self.current_account_key();
                 let mut s = self.settings.lock().unwrap();
-                s.saved_hours_apps.insert(key, app_ids.clone());
-                save_settings(&self.data_dir, &s);
-                Ok(serde_json::json!({ "ok": true, "appIds": app_ids }))
+                s.saved_hours_apps.insert(key.clone(), app_ids.clone());
+                save_settings_checked(&self.data_dir, &s)?;
+                Ok(serde_json::json!({
+                    "ok": true,
+                    "accountKey": key,
+                    "appIds": app_ids,
+                    "savedHoursApps": s.saved_hours_apps,
+                }))
             }
 
             "setSleepTimer" => {
@@ -2147,9 +2324,22 @@ fn load_settings(dir: &PathBuf) -> AppSettings {
 }
 
 fn save_settings(dir: &PathBuf, s: &AppSettings) {
-    if let Ok(json) = serde_json::to_string_pretty(s) {
-        let _ = fs::write(dir.join("settings.json"), json);
+    let _ = save_settings_checked(dir, s);
+}
+
+fn save_settings_checked(dir: &PathBuf, s: &AppSettings) -> Result<(), String> {
+    let _ = fs::create_dir_all(dir);
+    let path = dir.join("settings.json");
+    let json = serde_json::to_string_pretty(s)
+        .map_err(|e| format!("Falha ao serializar preferências: {e}"))?;
+    let tmp = dir.join("settings.json.tmp");
+    if fs::write(&tmp, &json).is_ok() {
+        if fs::rename(&tmp, &path).is_ok() {
+            return Ok(());
+        }
+        let _ = fs::remove_file(&tmp);
     }
+    fs::write(&path, &json).map_err(|e| format!("Falha ao salvar preferências: {e}"))
 }
 
 fn ensure_usage_day(settings: &mut AppSettings) {

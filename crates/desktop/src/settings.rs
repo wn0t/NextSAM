@@ -49,10 +49,21 @@ pub fn load_settings() -> AppSettings {
 }
 
 pub fn save_settings(settings: &AppSettings) {
+    let _ = save_settings_checked(settings);
+}
+
+pub fn save_settings_checked(settings: &AppSettings) -> Result<(), String> {
     let path = settings_path();
-    if let Ok(json) = serde_json::to_string_pretty(settings) {
-        let _ = fs::write(path, json);
+    let json = serde_json::to_string_pretty(settings)
+        .map_err(|e| format!("Falha ao serializar preferências: {e}"))?;
+    let tmp = path.with_extension("json.tmp");
+    if fs::write(&tmp, &json).is_ok() {
+        if fs::rename(&tmp, &path).is_ok() {
+            return Ok(());
+        }
+        let _ = fs::remove_file(&tmp);
     }
+    fs::write(&path, &json).map_err(|e| format!("Falha ao salvar preferências em disco: {e}"))
 }
 
 pub fn load_saved_session() -> Option<SteamWebSession> {

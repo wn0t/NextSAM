@@ -173,15 +173,19 @@ pub extern "system" fn Java_com_nextsam_app_RustBridge_nativeOnNetworkChanged(
     mut env: JNIEnv,
     _class: JClass,
     transport: JString,
+    has_internet: jboolean,
+    net_handle: jlong,
 ) {
     let t_str: String = env
         .get_string(&transport)
         .map(|s| s.into())
         .unwrap_or_else(|_| "Online".into());
+    let online = has_internet != 0;
+    let handle = net_handle as i64;
     if let (Some(rt), Some(eng)) = (RUNTIME.get(), ENGINE.get()) {
         let eng = Arc::clone(eng);
         rt.spawn(async move {
-            eng.on_network_changed(&t_str);
+            eng.on_network_changed(&t_str, online, handle);
         });
     }
 }

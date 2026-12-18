@@ -226,84 +226,18 @@
       <section class="page" id="page-cards">
         <div class="page-scroll">
           <div class="page-inner">
-            <div class="card auth-card" id="cardAuthGate">
+            <div class="card auth-card" id="cardAuthPrompt">
               <div class="auth-header">
                 <div class="icon-circle accent">
                   <svg viewBox="0 0 24 24"><rect x="4" y="3" width="12" height="18" rx="2"/><path d="M16 7h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9"/></svg>
                 </div>
                 <div>
-                  <h2 class="section-title" data-i18n="cards.authTitle">Conectar Conta Steam para Farm de Cartas</h2>
-                  <p class="muted-text" data-i18n="cards.authDesc">Conecte sua conta Steam para detectar todos os jogos com drops restantes e farmar automaticamente. Suas credenciais ficam criptografadas localmente.</p>
+                  <h2 class="section-title" data-i18n="cards.needLoginTitle">Conecte sua conta Steam na aba Contas</h2>
+                  <p class="muted-text" data-i18n="cards.needLoginDesc">Faça login via QR Code, Login + Steam Guard ou Cookies na aba Contas para detectar seus drops e farmar cartas automaticamente.</p>
                 </div>
               </div>
-
-              <div class="segmented" id="authMethodSeg" style="max-width: 480px; margin-top: 18px;">
-                <button class="seg-btn active" data-auth-tab="qr" data-i18n="cards.tabQr">QR Code Steam</button>
-                <button class="seg-btn" data-auth-tab="creds" data-i18n="cards.tabCreds">Login + Guard</button>
-                <button class="seg-btn" data-auth-tab="cookies" data-i18n="cards.tabCookies">Cookies</button>
-              </div>
-
-              <!-- Credentials + Steam Guard Panel -->
-              <div class="auth-panel hidden" id="authTabCreds">
-                <div class="cookie-form">
-                  <div class="form-group">
-                    <label><span data-i18n="auth.userLabel">Usuário Steam</span> <span class="req">*</span></label>
-                    <input type="text" class="text-input" id="credUser" data-i18n-placeholder="auth.userPlaceholder" placeholder="Nome de login da Steam" autocomplete="username" />
-                  </div>
-                  <div class="form-group">
-                    <label><span data-i18n="auth.passLabel">Senha</span> <span class="req">*</span></label>
-                    <input type="password" class="text-input" id="credPass" data-i18n-placeholder="auth.passPlaceholder" placeholder="Sua senha (criptografada com RSA da Steam)" autocomplete="current-password" />
-                  </div>
-                  <div class="hidden" id="guardCodeBox">
-                    <div class="form-group">
-                      <label id="guardCodeLabel" data-i18n="auth.guardLabel">Código Steam Guard (2FA ou Email)</label>
-                      <div style="display:flex; gap:8px;">
-                        <input type="text" class="text-input" id="credGuardCode" placeholder="Ex: X7K9P" style="flex:1; text-transform:uppercase;" />
-                        <button class="btn btn-primary" id="submitGuardBtn" data-i18n="auth.submitGuard">Enviar Código</button>
-                      </div>
-                    </div>
-                  </div>
-                  <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-                    <button class="btn btn-primary" id="loginCredsBtn" data-i18n="auth.signIn">Entrar na Steam</button>
-                    <span class="muted-sm" id="credsStatusText"></span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- QR Panel -->
-              <div class="auth-panel" id="authTabQr">
-                <div class="qr-layout">
-                  <div class="qr-box" id="qrContainer">
-                    <div class="qr-placeholder" data-i18n="cards.qrPlaceholder">Clique em "Gerar QR Code"</div>
-                  </div>
-                  <div class="qr-steps">
-                    <div class="step-row"><span class="step-num">1</span><span data-i18n="cards.qrStep1">Clique em Gerar QR Code abaixo.</span></div>
-                    <div class="step-row"><span class="step-num">2</span><span data-i18n="cards.qrStep2">Abra o app Steam Mobile no celular → aba Steam Guard.</span></div>
-                    <div class="step-row"><span class="step-num">3</span><span data-i18n="cards.qrStep3">Escaneie o código e aprove o login. O NextSAM detecta automaticamente!</span></div>
-                    <div class="qr-actions">
-                      <button class="btn btn-primary" id="startQrBtn" data-i18n="cards.genQr">Gerar QR Code</button>
-                      <span class="muted-sm" id="qrStatusText"></span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Cookie Panel -->
-              <div class="auth-panel hidden" id="authTabCookies">
-                <div class="cookie-form">
-                  <div class="form-group">
-                    <label>steamLoginSecure <span class="req">*</span></label>
-                    <input type="password" class="text-input" id="cookieSls" placeholder="76561198...%7C%7CeyAidHlwI..." />
-                  </div>
-                  <div class="form-group">
-                    <label>sessionid <span class="muted-sm" data-i18n="cards.cookieOptional">(opcional — gerado se vazio)</span></label>
-                    <input type="text" class="text-input" id="cookieSid" placeholder="Ex: 8a1b2c3d4e5f..." />
-                  </div>
-                  <p class="muted-sm" data-i18n="cards.cookieHelp">No navegador logado em steamcommunity.com, aperte F12 → Application → Cookies → copie o valor de steamLoginSecure.</p>
-                  <div>
-                    <button class="btn btn-primary" id="loginCookieBtn" data-i18n="cards.validateCookies">Validar e Conectar</button>
-                  </div>
-                </div>
+              <div style="margin-top: 18px;">
+                <button class="btn btn-primary" id="goToAccountsLoginBtn" data-i18n="cards.goToAccounts">Ir para Contas e Conectar</button>
               </div>
             </div>
 
@@ -562,11 +496,97 @@
                 <h2 class="section-title" data-i18n="acc.title">Contas Steam</h2>
                 <p class="muted-text" id="accountsSubtitle" data-i18n="acc.subtitle">Alterne entre contas com sessão salva sem digitar senha novamente.</p>
               </div>
-              <button class="btn btn-ghost btn-sm" id="refreshAccountsBtn">
-                <svg viewBox="0 0 24 24" class="ico-xs"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-                <span data-i18n="common.refresh">Atualizar</span>
-              </button>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm hidden" id="toggleAddAccountBtn" data-i18n="acc.addAccount">+ Adicionar conta</button>
+                <button class="btn btn-ghost btn-sm" id="refreshAccountsBtn">
+                  <svg viewBox="0 0 24 24" class="ico-xs"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                  <span data-i18n="common.refresh">Atualizar</span>
+                </button>
+              </div>
             </div>
+
+            <!-- Steam Login Card (QR Code / Credentials + Steam Guard / Cookies) -->
+            <div class="card auth-card" id="cardAuthGate" style="margin-bottom: 16px;">
+              <div class="auth-header">
+                <div class="icon-circle accent">
+                  <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                </div>
+                <div>
+                  <h2 class="section-title" data-i18n="cards.authTitle">Conectar Conta Steam</h2>
+                  <p class="muted-text" data-i18n="cards.authDesc">Entre na sua conta Steam para farmar horas, cartas e gerenciar conquistas. Suas credenciais ficam criptografadas localmente.</p>
+                </div>
+              </div>
+
+              <div class="segmented" id="authMethodSeg" style="max-width: 480px; margin-top: 18px;">
+                <button class="seg-btn active" data-auth-tab="qr" data-i18n="cards.tabQr">QR Code Steam</button>
+                <button class="seg-btn" data-auth-tab="creds" data-i18n="cards.tabCreds">Login + Guard</button>
+                <button class="seg-btn" data-auth-tab="cookies" data-i18n="cards.tabCookies">Cookies</button>
+              </div>
+
+              <!-- Credentials + Steam Guard Panel -->
+              <div class="auth-panel hidden" id="authTabCreds">
+                <div class="cookie-form">
+                  <div class="form-group">
+                    <label><span data-i18n="auth.userLabel">Usuário Steam</span> <span class="req">*</span></label>
+                    <input type="text" class="text-input" id="credUser" data-i18n-placeholder="auth.userPlaceholder" placeholder="Nome de login da Steam" autocomplete="username" />
+                  </div>
+                  <div class="form-group">
+                    <label><span data-i18n="auth.passLabel">Senha</span> <span class="req">*</span></label>
+                    <input type="password" class="text-input" id="credPass" data-i18n-placeholder="auth.passPlaceholder" placeholder="Sua senha (criptografada com RSA da Steam)" autocomplete="current-password" />
+                  </div>
+                  <div class="hidden" id="guardCodeBox">
+                    <div class="form-group">
+                      <label id="guardCodeLabel" data-i18n="auth.guardLabel">Código Steam Guard (2FA ou Email)</label>
+                      <div style="display:flex; gap:8px;">
+                        <input type="text" class="text-input" id="credGuardCode" placeholder="Ex: X7K9P" style="flex:1; text-transform:uppercase;" />
+                        <button class="btn btn-primary" id="submitGuardBtn" data-i18n="auth.submitGuard">Enviar Código</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                    <button class="btn btn-primary" id="loginCredsBtn" data-i18n="auth.signIn">Entrar na Steam</button>
+                    <span class="muted-sm" id="credsStatusText"></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- QR Panel -->
+              <div class="auth-panel" id="authTabQr">
+                <div class="qr-layout">
+                  <div class="qr-box" id="qrContainer">
+                    <div class="qr-placeholder" data-i18n="cards.qrPlaceholder">Clique em "Gerar QR Code"</div>
+                  </div>
+                  <div class="qr-steps">
+                    <div class="step-row"><span class="step-num">1</span><span data-i18n="cards.qrStep1">Clique em Gerar QR Code abaixo.</span></div>
+                    <div class="step-row"><span class="step-num">2</span><span data-i18n="cards.qrStep2">Abra o app Steam Mobile no celular → aba Steam Guard.</span></div>
+                    <div class="step-row"><span class="step-num">3</span><span data-i18n="cards.qrStep3">Escaneie o código e aprove o login. O NextSAM detecta automaticamente!</span></div>
+                    <div class="qr-actions">
+                      <button class="btn btn-primary" id="startQrBtn" data-i18n="cards.genQr">Gerar QR Code</button>
+                      <span class="muted-sm" id="qrStatusText"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Cookie Panel -->
+              <div class="auth-panel hidden" id="authTabCookies">
+                <div class="cookie-form">
+                  <div class="form-group">
+                    <label>steamLoginSecure <span class="req">*</span></label>
+                    <input type="password" class="text-input" id="cookieSls" placeholder="76561198...%7C%7CeyAidHlwI..." />
+                  </div>
+                  <div class="form-group">
+                    <label>sessionid <span class="muted-sm" data-i18n="cards.cookieOptional">(opcional — gerado se vazio)</span></label>
+                    <input type="text" class="text-input" id="cookieSid" placeholder="Ex: 8a1b2c3d4e5f..." />
+                  </div>
+                  <p class="muted-sm" data-i18n="cards.cookieHelp">No navegador logado em steamcommunity.com, aperte F12 → Application → Cookies → copie o valor de steamLoginSecure.</p>
+                  <div>
+                    <button class="btn btn-primary" id="loginCookieBtn" data-i18n="cards.validateCookies">Validar e Conectar</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div id="accountsList" class="accounts-stack"></div>
             <div class="card info-card">
               <div class="bold-sm" data-i18n="acc.howTitle">✦ Como funciona</div>
@@ -733,7 +753,7 @@
         <svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
         <span data-i18n="mob.achievements">Conquistas</span>
       </button>
-      <button class="mob-btn active" data-page="cards">
+      <button class="mob-btn" data-page="cards">
         <svg viewBox="0 0 24 24"><rect x="4" y="3" width="12" height="18" rx="2"/><path d="M16 7h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9"/></svg>
         <span data-i18n="mob.cards">Cartas</span>
       </button>
@@ -741,7 +761,7 @@
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
         <span data-i18n="mob.farm">Horas</span>
       </button>
-      <button class="mob-btn" data-page="accounts">
+      <button class="mob-btn active" data-page="accounts">
         <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
         <span data-i18n="mob.accounts">Contas</span>
       </button>

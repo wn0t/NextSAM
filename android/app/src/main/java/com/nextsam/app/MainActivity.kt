@@ -149,6 +149,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        RustBridge.probeCurrentNetwork(this)
         if (::webView.isInitialized) {
             val exempt = BatteryCompat.isIgnoringBatteryOptimizations(this)
             val payload = JSONObject().put("exempt", exempt).toString()
@@ -190,7 +191,9 @@ class MainActivity : AppCompatActivity() {
                             return
                         }
                         AccountVault.setActiveSteamId(this@MainActivity, sid)
-                        val wrapped = JSONObject().put("session", session)
+                        val wrapped = JSONObject()
+                            .put("session", session)
+                            .put("auto", true)
                         RustBridge.nativeRpc(id, "connectVaultAccount", wrapped.toString())
                         return
                     }
@@ -212,7 +215,9 @@ class MainActivity : AppCompatActivity() {
                             respond(id, true, JSONObject().put("connected", false).toString())
                             return
                         }
-                        val wrapped = JSONObject().put("session", session)
+                        val wrapped = JSONObject()
+                            .put("session", session)
+                            .put("auto", true)
                         RustBridge.nativeRpc(id, "connectVaultAccount", wrapped.toString())
                         return
                     }

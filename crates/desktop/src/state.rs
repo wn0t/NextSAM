@@ -21,6 +21,7 @@ use crate::farm_manager::{
 };
 use crate::settings::{
     clear_saved_session, load_saved_session, load_settings, save_session, save_settings,
+    save_settings_checked,
 };
 use crate::steam_api::SteamClient;
 use crate::steam_env::{set_steam_persona_status, SteamEnvironment};
@@ -237,10 +238,12 @@ impl AppState {
             let hours_snap = state.hours_snapshot.lock().unwrap().clone();
             let card_snap = state.card_snapshot.lock().unwrap().clone();
 
+            let account_key = state.current_account_key();
             serde_json::json!({
                 "platform": "desktop",
                 "connected": connected,
                 "connectionError": err_msg,
+                "accountKey": account_key,
                 "env": env,
                 "games": games,
                 "accounts": accounts,
@@ -265,12 +268,25 @@ impl AppState {
             }
 
             "saveSettings" => {
-                let mut new_settings: AppSettings = serde_json::from_value(params)
+                let incoming: AppSettings = serde_json::from_value(params)
                     .map_err(|e| format!("Configurações inválidas: {e}"))?;
-                ensure_usage_day(&mut new_settings);
-                save_settings(&new_settings);
-                *self.settings.lock().unwrap() = new_settings.clone();
-                Ok(serde_json::to_value(new_settings).unwrap_or_default())
+                let mut cur = self.settings.lock().unwrap();
+                cur.farm_target_hours = incoming.farm_target_hours.clamp(0.1, 24.0);
+                cur.farm_daily_limit_hours = incoming.farm_daily_limit_hours.clamp(0.5, 24.0);
+                cur.safe_mode = incoming.safe_mode;
+                cur.auto_pause_resume = incoming.auto_pause_resume;
+                cur.theme = if incoming.theme == "light" { "light".into() } else { "oled".into() };
+                cur.language = if incoming.language == "en-US" { "en-US".into() } else { "pt-BR".into() };
+                cur.farm_persona_status = incoming.farm_persona_status;
+                cur.restore_online_after_farm = incoming.restore_online_after_farm;
+                cur.card_farm_mode = incoming.card_farm_mode;
+                cur.card_threshold_hours = incoming.card_threshold_hours.clamp(0.5, 5.0);
+                cur.card_check_minutes = incoming.card_check_minutes.clamp(3, 30);
+                cur.custom_game_enabled = incoming.custom_game_enabled;
+                cur.custom_game_name = incoming.custom_game_name;
+                ensure_usage_day(&mut cur);
+                save_settings_checked(&cur)?;
+                Ok(serde_json::to_value(cur.clone()).unwrap_or_default())
             }
 
             "setPersonaStatus" => {
@@ -361,9 +377,14 @@ impl AppState {
                     .collect();
                 let key = self.current_account_key();
                 let mut s = self.settings.lock().unwrap();
-                s.saved_hours_apps.insert(key, app_ids.clone());
-                save_settings(&s);
-                Ok(serde_json::json!({ "ok": true, "appIds": app_ids }))
+                s.saved_hours_apps.insert(key.clone(), app_ids.clone());
+                save_settings_checked(&s)?;
+                Ok(serde_json::json!({
+                    "ok": true,
+                    "accountKey": key,
+                    "appIds": app_ids,
+                    "savedHoursApps": s.saved_hours_apps,
+                }))
             }
 
             "setSleepTimer" => {
