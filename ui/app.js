@@ -45,7 +45,20 @@
 
   window.__nextsamEvent = (event, payload) => {
     if (event === "hoursFarmUpdate") {
+      const wasActive = !!state.hoursFarm?.active;
+      const prevElapsed = state.hoursFarm?.elapsedSecs || 0;
+      const prevSelected = state.hoursFarm?.selectedCount || 0;
       state.hoursFarm = payload;
+      if (typeof payload?.totalFarmedSecs === "number" && payload.totalFarmedSecs > (state.settings.totalFarmedSeconds || 0)) {
+        state.settings.totalFarmedSeconds = payload.totalFarmedSecs;
+      }
+      if (typeof payload?.dailyUsedSecs === "number" && payload.dailyUsedSecs > (state.settings.farmUsageSeconds || 0)) {
+        state.settings.farmUsageSeconds = payload.dailyUsedSecs;
+      }
+      if (wasActive && !payload?.active && prevElapsed > 0) {
+        state.settings.lastSessionSeconds = prevElapsed;
+        state.settings.lastSessionGamesCount = prevSelected;
+      }
       renderHoursFarmState();
     } else if (event === "cardFarmUpdate") {
       state.cardFarm = payload;
@@ -1948,6 +1961,7 @@
 
   function formatHoursMinutes(totalSecs) {
     const s = Math.max(0, Math.floor(totalSecs || 0));
+    if (s > 0 && s < 60) return `${s}s`;
     const h = Math.floor(s / 3600);
     const m = Math.floor((s % 3600) / 60);
     return `${h}h ${String(m).padStart(2, "0")}m`;
@@ -2024,6 +2038,26 @@
         $("sleepTimerPill").classList.add("hidden");
         if ($("sleepCancelBtn")) $("sleepCancelBtn").classList.add("hidden");
       }
+    }
+
+    // Lifetime farmed hours & 24/7 health monitor
+    const totalSecs = Math.max(hf.totalFarmedSecs || 0, state.settings.totalFarmedSeconds || 0);
+    const todaySecs = Math.max(hf.dailyUsedSecs || 0, state.settings.farmUsageSeconds || 0);
+    if ($("statsLifetimeVal")) $("statsLifetimeVal").textContent = formatHoursMinutes(totalSecs);
+    if ($("statsTodayVal")) $("statsTodayVal").textContent = formatHoursMinutes(todaySecs);
+    if ($("statsLastSessionVal")) {
+      const lastSec = active ? hf.elapsedSecs : (state.settings.lastSessionSeconds || 0);
+      const lastGames = active ? hf.selectedCount : (state.settings.lastSessionGamesCount || 0);
+      $("statsLastSessionVal").textContent =
+        lastSec > 0
+          ? `${formatHoursMinutes(lastSec)}${lastGames > 0 ? ` · ${lastGames}j` : ""}`
+          : "—";
+    }
+    if ($("statsHealthVal")) {
+      const net = hf.networkType || (state.connected ? "Online" : "Offline");
+      const rec = hf.reconnectCount || 0;
+      $("statsHealthVal").textContent = rec > 0 ? `${net} (${rec}x rec)` : net;
+      $("statsHealthVal").className = state.connected ? "green-text" : "danger-text";
     }
 
     updateHoursPickCount();

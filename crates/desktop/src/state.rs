@@ -675,16 +675,11 @@ impl AppState {
                     workers.retain_mut(|w| w.is_running());
                 }
                 let cur_ids: Vec<u32> = workers.iter().map(|w| w.app_id).collect();
-                let cur_settings = state.settings.lock().unwrap().clone();
+                let mut cur_settings = state.settings.lock().unwrap().clone();
                 let infinite_mode = !cur_settings.safe_mode;
 
-                let unflushed = active_secs.saturating_sub(flushed_secs) as f64;
-                let daily_used = cur_settings.farm_usage_seconds + unflushed;
-                let total_farmed_live = cur_settings.total_farmed_seconds + unflushed;
-                let sleep_rem = state.sleep_remaining_secs();
-
-                // Periodic 60s checkpoint so farmed hours are never lost even on sudden shutdown
-                if active_secs >= flushed_secs + 60 {
+                // Periodic 30s checkpoint so farmed hours are never lost even on sudden shutdown
+                if active_secs >= flushed_secs + 30 {
                     let delta = (active_secs - flushed_secs) as f64;
                     flushed_secs = active_secs;
                     let mut s = state.settings.lock().unwrap();
@@ -696,7 +691,13 @@ impl AppState {
                     s.last_session_games_count = selected_count;
                     s.last_session_ended_at = Local::now().timestamp();
                     save_settings(&s);
+                    cur_settings = s.clone();
                 }
+
+                let unflushed = active_secs.saturating_sub(flushed_secs) as f64;
+                let daily_used = cur_settings.farm_usage_seconds + unflushed;
+                let total_farmed_live = cur_settings.total_farmed_seconds + unflushed;
+                let sleep_rem = state.sleep_remaining_secs();
 
                 let pause_reason = if paused_by_game {
                     if let Some(since) = game_closed_since {
@@ -758,9 +759,7 @@ impl AppState {
                         stop_reason = "Meta da sessão atingida! Farm encerrado.".into();
                         break;
                     }
-                    if cur_settings.farm_usage_seconds + active_secs as f64
-                        >= cur_settings.farm_daily_limit_hours * 3600.0
-                    {
+                    if daily_used >= cur_settings.farm_daily_limit_hours * 3600.0 {
                         stop_reason = "Limite diário de farm atingido! Farm encerrado.".into();
                         break;
                     }

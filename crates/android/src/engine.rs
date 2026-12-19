@@ -1732,8 +1732,9 @@ impl AndroidEngine {
                     }
                 }
 
-                // Periodic 60s disk checkpoint so 24h+ sessions NEVER lose farmed hours!
-                if active_secs >= flushed_secs + 60 {
+                // Periodic 30s disk checkpoint so 24h+ sessions NEVER lose farmed hours!
+                let mut cur_s_fresh = cur_s;
+                if active_secs >= flushed_secs + 30 {
                     let delta = (active_secs - flushed_secs) as f64;
                     flushed_secs = active_secs;
                     let mut s = state.settings.lock().unwrap();
@@ -1745,11 +1746,12 @@ impl AndroidEngine {
                     s.last_session_games_count = req_count;
                     s.last_session_ended_at = Local::now().timestamp();
                     save_settings(&state.data_dir, &s);
+                    cur_s_fresh = s.clone();
                 }
 
                 let unflushed = active_secs.saturating_sub(flushed_secs) as f64;
-                let daily_used = cur_s.farm_usage_seconds + unflushed;
-                let total_farmed_live = cur_s.total_farmed_seconds + unflushed;
+                let daily_used = cur_s_fresh.farm_usage_seconds + unflushed;
+                let total_farmed_live = cur_s_fresh.total_farmed_seconds + unflushed;
                 let sleep_rem = state.sleep_remaining_secs();
                 let rec_count = state.reconnect_count.load(Ordering::Relaxed);
                 let net_type = if is_connected {
@@ -1769,7 +1771,7 @@ impl AndroidEngine {
                     paused: paused_any,
                     pause_reason,
                     sleep_timer_remaining_secs: sleep_rem,
-                    infinite_mode: !cur_s.safe_mode,
+                    infinite_mode: !cur_s_fresh.safe_mode,
                     custom_game_name: saved_custom.clone(),
                     total_farmed_secs: total_farmed_live,
                     reconnect_count: rec_count,
@@ -1782,7 +1784,7 @@ impl AndroidEngine {
                 if !paused_any && active_secs % 5 == 0 {
                     let h = active_secs / 3600;
                     let m = (active_secs % 3600) / 60;
-                    let mode_tag = if !cur_s.safe_mode { "∞" } else { status_label };
+                    let mode_tag = if !cur_s_fresh.safe_mode { "∞" } else { status_label };
                     let rec_suffix = if rec_count > 0 {
                         format!(" • {rec_count}x rec")
                     } else {
@@ -1804,12 +1806,12 @@ impl AndroidEngine {
                 }
 
                 // Item 2: Session & daily limits ONLY enforced when Safe Mode is ON!
-                if cur_s.safe_mode {
-                    if cur_s.farm_target_hours > 0.0 && active_secs as f64 >= cur_s.farm_target_hours * 3600.0 {
+                if cur_s_fresh.safe_mode {
+                    if cur_s_fresh.farm_target_hours > 0.0 && active_secs as f64 >= cur_s_fresh.farm_target_hours * 3600.0 {
                         stop_reason = "Meta da sessão atingida! Farm encerrado.".into();
                         break;
                     }
-                    if daily_used >= cur_s.farm_daily_limit_hours * 3600.0 {
+                    if daily_used >= cur_s_fresh.farm_daily_limit_hours * 3600.0 {
                         stop_reason = "Limite diário atingido! Farm encerrado.".into();
                         break;
                     }
